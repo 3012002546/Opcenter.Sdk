@@ -239,4 +239,29 @@ public static class OpcenterApps
     /// The WorkInstruction App.
     /// </summary>
     public const string WorkInstruction = "WorkInstruction";
+
+    /// <summary>
+    /// The APSInterface App.
+    /// </summary>
+    public const string APSInterface = "APSInterface";
+
+    /// <summary>
+    /// The PRAPSIntegration App.
+    /// </summary>
+    public const string PRAPSIntegration = "PRAPSIntegration";
+
+    /// <summary>
+    /// The Quality App.
+    /// </summary>
+    public const string Quality = "Quality";
+
+    /// <summary>
+    /// The QualityConfiguration App.
+    /// </summary>
+    public const string QualityConfiguration = "QualityConfiguration";
+
+    /// <summary>
+    /// The WaitTask App.
+    /// </summary>
+    public const string WaitTask = "WaitTask";
 }

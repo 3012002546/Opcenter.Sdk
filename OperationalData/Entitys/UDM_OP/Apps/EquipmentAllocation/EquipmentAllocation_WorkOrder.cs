@@ -1,0 +1,72 @@
+using Opcenter.Sdk.OperationalData.Entitys.Types.UDM_RF.Reading;
+
+namespace Opcenter.Sdk.OperationalData.Entitys.UDM_OP.Apps.EquipmentAllocation;
+
+/// <summary>
+/// Defines a Work Order.
+/// </summary>
+[OpcenterApp(OpcenterApps.EquipmentAllocation)]
+public class EquipmentAllocation_WorkOrder : Entity<EquipmentAllocation_WorkOrder>
+{
+    /// <summary>
+    /// The natural key identifier of the Work Order. Maximum length: 255 Part of the logical key in the
+    /// Opcenter model.
+    /// </summary>
+    public string NId { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The natural key identifier of the Work Order Template used to create the Work Order. The Default
+    /// template is used whenever a template is not specified. Maximum length: 255
+    /// </summary>
+    public string? TemplateNId { get; set; }
+
+    /// <summary>
+    /// The name assigned to the Work Order.
+    /// </summary>
+    public string? Name { get; set; }
+
+    /// <summary>
+    /// Additional information on the Work Order.
+    /// </summary>
+    public string? Description { get; set; }
+
+    /// <summary>
+    /// The status of the Work Order.
+    /// </summary>
+    public StatusType? Status { get; set; }
+
+    /// <summary>
+    /// The natural key identifier of the Material to be produced by the Work Order. Maximum length: 255
+    /// </summary>
+    public string? MaterialNId { get; set; }
+
+    /// <summary>
+    /// The revision of the Material to be produced by the Work Order.
+    /// </summary>
+    public string? MaterialRevision { get; set; }
+
+    /// <summary>
+    /// The quantity of Material to be produced by the Work Order.
+    /// </summary>
+    public global::Opcenter.Sdk.MasterData.Entitys.Types.UDM_RF.Reading.QuantityType? Quantity { get; set; }
+
+    /// <summary>
+    /// The natural key identifier of the Bill of Materials related to the Work Order. Maximum length: 255
+    /// </summary>
+    public string? BillOfMaterialsNId { get; set; }
+
+    /// <summary>
+    /// The revision of the Bill of Materials related to the Work Order.
+    /// </summary>
+    public string? BillOfMaterialsRevision { get; set; }
+
+    /// <summary>
+    /// The natural key identifier of the Equipment. Maximum length: 255
+    /// </summary>
+    public string? EquipmentNId { get; set; }
+
+    /// <summary>
+    /// The natural key identifier of the Material Lot. Maximum length: 255
+    /// </summary>
+    public string? LotNId { get; set; }
+}

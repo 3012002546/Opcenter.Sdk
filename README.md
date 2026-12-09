@@ -1,6 +1,6 @@
 # Opcenter.Sdk
 
-.NET 6 类库，提供 ReferenceData 和 MasterData 实体的强类型 OData 查询，以及按 App 组织的 OP2307 Command。
+.NET 6 类库，提供 ReferenceData、MasterData 和 OperationalData 的强类型 OData 查询、Command 和 Reading Function。
 
 | App | SDK 查询实体数 | SDK 已封装 Command 数量 |
 |---|---:|---:|
@@ -10,9 +10,9 @@
 | `PICore` | 2 | 1 |
 | `Material` | 5 | 36 |
 
-MasterData 的完整 App 覆盖、目录结构和调用示例见 [MasterData 接口索引](MasterData/README.md)。
+完整 App 覆盖和调用示例见 [MasterData 接口索引](MasterData/README.md) 和 [OperationalData 接口索引](OperationalData/README.md)。
 
-`ReferenceData` 和 `MasterData` 都使用 `Commands/<App>`、`Entitys/<功能块>`、`ReadingFunctions/<App>`。命名空间对应目录层级，例如 `Opcenter.Sdk.ReferenceData.Entitys.Configuration_RF`。
+`ReferenceData`、`MasterData` 和 `OperationalData` 都使用 `Commands/<App>`、`Entitys/<功能块>`、`ReadingFunctions/<App>`。命名空间对应目录层级，例如 `Opcenter.Sdk.ReferenceData.Entitys.Configuration_RF`。
 
 ## 配置 OP 地址
 
