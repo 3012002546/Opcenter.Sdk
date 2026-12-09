@@ -163,8 +163,7 @@ internal static class ODataFilter
 
     internal static string? GetPropertyPath(MemberExpression member, ParameterExpression entity)
     {
-        if (member.Member is not PropertyInfo property || member.Expression is null
-            || !typeof(EntityBase).IsAssignableFrom(member.Expression.Type))
+        if (member.Member is not PropertyInfo property || member.Expression is null)
         {
             return null;
         }

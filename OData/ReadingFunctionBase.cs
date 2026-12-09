@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Reflection;
 
 namespace Opcenter.Sdk;
@@ -64,6 +65,49 @@ public abstract class ReadingFunctionBase<TFunction, TRequest, TResponse>
 
         var values = RequestParameterBinder<TRequest>.BindReadingFunction(parameters);
         return QueryCoreAsync(values, query, cancellationToken);
+    }
+
+    /// <summary>
+    /// Reads the first page using a dictionary of OData query options.
+    /// </summary>
+    /// <param name="parameters">
+    /// A typed request or an anonymous object containing the function parameters.
+    /// </param>
+    /// <param name="options">
+    /// OData query option names, with or without a leading dollar sign, and their unencoded values.
+    /// </param>
+    /// <param name="cancellationToken">
+    /// Cancels the HTTP request and response read.
+    /// </param>
+    public static Task<OpcenterReadResult<TResponse>> QueryAsync(
+        object parameters,
+        IReadOnlyDictionary<string, string> options,
+        CancellationToken cancellationToken = default)
+    {
+        return QueryAsync(parameters, ODataQueryOptions.Encode(options), cancellationToken);
+    }
+
+    /// <summary>
+    /// Reads the first page using an expression translated into an OData filter.
+    /// </summary>
+    /// <param name="parameters">
+    /// A typed request or an anonymous object containing the function parameters.
+    /// </param>
+    /// <param name="predicate">
+    /// A condition to apply to the records returned by the function.
+    /// </param>
+    /// <param name="cancellationToken">
+    /// Cancels the HTTP request and response read.
+    /// </param>
+    public static Task<OpcenterReadResult<TResponse>> QueryAsync(
+        object parameters,
+        Expression<Func<TResponse, bool>> predicate,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(predicate);
+
+        var filter = ODataFilter.Translate(predicate.Body, predicate.Parameters[0]);
+        return QueryAsync(parameters, new Dictionary<string, string> { ["filter"] = filter }, cancellationToken);
     }
 
     private static Task<OpcenterReadResult<TResponse>> QueryCoreAsync<TParameters>(

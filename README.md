@@ -138,6 +138,22 @@ var page = await GetConfigurationKeyList.QueryAsync(
     query: "$top=20");
 ```
 
+第二个参数也支持查询选项字典和针对返回记录的筛选表达式。字典值由 SDK 编码，表达式会转换成 OData `$filter`。无需查询选项时可以省略第二个参数，或传入 `query: null`。
+
+```csharp
+var parameters = new { ConfigurationAppDomain_Id = domainId };
+
+var byOptions = await GetConfigurationKeyList.QueryAsync(parameters, new Dictionary<string, string>
+{
+    ["filter"] = "contains(NId,'UNNeededWI')",
+    ["top"] = "20"
+});
+
+var byPredicate = await GetConfigurationKeyList.QueryAsync(
+    parameters,
+    key => key.NId!.Contains("UNNeededWI"));
+```
+
 | App | Reading Function | Request 参数 |
 |---|---|---|
 | `Configuration` | `GetConfigurationKeyList` | `configurationAppDomainId` |

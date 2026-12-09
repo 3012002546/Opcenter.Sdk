@@ -90,9 +90,11 @@ public sealed class OpcenterSdkTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ReadingFunctionSendsParametersSeparatelyFromQueryOptions(bool useAnonymousParameters)
+    [InlineData("typed", "$top=20")]
+    [InlineData("anonymous", "$top=20")]
+    [InlineData("dictionary", "$filter=contains(NId,'A&B''s')", "$top=20")]
+    [InlineData("expression", "$filter=contains(NId,'A&B''s')")]
+    public async Task ReadingFunctionSendsParametersSeparatelyFromQueryOptions(string input, params string[] expectedOptions)
     {
         using var client = Configure(request =>
         {
@@ -102,18 +104,29 @@ public sealed class OpcenterSdkTests
             Assert.Equal("/sit-svc/Application/Configuration/odata/GetConfigurationKeyList(function=@x)",
                 request.RequestUri.AbsolutePath);
             var options = request.RequestUri.Query[1..].Split('&');
-            Assert.Equal(2, options.Length);
             Assert.StartsWith("@x=%7B", options[0]);
-            using var parameters = JsonDocument.Parse(Uri.UnescapeDataString(options[0][3..]));
-            Assert.Equal(Guid.Parse(Id), parameters.RootElement.GetProperty("ConfigurationAppDomain_Id").GetGuid());
-            Assert.Equal("$top=20", options[1]);
+            using var functionParameters = JsonDocument.Parse(Uri.UnescapeDataString(options[0][3..]));
+            Assert.Equal(Guid.Parse(Id), functionParameters.RootElement.GetProperty("ConfigurationAppDomain_Id").GetGuid());
+            Assert.Equal(expectedOptions, options.Skip(1).Select(Uri.UnescapeDataString));
             return Task.FromResult("{\"@odata.count\":1,\"value\":[{\"NId\":\"UNNeededWI\",\"Val\":\"true\"}]}");
         });
 
         var id = Guid.Parse(Id);
-        var page = useAnonymousParameters
-            ? await GetConfigurationKeyList.QueryAsync(new { configurationAppDomain_id = id }, query: "$top=20")
-            : await GetConfigurationKeyList.QueryAsync(new GetConfigurationKeyList.Request(id), query: "$top=20");
+        var request = new GetConfigurationKeyList.Request(id);
+        var parameters = new { configurationAppDomain_id = id };
+        var search = "A&B's";
+        var page = await (input switch
+        {
+            "typed" => GetConfigurationKeyList.QueryAsync(request, query: "$top=20"),
+            "anonymous" => GetConfigurationKeyList.QueryAsync(parameters, query: "$top=20"),
+            "dictionary" => GetConfigurationKeyList.QueryAsync(request, new Dictionary<string, string>
+            {
+                ["filter"] = "contains(NId,'A&B''s')",
+                ["$top"] = "20"
+            }),
+            "expression" => GetConfigurationKeyList.QueryAsync(parameters, key => key.NId!.Contains(search)),
+            _ => throw new ArgumentOutOfRangeException(nameof(input))
+        });
 
         Assert.True(page.Succeeded);
         Assert.Equal("UNNeededWI", Assert.Single(page.Value).NId);
