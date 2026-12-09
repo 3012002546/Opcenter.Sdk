@@ -4,7 +4,8 @@ namespace Opcenter.Sdk.ReferenceData.UDM_RF;
 /// Defines the numbering pattern to autogenerate values for a property of an entity which is
 /// exposed from an App.
 /// </summary>
-public class NumberingPattern : Entity
+[OpcenterApp(OpcenterApps.Reference)]
+public class NumberingPattern : Entity<NumberingPattern>
 {
     /// <summary>
     /// The natural key identifier of the Numbering Pattern.

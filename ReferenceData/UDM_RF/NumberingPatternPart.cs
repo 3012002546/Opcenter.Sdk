@@ -3,7 +3,8 @@ namespace Opcenter.Sdk.ReferenceData.UDM_RF;
 /// <summary>
 /// Defines a part of the Numbering Pattern.
 /// </summary>
-public class NumberingPatternPart : Entity
+[OpcenterApp(OpcenterApps.Reference)]
+public class NumberingPatternPart : Entity<NumberingPatternPart>
 {
     /// <summary>
     /// The sequence number representing the position of the Numbering Pattern Part in the

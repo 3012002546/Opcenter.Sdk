@@ -3,7 +3,8 @@ namespace Opcenter.Sdk.ReferenceData.UDM_RF;
 /// <summary>
 /// This is a custom part to be used while creating a NumberingPatternPart.
 /// </summary>
-public class CustomPart : Entity
+[OpcenterApp(OpcenterApps.Reference)]
+public class CustomPart : Entity<CustomPart>
 {
     /// <summary>
     /// A natural identifier for the custom part.

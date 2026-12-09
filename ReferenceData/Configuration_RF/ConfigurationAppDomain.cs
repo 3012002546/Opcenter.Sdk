@@ -6,7 +6,8 @@ namespace Opcenter.Sdk.ReferenceData.Configuration_RF;
 /// For example, a domain can be any topic, such as integration with third party applications
 /// like Opcenter Laboratory or SIMATIC Batch Integration Layer or any other topic.
 /// </summary>
-public class ConfigurationAppDomain : Entity
+[OpcenterApp(OpcenterApps.Configuration)]
+public class ConfigurationAppDomain : Entity<ConfigurationAppDomain>
 {
     /// <summary>
     /// The natural identifier of the domain, for example QualityIntegration.

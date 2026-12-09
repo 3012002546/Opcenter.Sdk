@@ -4,7 +4,8 @@ namespace Opcenter.Sdk.ReferenceData.UDM_RF;
 /// Defines a physical category (for example length, time, volume, etc.). Units of Measures
 /// defined for the same physical category are related to the same Unit of Measure Dimension.
 /// </summary>
-public class UoMDimension : Entity
+[OpcenterApp(OpcenterApps.Reference)]
+public class UoMDimension : Entity<UoMDimension>
 {
     /// <summary>
     /// The natural key identifier of the Unit of Measure Dimension.

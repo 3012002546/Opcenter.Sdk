@@ -3,7 +3,8 @@ namespace Opcenter.Sdk.ReferenceData.UDM_RF;
 /// <summary>
 /// Full information related to entities defined in NumberingPatternEntity entity.
 /// </summary>
-public class NumberingPatternEntityInfo : Entity
+[OpcenterApp(OpcenterApps.Reference)]
+public class NumberingPatternEntityInfo : Entity<NumberingPatternEntityInfo>
 {
     /// <summary>
     /// The name of an App for which the Numbering Pattern creation will be enabled.

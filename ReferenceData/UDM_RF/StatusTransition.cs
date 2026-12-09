@@ -4,7 +4,8 @@ namespace Opcenter.Sdk.ReferenceData.UDM_RF;
 /// Defines an allowed change of status between a source Status and a target Status, belonging
 /// to the same Status Machine.
 /// </summary>
-public class StatusTransition : Entity
+[OpcenterApp(OpcenterApps.Reference)]
+public class StatusTransition : Entity<StatusTransition>
 {
     /// <summary>
     /// Flag that defines if an event is raised, when the transition occurs.

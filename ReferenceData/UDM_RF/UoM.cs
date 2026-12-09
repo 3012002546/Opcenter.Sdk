@@ -4,7 +4,8 @@ namespace Opcenter.Sdk.ReferenceData.UDM_RF;
 /// Defines a Unit of Measure, that is the standard for measuring a physical quantity, belonging
 /// to a specific physical category (the Unit of Measure Dimension).
 /// </summary>
-public class UoM : Entity
+[OpcenterApp(OpcenterApps.Reference)]
+public class UoM : Entity<UoM>
 {
     /// <summary>
     /// The natural key identifier of the Unit of Measure.

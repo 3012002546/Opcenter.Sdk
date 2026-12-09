@@ -3,7 +3,8 @@ namespace Opcenter.Sdk.ReferenceData.UDM_RF;
 /// <summary>
 /// Defines a business relevant behavior of a Status belonging to a State Machine.
 /// </summary>
-public class StatusBehaviorDefinition : Entity
+[OpcenterApp(OpcenterApps.Reference)]
+public class StatusBehaviorDefinition : Entity<StatusBehaviorDefinition>
 {
     /// <summary>
     /// The name assigned to the Status Behavior Definition.

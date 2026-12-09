@@ -3,7 +3,8 @@ namespace Opcenter.Sdk.ReferenceData.UDM_RF;
 /// <summary>
 /// Defines a state in the lifecycle.
 /// </summary>
-public class Status : Entity
+[OpcenterApp(OpcenterApps.Reference)]
+public class Status : Entity<Status>
 {
     /// <summary>
     /// Flag that defines the visibility of the entity. If set to true, the entity is not

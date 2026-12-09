@@ -5,7 +5,8 @@ namespace Opcenter.Sdk.ReferenceData.UDM_RF;
 /// The conversion formula used is: TargetUoM = K0Multiplier * (K1Multiplier * SourceUoM)
 /// exp(Exponent) + Addend
 /// </summary>
-public class UoMFactor : Entity
+[OpcenterApp(OpcenterApps.Reference)]
+public class UoMFactor : Entity<UoMFactor>
 {
     /// <summary>
     /// Multiplication factor used in the conversion formula.

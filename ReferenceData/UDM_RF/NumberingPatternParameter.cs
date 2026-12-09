@@ -3,7 +3,8 @@ namespace Opcenter.Sdk.ReferenceData.UDM_RF;
 /// <summary>
 /// Defines a replaceable parameter as a possible part of the Numbering Pattern.
 /// </summary>
-public class NumberingPatternParameter : Entity
+[OpcenterApp(OpcenterApps.Reference)]
+public class NumberingPatternParameter : Entity<NumberingPatternParameter>
 {
     /// <summary>
     /// The natural key identifier of the Numbering Pattern Parameter.

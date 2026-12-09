@@ -1,13 +1,13 @@
 # Opcenter.Sdk
 
-.NET 6 类库，提供 ReferenceData 实体和按 App 组织的 OP2307 OData Command。
+.NET 6 类库，提供 ReferenceData 实体的强类型 OData 查询，以及按 App 组织的 OP2307 Command。
 
-| App | 公开 Command 数量 |
-|---|---:|
-| `Configuration` | 10 |
-| `Reference` | 67 |
-| `Search` | 1 |
-| `PICore` | 1 |
+| App | SDK 查询实体数 | 公开 Command 数量 |
+|---|---:|---:|
+| `Configuration` | 3 | 10 |
+| `Reference` | 17 | 67 |
+| `Search` | 0 | 1 |
+| `PICore` | 2 | 1 |
 
 ## 配置 OP 地址
 
@@ -28,6 +28,8 @@ OP 授权服务器需要 OAuth 客户端 Basic 认证时，可在部署环境提
 ## OData 查询
 
 `QueryableEntity<TEntity>` 继承 `EntityBase`，查询目标也须继承 `EntityBase` 并声明所属 App。`ConfigurationKey` 通过 `Entity<ConfigurationKey>` 保留完整的实体系统字段，仍可直接用 `ConfigurationKey.Queryable()`。所有调用共用 `OpcenterSdk.Configure` 设置的连接和 Token。
+
+SDK 的 22 个 ReferenceData 实体均采用这个模式。`Configuration_RF` 使用 `Configuration`，`UDM_RF` 使用 `Reference`，`ProductionContext_RF` 使用 `PICore`。App 与实体名称已和相应的 OP2307 App 读取模型核对。
 
 ```csharp
 using Opcenter.Sdk.ReferenceData.Configuration_RF;
@@ -86,7 +88,7 @@ var result = await ConfigurationKey.Queryable()
     .ToListAsync(cancellationToken);
 ```
 
-Configuration App 参考手册列出了 `ConfigurationKey`，目标部署的 EntitySet 暴露、查询选项和读取权限以该 App 的 `$metadata` 及现场配置为准。查询选项与表达式语法可参阅 [OData 4.0 URL Conventions](https://docs.oasis-open.org/odata/odata/v4.0/os/part2-url-conventions/odata-v4.0-os-part2-url-conventions.html)。
+目标部署的 EntitySet 暴露、查询选项和读取权限以各 App 的 `$metadata` 及现场配置为准。查询选项与表达式语法可参阅 [OData 4.0 URL Conventions](https://docs.oasis-open.org/odata/odata/v4.0/os/part2-url-conventions/odata-v4.0-os-part2-url-conventions.html)。
 
 ### OP 视图模型
 

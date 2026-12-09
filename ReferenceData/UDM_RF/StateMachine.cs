@@ -3,7 +3,8 @@ namespace Opcenter.Sdk.ReferenceData.UDM_RF;
 /// <summary>
 /// Defines a lifecycle.
 /// </summary>
-public class StateMachine : Entity
+[OpcenterApp(OpcenterApps.Reference)]
+public class StateMachine : Entity<StateMachine>
 {
     /// <summary>
     /// The natural key identifier of the State Machine.

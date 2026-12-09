@@ -3,7 +3,8 @@ namespace Opcenter.Sdk.ReferenceData.UDM_RF;
 /// <summary>
 /// Defines a progressive numeric value used within the Numbering Pattern.
 /// </summary>
-public class Counter : Entity
+[OpcenterApp(OpcenterApps.Reference)]
+public class Counter : Entity<Counter>
 {
     /// <summary>
     /// The natural key identifier of the Counter.

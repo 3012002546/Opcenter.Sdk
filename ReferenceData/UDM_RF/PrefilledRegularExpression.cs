@@ -3,7 +3,8 @@ namespace Opcenter.Sdk.ReferenceData.UDM_RF;
 /// <summary>
 /// Define a Regular Expression.
 /// </summary>
-public class PrefilledRegularExpression : Entity
+[OpcenterApp(OpcenterApps.Reference)]
+public class PrefilledRegularExpression : Entity<PrefilledRegularExpression>
 {
     /// <summary>
     /// -

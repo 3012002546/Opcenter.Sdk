@@ -3,7 +3,8 @@ namespace Opcenter.Sdk.ReferenceData.Configuration_RF;
 /// <summary>
 /// Stores multiple values of configuration key.
 /// </summary>
-public class ConfigurationKeyMultiValue : Entity
+[OpcenterApp(OpcenterApps.Configuration)]
+public class ConfigurationKeyMultiValue : Entity<ConfigurationKeyMultiValue>
 {
     /// <summary>
     /// The natural identifier of configuration key.

@@ -3,7 +3,8 @@ namespace Opcenter.Sdk.ReferenceData.ProductionContext_RF;
 /// <summary>
 /// Represents a Production Context Field and its actual value.
 /// </summary>
-public class ProductionContextField : Entity
+[OpcenterApp(OpcenterApps.PICore)]
+public class ProductionContextField : Entity<ProductionContextField>
 {
     /// <summary>
     /// The natural key identifier of the Production Context Field.

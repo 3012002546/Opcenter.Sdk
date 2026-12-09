@@ -4,7 +4,8 @@ namespace Opcenter.Sdk.ReferenceData.ProductionContext_RF;
 /// Represents a custom Production Context, that is a set of criteria a User can define to
 /// retrieve the Tasks of interest. It can be saved and retrieved.
 /// </summary>
-public class ProductionContext : Entity
+[OpcenterApp(OpcenterApps.PICore)]
+public class ProductionContext : Entity<ProductionContext>
 {
     /// <summary>
     /// The App inside of which the Production Context applies.

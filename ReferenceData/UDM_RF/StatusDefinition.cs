@@ -3,7 +3,8 @@ namespace Opcenter.Sdk.ReferenceData.UDM_RF;
 /// <summary>
 /// Defines a sort of template for the creation of a Status.
 /// </summary>
-public class StatusDefinition : Entity
+[OpcenterApp(OpcenterApps.Reference)]
+public class StatusDefinition : Entity<StatusDefinition>
 {
     /// <summary>
     /// The natural key identifier of the Status Definition.

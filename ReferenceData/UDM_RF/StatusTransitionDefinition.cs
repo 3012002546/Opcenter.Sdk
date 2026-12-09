@@ -3,7 +3,8 @@ namespace Opcenter.Sdk.ReferenceData.UDM_RF;
 /// <summary>
 /// Defines a template for the Status Transition entities.
 /// </summary>
-public class StatusTransitionDefinition : Entity
+[OpcenterApp(OpcenterApps.Reference)]
+public class StatusTransitionDefinition : Entity<StatusTransitionDefinition>
 {
     /// <summary>
     /// Defines the Action to move from one Status to another.
