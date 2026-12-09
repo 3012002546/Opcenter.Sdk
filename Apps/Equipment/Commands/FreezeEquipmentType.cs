@@ -1,0 +1,42 @@
+namespace Opcenter.Sdk.Apps.Equipment.Commands;
+
+/// <summary>
+/// Configures the Equipment Type to be read-only by setting the IsFrozen attribute to True. This means that
+/// the Equipment Type cannot be edited and modified.
+/// </summary>
+[OpcenterApp(OpcenterApps.Equipment)]
+public sealed class FreezeEquipmentType
+    : AppCommandBase<FreezeEquipmentType, FreezeEquipmentType.Request, CommandResponse>
+{
+    /// <summary>
+    /// Creates the command with optional input for CallCommand and SendCommand.
+    /// </summary>
+    /// <param name="parameters">
+    /// A typed request, an anonymous object, or an Opcenter entity with matching properties.
+    /// </param>
+    public FreezeEquipmentType(object? parameters = null) : base(parameters)
+    {
+    }
+
+    /// <summary>
+    /// Input parameters for FreezeEquipmentType.
+    /// </summary>
+    public sealed class Request
+    {
+        /// <summary>
+        /// Creates the request with the required Opcenter inputs.
+        /// </summary>
+        /// <param name="id">
+        /// The primary key identifier of the Equipment Type.
+        /// </param>
+        public Request(Guid id)
+        {
+            Id = id;
+        }
+
+        /// <summary>
+        /// The primary key identifier of the Equipment Type.
+        /// </summary>
+        public Guid Id { get; }
+    }
+}

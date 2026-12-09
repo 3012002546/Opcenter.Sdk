@@ -10,7 +10,13 @@ namespace Opcenter.Sdk;
 /// </typeparam>
 public abstract class QueryableEntity<TEntity> : EntityBase where TEntity : EntityBase
 {
-    private static readonly OpcenterAppAttribute? App = typeof(TEntity).GetCustomAttribute<OpcenterAppAttribute>();
+    private static readonly ODataEntitySet<TEntity>? PublishedSet =
+        typeof(TEntity).GetCustomAttribute<OpcenterAppAttribute>() is { } app
+            ? new ODataEntitySet<TEntity>(app.Name, app.EntitySet ?? typeof(TEntity).Name)
+            : null;
+
+    internal static ODataEntitySet<TEntity> DefaultSet => PublishedSet ?? throw new InvalidOperationException(
+        $"Specify {nameof(OpcenterAppAttribute)} on {typeof(TEntity).Name}.");
 
     /// <summary>
     /// Reads matching entities using a raw OData query string.
@@ -55,7 +61,7 @@ public abstract class QueryableEntity<TEntity> : EntityBase where TEntity : Enti
         string? query = null,
         CancellationToken cancellationToken = default)
     {
-        return OpcenterSdk.QueryEntitiesAsync<TEntity>(GetAppName(), typeof(TEntity).Name, query, cancellationToken);
+        return DefaultSet.GetRemoteEntitiesAsync(query, cancellationToken);
     }
 
     /// <summary>
@@ -79,17 +85,6 @@ public abstract class QueryableEntity<TEntity> : EntityBase where TEntity : Enti
     /// </summary>
     public static ODataEntityQuery<TEntity> Queryable()
     {
-        return new ODataEntityQuery<TEntity>();
-    }
-
-    internal static Task<OpcenterReadResult<TEntity>> QueryPageAsync(string query, CancellationToken cancellationToken)
-    {
-        return OpcenterSdk.QueryAsync<TEntity>(GetAppName(), typeof(TEntity).Name, query, cancellationToken);
-    }
-
-    private static string GetAppName()
-    {
-        return App?.Name ?? throw new InvalidOperationException(
-            $"Specify {nameof(OpcenterAppAttribute)} on {typeof(TEntity).Name}.");
+        return new ODataEntityQuery<TEntity>(PublishedSet);
     }
 }

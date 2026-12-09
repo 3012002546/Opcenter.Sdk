@@ -1,0 +1,70 @@
+using Opcenter.Sdk.Librarys.SBDriver.Contracts;
+
+namespace Opcenter.Sdk.Apps.SBTask.Commands;
+
+/// <summary>
+/// Manages the GetAllFormulaCategoryAcknowledgeEventArgs events coming from SIMATIC IT BIL.
+/// </summary>
+[OpcenterApp(OpcenterApps.SBTask)]
+public sealed class GetAllFormulaCategoryResponseSafe
+    : AppCommandBase<GetAllFormulaCategoryResponseSafe, GetAllFormulaCategoryResponseSafe.Request, CommandResponse>
+{
+    /// <summary>
+    /// Creates the command with optional input for CallCommand and SendCommand.
+    /// </summary>
+    /// <param name="parameters">
+    /// A typed request, an anonymous object, or an Opcenter entity with matching properties.
+    /// </param>
+    public GetAllFormulaCategoryResponseSafe(object? parameters = null) : base(parameters)
+    {
+    }
+
+    /// <summary>
+    /// Input parameters for GetAllFormulaCategoryResponseSafe.
+    /// </summary>
+    public sealed class Request
+    {
+        /// <summary>
+        /// Creates the request with the required Opcenter inputs.
+        /// </summary>
+        /// <param name="formulaCategoryList">
+        /// The response FormulaCategory list
+        /// </param>
+        /// <param name="xMLMessage">
+        /// The XMLMessage content the full notification message in XML format Maximum length: Max
+        /// </param>
+        /// <param name="messageHeader">
+        /// The Message Header content (MessageAction, MessageDestination, MessageId, MessagePCellName,
+        /// MessageRequestId, MessageSource, MessageTimestamp, MessageType)
+        /// </param>
+        public Request(
+            List<Opcenter.Sdk.Librarys.SBDriver.Contracts.FormulaCategory> formulaCategoryList,
+            string xMLMessage,
+            Opcenter.Sdk.Librarys.SBDriver.Contracts.MessageHeaderEventArgs messageHeader)
+        {
+            ArgumentNullException.ThrowIfNull(formulaCategoryList);
+            ArgumentNullException.ThrowIfNull(xMLMessage);
+            ArgumentNullException.ThrowIfNull(messageHeader);
+
+            FormulaCategoryList = formulaCategoryList;
+            XMLMessage = xMLMessage;
+            MessageHeader = messageHeader;
+        }
+
+        /// <summary>
+        /// The response FormulaCategory list
+        /// </summary>
+        public List<FormulaCategory> FormulaCategoryList { get; }
+
+        /// <summary>
+        /// The XMLMessage content the full notification message in XML format Maximum length: Max
+        /// </summary>
+        public string XMLMessage { get; }
+
+        /// <summary>
+        /// The Message Header content (MessageAction, MessageDestination, MessageId, MessagePCellName,
+        /// MessageRequestId, MessageSource, MessageTimestamp, MessageType)
+        /// </summary>
+        public global::Opcenter.Sdk.Librarys.SBDriver.Contracts.MessageHeaderEventArgs MessageHeader { get; }
+    }
+}

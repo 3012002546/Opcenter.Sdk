@@ -1,0 +1,17 @@
+namespace Opcenter.Sdk.Librarys.ATN_MS.Reading;
+
+/// <summary>
+/// Represents the failover mode for a redundant server set.
+/// </summary>
+public enum ServerRedundancyFailoverMode
+{
+    /// <summary>
+    /// No server redundancy failover mode is configured.
+    /// </summary>
+    None,
+
+    /// <summary>
+    /// Failover mode that allows the client to connect to two servers in a Redundant Server Set .
+    /// </summary>
+    HotA
+}

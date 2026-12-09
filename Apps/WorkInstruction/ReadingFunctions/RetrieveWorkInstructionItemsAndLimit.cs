@@ -1,0 +1,79 @@
+using Opcenter.Sdk.Librarys.UDM_RF.Contracts;
+using Opcenter.Sdk.Apps.WorkInstruction.Contracts;
+
+namespace Opcenter.Sdk.Apps.WorkInstruction.ReadingFunctions;
+
+/// <summary>
+/// Retrieves the Work Instruction Runtime Instance Viewer details
+/// </summary>
+[OpcenterApp(OpcenterApps.WorkInstruction)]
+public sealed class RetrieveWorkInstructionItemsAndLimit
+    : ReadingFunctionBase<RetrieveWorkInstructionItemsAndLimit, RetrieveWorkInstructionItemsAndLimit.Request, RetrieveWorkInstructionItemsAndLimit.Response>
+{
+    private RetrieveWorkInstructionItemsAndLimit()
+    {
+    }
+
+    /// <summary>
+    /// Input parameters for RetrieveWorkInstructionItemsAndLimit.
+    /// </summary>
+    public sealed class Request
+    {
+        /// <summary>
+        /// Creates the request with the required Opcenter inputs.
+        /// </summary>
+        /// <param name="workInstruction_Id">
+        /// -
+        /// </param>
+        public Request(Guid workInstruction_Id)
+        {
+            WorkInstruction_Id = workInstruction_Id;
+        }
+
+        /// <summary>
+        /// -
+        /// </summary>
+        public Guid WorkInstruction_Id { get; }
+    }
+
+    /// <summary>
+    /// One record returned by RetrieveWorkInstructionItemsAndLimit.
+    /// </summary>
+    public sealed class Response
+    {
+        /// <summary>
+        /// - Maximum length: 255
+        /// </summary>
+        public string? NId { get; init; }
+
+        /// <summary>
+        /// - Maximum length: 255
+        /// </summary>
+        public string? WorkInstructionDefinitionNId { get; init; }
+
+        /// <summary>
+        /// - Maximum length: 255
+        /// </summary>
+        public string? WorkInstructionDefinitionRevision { get; init; }
+
+        /// <summary>
+        /// -
+        /// </summary>
+        public bool? IsReEditEnabled { get; init; }
+
+        /// <summary>
+        /// -
+        /// </summary>
+        public StatusTypeParameterType? Status { get; init; }
+
+        /// <summary>
+        /// -
+        /// </summary>
+        public List<SectionParameterType>? Sections { get; init; }
+
+        /// <summary>
+        /// -
+        /// </summary>
+        public Guid? Id { get; init; }
+    }
+}

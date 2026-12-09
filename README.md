@@ -2,17 +2,42 @@
 
 .NET 6 类库，提供 ReferenceData、MasterData 和 OperationalData 的强类型 OData 查询、Command 和 Reading Function。
 
-| App | SDK 查询实体数 | SDK 已封装 Command 数量 |
+**项目事实：** [实体清单](tests/Opcenter.Sdk.Tests/OP2307.EntitySets.txt)每行对应一个查询入口，依次列出实体的完整 CLR 类型名、SDK 查询属性和 OP2307 发布的 `App/EntitySet`。例如，`Apps.PICoreApp.Materials` 查询 `PICore/MAT_Material`，返回 `Opcenter.Sdk.Librarys.MAT_MS.Entities.Material`。
+
+| 域 | 功能块实体类型 | App 查询入口 |
 |---|---:|---:|
-| `Configuration` | 3 | 10 |
-| `Reference` | 17 | 67 |
-| `Search` | 0 | 1 |
-| `PICore` | 2 | 1 |
-| `Material` | 5 | 36 |
+| ReferenceData | 22 | 22 |
+| MasterData | 134 | 272 |
+| OperationalData | 113 | 201 |
 
-完整 App 覆盖和调用示例见 [MasterData 接口索引](MasterData/README.md) 和 [OperationalData 接口索引](OperationalData/README.md)。
+三个域共用 269 个可查询实体类型，提供 495 个 App 查询入口和 1,322 个公开 Command。Reading Function 按发布 App 和函数名去重后有 116 个；同一函数可出现在多个域的统计中。各域明细见 [ReferenceData](docs/ReferenceData.md)、[MasterData](docs/MasterData.md) 和 [OperationalData](docs/OperationalData.md)。
 
-`ReferenceData`、`MasterData` 和 `OperationalData` 都使用 `Commands/<App>`、`Entitys/<功能块>`、`ReadingFunctions/<App>`。命名空间对应目录层级，例如 `Opcenter.Sdk.ReferenceData.Entitys.Configuration_RF`。
+## 项目结构
+
+| 要找的内容 | 源码位置 | C# 入口或命名空间 |
+|---|---|---|
+| 某个 App 发布的实体集合 | `Apps/<App>/<App>App.cs` | `Apps.<App>App.<集合>` |
+| 某个 App 发布的命令 | `Apps/<App>/Commands/` | `Opcenter.Sdk.Apps.<App>.Commands` |
+| 某个 App 发布的读取函数 | `Apps/<App>/ReadingFunctions/` | `Opcenter.Sdk.Apps.<App>.ReadingFunctions` |
+| 功能块实体与导航 | `Librarys/<功能块>/Entities/` | `Opcenter.Sdk.Librarys.<功能块>.Entities` |
+| App 自有契约 | `Apps/<App>/Contracts/` | `Opcenter.Sdk.Apps.<App>.Contracts` |
+| 功能块与平台的参数、返回值和枚举 | `Librarys/<来源>/` | `Opcenter.Sdk.Librarys.<来源>`，存在不同契约时细分 `Reading`、`Contracts` |
+
+实体按来源功能块定义。同一来源的实体可以从多个 App 查询，每个入口使用该 App 在 OP2307 中实际发布的 EntitySet 名称。下面两个查询都返回同一个 `Material` 类型。
+
+```csharp
+using Apps = Opcenter.Sdk.Apps;
+using Opcenter.Sdk.Librarys.MAT_MS.Entities;
+
+List<Material> materials = await Apps.MaterialApp.Materials.Queryable().ToListAsync();
+List<Material> piMaterials = await Apps.PICoreApp.Materials.Queryable().ToListAsync();
+```
+
+这两行分别请求 `Material/odata/Material` 和 `PICore/odata/MAT_Material`。同一实体只需登记一次 ORM 类型。仅部分 App 发布的属性通过 `PublishedIn` 标记，强类型查询引用未发布的成员时会在发送前报错。原始 OData 字符串和字典按调用方选择的 App 契约传入。工单与工序的导航示例见[工单查询入口](docs/OperationalData.md#工单查询入口)。
+
+命令、读取函数和 App 自有契约使用与目录对应的命名空间。例如，物料命令使用 `using Opcenter.Sdk.Apps.Material.Commands;`。直接使用 `Commands/Base` 或 `Commands/Parameters` 中的类型时，还需导入所属 App 的 `.Commands.Base` 或 `.Commands.Parameters`。
+
+工单实体使用 `using Opcenter.Sdk.Librarys.UDM_OP.Entities;`，数量参数契约使用 `using Opcenter.Sdk.Librarys.UDM_RF.Contracts;`。升级 SDK 后，调用方需更新引用并重新编译，同时核对反射配置中的类型全名和 ORM 扫描的命名空间。查询 PICore 发布的工单使用 `Apps.PICoreApp.WorkOrders.Queryable()`。
 
 ## 配置 OP 地址
 
@@ -36,10 +61,10 @@ OP 授权服务器需要 OAuth 客户端 Basic 认证时，可在部署环境提
 
 SDK 的 22 个 ReferenceData 实体均采用这个模式。`Configuration_RF` 使用 `Configuration`，`UDM_RF` 使用 `Reference`，`ProductionContext_RF` 使用 `PICore`。App 与实体名称已和相应的 OP2307 App 读取模型核对。
 
-**项目事实：** `MasterData.Entitys.MAT_MS` 中的 `Material`、`MaterialGroup`、`MaterialProperty`、`MaterialTemplate`、`MaterialTemplateProperty` 均使用 `Material` App。字段及导航关系依据 OP2307 的 *MAT_MS Reference Guide*、*Material App Reference Guide* 的 `Entities` 和 `OP2307_Code_19of21` 的 `DataModel/ReadingModel`。属性类型枚举依据 *UDM_RF Reference Guide* 的 `SupportedTypes`。
+**项目事实：** `Opcenter.Sdk.Librarys.MAT_MS.Entities` 中的 `Material`、`MaterialGroup`、`MaterialProperty`、`MaterialTemplate`、`MaterialTemplateProperty` 默认查询 `Material` App。字段及导航关系依据 OP2307 的 *MAT_MS Reference Guide*、*Material App Reference Guide* 的 `Entities` 和 `OP2307_Code_19of21` 的 `DataModel/ReadingModel`。属性类型枚举依据 *UDM_RF Reference Guide* 的 `SupportedTypes`。
 
 ```csharp
-using Opcenter.Sdk.ReferenceData.Entitys.Configuration_RF;
+using Opcenter.Sdk.Librarys.Configuration_RF.Entities;
 
 var byString = ConfigurationKey.GetRemoteEntities("$filter=contains(NId,'UNNeededWI')");
 
@@ -80,7 +105,7 @@ var page = await ConfigurationKey.Queryable()
 
 ```csharp
 using Opcenter.Sdk;
-using Opcenter.Sdk.ReferenceData.Entitys.Configuration_RF;
+using Opcenter.Sdk.Librarys.Configuration_RF.Entities;
 
 var predicate = new ODataPredicateBuilder<ConfigurationKey>()
     .Or(key => key.NId == "UNNeededWI")
@@ -121,7 +146,7 @@ var rows = await QueryableEntity<PublishedView>.Queryable()
 Reading Function 通过 GET 调用，复用实体查询的连接、Token 和 `OpcenterReadResult<T>` 响应。函数参数由 `Request` 提供，SDK 将其编码到 `@x`，`query` 单独接收 `$top`、`$filter` 等 OData 查询选项。
 
 ```csharp
-using Opcenter.Sdk.ReferenceData.ReadingFunctions.Configuration;
+using Opcenter.Sdk.Apps.Configuration.ReadingFunctions;
 
 var page = await GetConfigurationKeyList.QueryAsync(
     new GetConfigurationKeyList.Request(domainId),
@@ -177,7 +202,7 @@ var byPredicate = await GetConfigurationKeyList.QueryAsync(
 同步和异步调用均可直接使用 Command 类，SDK 使用启动时配置的连接。
 
 ```csharp
-using Opcenter.Sdk.ReferenceData.Commands.Configuration;
+using Opcenter.Sdk.Apps.Configuration.Commands;
 
 var param = new { NId = "IntegrationSettings", Name = "Integration settings" };
 var rst = AddConfigurationAppDomain.CallCommand(param);
@@ -189,7 +214,7 @@ var rst = AddConfigurationAppDomain.CallCommand(param);
 也可以创建实例，绑定本次调用的参数。
 
 ```csharp
-using Opcenter.Sdk.ReferenceData.Commands.Configuration;
+using Opcenter.Sdk.Apps.Configuration.Commands;
 
 var param = new { NId = "IntegrationSettings", Name = "Integration settings" };
 var command = new AddConfigurationAppDomain(param);
@@ -209,8 +234,8 @@ else
 `CallCommand` 和 `SendCommand` 均支持匿名对象、继承 `EntityBase` 的 OP 实体和 `命令名.Request`。匿名对象和实体的顶层属性按名称匹配，忽略大小写。实体只发送命令定义中的字段，匿名对象包含未知字段时会报错。缺少必填参数会在发送前报错。
 
 ```csharp
-using Opcenter.Sdk.ReferenceData.Commands.Configuration;
-using Opcenter.Sdk.ReferenceData.Entitys.Configuration_RF;
+using Opcenter.Sdk.Apps.Configuration.Commands;
+using Opcenter.Sdk.Librarys.Configuration_RF.Entities;
 
 var domain = new ConfigurationAppDomain { NId = "IntegrationSettings", Name = "Integration settings" };
 var result = await AddConfigurationAppDomain.SendCommand(domain);
@@ -221,12 +246,12 @@ var result = await AddConfigurationAppDomain.SendCommand(domain);
 Reference、Search 和 PICore 的 Command 也支持相同的调用方式。显式请求类型使用 `命令名.Request`，例如：
 
 ```csharp
-using Opcenter.Sdk.ReferenceData.Commands.Reference;
+using Opcenter.Sdk.Apps.Reference.Commands;
 
 var result = await CreateBaseUoM.SendCommand(new CreateBaseUoM.Request("KG", dimensionId));
 ```
 
-之前使用 `ReferenceCommands`、`SearchCommands` 或 `PICoreCommands` 访问端点的调用方，改用对应命令的 `.Endpoint`。有专用输出的命令可用 `命令名.Response`，其余命令使用 `CommandResponse`。
+通过命令类的 `.Endpoint` 访问端点，例如 `CreateBaseUoM.Endpoint`。有专用输出的命令可用 `命令名.Response`，其余命令使用 `CommandResponse`。
 
 ## 使用强类型端点
 
@@ -242,10 +267,10 @@ var result = await OpcenterSdk.InvokeAsync(
 - **项目事实：** `InvokeAsync` 保留 OP 的 `Succeeded` 和 `Error`。有专用输出的 Command 提供对应的响应类型。HTTP 非成功状态抛出 `HttpRequestException`。可选空值从请求体省略，SDK 对每次调用发出一次 POST。
 - **项目事实：** `OpcenterRequest<T>` 提供 Command 的 `command` 请求包装。响应共同继承 `OpcenterResponse`。`CommandResponse` 保留执行诊断，`OpcenterReadResult<T>` 表示 OData 集合、分页和读取错误。
 - **项目事实：** `Search.Response` 提供关联后续搜索结果的 `RequestId`。
-- **当前证据限制：** 79 个入口来自 OP2307 App 公开清单，HTTP 契约通过模拟响应验证。实际可用接口与调用权限以目标工厂的 `$openapi` 和现场授权为准。
+- **当前证据限制：** ReferenceData 的 79 个 Command 来自 OP2307 App 公开清单。SDK 测试使用模拟 HTTP 响应，实际可用接口与调用权限以目标工厂的 `$openapi` 和现场授权为准。
 
 自定义 App 的公开 Command 可使用 `new CommandEndpoint<TRequest, TResponse>(app, name)` 定义端点，再通过同一个 `InvokeAsync` 调用。请求和响应类型按该 App 的 `$openapi` 定义。
 
 ## 运行测试
 
-从解决方案目录运行 `dotnet test Opcenter.Sdk.sln --configuration Release`。xUnit 项目使用模拟 HTTP 响应验证 Command 调用与 OData 查询。
+从解决方案目录运行 `dotnet test Opcenter.Sdk.sln --configuration Release`。所有 xUnit 用例集中在 [OpcenterSdkTests.cs](tests/Opcenter.Sdk.Tests/OpcenterSdkTests.cs)，涵盖 Command、Reading Function 和 OData 查询。路由测试逐项读取 [OP2307 实体清单](tests/Opcenter.Sdk.Tests/OP2307.EntitySets.txt)，用模拟 HTTP 请求核对 App 路径和返回的实体类型。

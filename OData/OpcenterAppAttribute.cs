@@ -18,7 +18,20 @@ public sealed class OpcenterAppAttribute : Attribute
     }
 
     /// <summary>
+    /// Associates a shared entity with its default App and published EntitySet name.
+    /// </summary>
+    public OpcenterAppAttribute(string name, string entitySet) : this(name)
+    {
+        EntitySet = entitySet;
+    }
+
+    /// <summary>
     /// The App name used in the OData route.
     /// </summary>
     public string Name { get; }
+
+    /// <summary>
+    /// The published EntitySet name when it differs from the CLR type name.
+    /// </summary>
+    public string? EntitySet { get; }
 }

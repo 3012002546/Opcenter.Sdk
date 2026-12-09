@@ -18,5 +18,6 @@
 
   <ItemGroup>
     <ProjectReference Include="../../Opcenter.Sdk.csproj" />
+    <EmbeddedResource Include="OP2307.EntitySets.txt" LogicalName="OP2307.EntitySets.txt" />
   </ItemGroup>
 </Project>

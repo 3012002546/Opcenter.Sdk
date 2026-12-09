@@ -13,7 +13,9 @@ public sealed class ODataEntityQuery<TEntity> where TEntity : EntityBase
 {
     private readonly Options _options;
 
-    internal ODataEntityQuery() : this(new Options())
+    private ODataEntitySet<TEntity> EntitySet => _options.EntitySet ?? QueryableEntity<TEntity>.DefaultSet;
+
+    internal ODataEntityQuery(ODataEntitySet<TEntity>? entitySet = null) : this(new Options(entitySet))
     {
     }
 
@@ -37,6 +39,7 @@ public sealed class ODataEntityQuery<TEntity> where TEntity : EntityBase
             return this;
         }
 
+        _options.EntitySet?.ValidateMembers(predicate);
         var condition = ODataFilter.Translate(predicate.Body, predicate.Parameters[0]);
         var filter = _options.Filter is null ? condition : $"({_options.Filter}) and ({condition})";
         return new ODataEntityQuery<TEntity>(_options with { Filter = filter });
@@ -158,6 +161,7 @@ public sealed class ODataEntityQuery<TEntity> where TEntity : EntityBase
         var paths = selectors.SelectMany(selector =>
         {
             ArgumentNullException.ThrowIfNull(selector);
+            _options.EntitySet?.ValidateMembers(selector);
             return selector.Body is NewExpression { Members: not null } projection
                 ? projection.Arguments.Select(argument => GetPath(argument, selector.Parameters[0]))
                 : new[] { GetPath(selector.Body, selector.Parameters[0]) };
@@ -179,6 +183,7 @@ public sealed class ODataEntityQuery<TEntity> where TEntity : EntityBase
         var paths = selectors.Select(selector =>
         {
             ArgumentNullException.ThrowIfNull(selector);
+            _options.EntitySet?.ValidateMembers(selector);
             var expression = UnwrapBoxing(selector.Body);
             if (!typeof(EntityBase).IsAssignableFrom(expression.Type)
                 && !typeof(IEnumerable<EntityBase>).IsAssignableFrom(expression.Type))
@@ -252,7 +257,7 @@ public sealed class ODataEntityQuery<TEntity> where TEntity : EntityBase
     /// </param>
     public List<TEntity> ToList(CancellationToken cancellationToken = default)
     {
-        return QueryableEntity<TEntity>.GetRemoteEntities(ToUrl(), cancellationToken);
+        return EntitySet.GetRemoteEntities(ToUrl(), cancellationToken);
     }
 
     /// <summary>
@@ -263,7 +268,7 @@ public sealed class ODataEntityQuery<TEntity> where TEntity : EntityBase
     /// </param>
     public Task<List<TEntity>> ToListAsync(CancellationToken cancellationToken = default)
     {
-        return QueryableEntity<TEntity>.GetRemoteEntitiesAsync(ToUrl(), cancellationToken);
+        return EntitySet.GetRemoteEntitiesAsync(ToUrl(), cancellationToken);
     }
 
     /// <summary>
@@ -285,7 +290,7 @@ public sealed class ODataEntityQuery<TEntity> where TEntity : EntityBase
     /// </param>
     public Task<OpcenterReadResult<TEntity>> ToPageAsync(CancellationToken cancellationToken = default)
     {
-        return QueryableEntity<TEntity>.QueryPageAsync(ToUrl(), cancellationToken);
+        return OpcenterSdk.QueryAsync<TEntity>(EntitySet.App, EntitySet.Name, ToUrl(), cancellationToken);
     }
 
     /// <summary>
@@ -320,6 +325,7 @@ public sealed class ODataEntityQuery<TEntity> where TEntity : EntityBase
             throw new InvalidOperationException("Use OrderBy or OrderByDescending before adding a sort key.");
         }
 
+        _options.EntitySet?.ValidateMembers(selector);
         var expression = UnwrapBoxing(selector.Body);
         if (typeof(EntityBase).IsAssignableFrom(expression.Type) || expression.Type != typeof(string)
             && typeof(System.Collections.IEnumerable).IsAssignableFrom(expression.Type))
@@ -356,6 +362,7 @@ public sealed class ODataEntityQuery<TEntity> where TEntity : EntityBase
     }
 
     private sealed record Options(
+        ODataEntitySet<TEntity>? EntitySet,
         string? Filter = null,
         string? OrderBy = null,
         int Skip = 0,
