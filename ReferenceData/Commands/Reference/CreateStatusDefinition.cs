@@ -1,4 +1,4 @@
-using Opcenter.Sdk.ReferenceData.UDM_RF;
+using Opcenter.Sdk.ReferenceData.Entitys.UDM_RF;
 
 namespace Opcenter.Sdk.ReferenceData.Commands.Reference;
 

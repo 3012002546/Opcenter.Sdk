@@ -2,9 +2,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using Opcenter.Sdk.MasterData.Entitys.MAT_MS;
 using Opcenter.Sdk.ReferenceData.Commands.Configuration;
-using Opcenter.Sdk.ReferenceData.Configuration_RF;
+using Opcenter.Sdk.ReferenceData.Entitys.Configuration_RF;
 using Opcenter.Sdk.ReferenceData.ReadingFunctions.Configuration;
+using Opcenter.Sdk.ReferenceData.Entitys.UDM_RF.Types;
 using Xunit;
 
 namespace Opcenter.Sdk.Tests;
@@ -69,6 +71,46 @@ public sealed class OpcenterSdkTests
             .ToList();
 
         Assert.Equal("Base", Assert.Single(keys).ConfigurationAppDomain?.NId);
+    }
+
+    [Fact]
+    public async Task MatMsEntitiesQueryMaterialAppAndReadPublishedProperties()
+    {
+        var responses = new Dictionary<string, string>
+        {
+            [nameof(Material)] = "{\"NId\":\"MAT-1\",\"Revision\":\"A\",\"MaterialGroups\":[{\"NId\":\"GROUP-1\"}]}",
+            [nameof(MaterialGroup)] = "{\"NId\":\"GROUP-1\"}",
+            [nameof(MaterialProperty)] = $"{{\"NId\":\"Weight\",\"Material_Id\":\"{Id}\",\"PropertyType\":\"Quantity\"}}",
+            [nameof(MaterialTemplate)] = "{\"NId\":\"TEMPLATE-1\",\"IsDefault\":true}",
+            [nameof(MaterialTemplateProperty)] = "{\"NId\":\"Description\",\"PropertyType\":1}"
+        };
+        using var client = Configure(request =>
+        {
+            const string prefix = "/sit-svc/Application/Material/odata/";
+            Assert.Equal(HttpMethod.Get, request.Method);
+            Assert.NotNull(request.RequestUri);
+            Assert.StartsWith(prefix, request.RequestUri.AbsolutePath);
+            var entitySet = request.RequestUri.AbsolutePath[prefix.Length..];
+            if (entitySet == nameof(Material))
+            {
+                Assert.Equal("?$filter=NId eq 'MAT-1'&$expand=MaterialGroups", Uri.UnescapeDataString(request.RequestUri.Query));
+            }
+
+            return Task.FromResult($"{{\"value\":[{responses[entitySet]}]}}");
+        });
+
+        var materials = await Material.Queryable().Where(row => row.NId == "MAT-1")
+            .Includes(row => row.MaterialGroups).ToListAsync();
+        var material = Assert.Single(materials);
+        Assert.Equal("A", material.Revision);
+        Assert.Equal("GROUP-1", Assert.Single(material.MaterialGroups!).NId);
+        Assert.Equal("GROUP-1", Assert.Single(MaterialGroup.GetRemoteEntities()).NId);
+
+        var property = Assert.Single(await MaterialProperty.GetRemoteEntitiesAsync(new Dictionary<string, string> { ["top"] = "1" }));
+        Assert.Equal(Guid.Parse(Id), property.Material_Id);
+        Assert.Equal(SupportedTypes.Quantity, property.PropertyType);
+        Assert.True(Assert.Single(await MaterialTemplate.Queryable().ToListAsync()).IsDefault);
+        Assert.Equal(SupportedTypes.String, Assert.Single(MaterialTemplateProperty.GetRemoteEntities("$top=1")).PropertyType);
     }
 
     [Fact]

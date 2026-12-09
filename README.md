@@ -1,13 +1,18 @@
 # Opcenter.Sdk
 
-.NET 6 类库，提供 ReferenceData 实体的强类型 OData 查询，以及按 App 组织的 OP2307 Command。
+.NET 6 类库，提供 ReferenceData 和 MasterData 实体的强类型 OData 查询，以及按 App 组织的 OP2307 Command。
 
-| App | SDK 查询实体数 | 公开 Command 数量 |
+| App | SDK 查询实体数 | SDK 已封装 Command 数量 |
 |---|---:|---:|
 | `Configuration` | 3 | 10 |
 | `Reference` | 17 | 67 |
 | `Search` | 0 | 1 |
 | `PICore` | 2 | 1 |
+| `Material` | 5 | 36 |
+
+MasterData 的完整 App 覆盖、目录结构和调用示例见 [MasterData 接口索引](MasterData/README.md)。
+
+`ReferenceData` 和 `MasterData` 都使用 `Commands/<App>`、`Entitys/<功能块>`、`ReadingFunctions/<App>`。命名空间对应目录层级，例如 `Opcenter.Sdk.ReferenceData.Entitys.Configuration_RF`。
 
 ## 配置 OP 地址
 
@@ -31,8 +36,10 @@ OP 授权服务器需要 OAuth 客户端 Basic 认证时，可在部署环境提
 
 SDK 的 22 个 ReferenceData 实体均采用这个模式。`Configuration_RF` 使用 `Configuration`，`UDM_RF` 使用 `Reference`，`ProductionContext_RF` 使用 `PICore`。App 与实体名称已和相应的 OP2307 App 读取模型核对。
 
+**项目事实：** `MasterData.Entitys.MAT_MS` 中的 `Material`、`MaterialGroup`、`MaterialProperty`、`MaterialTemplate`、`MaterialTemplateProperty` 均使用 `Material` App。字段及导航关系依据 OP2307 的 *MAT_MS Reference Guide*、*Material App Reference Guide* 的 `Entities` 和 `OP2307_Code_19of21` 的 `DataModel/ReadingModel`。属性类型枚举依据 *UDM_RF Reference Guide* 的 `SupportedTypes`。
+
 ```csharp
-using Opcenter.Sdk.ReferenceData.Configuration_RF;
+using Opcenter.Sdk.ReferenceData.Entitys.Configuration_RF;
 
 var byString = ConfigurationKey.GetRemoteEntities("$filter=contains(NId,'UNNeededWI')");
 
@@ -73,7 +80,7 @@ var page = await ConfigurationKey.Queryable()
 
 ```csharp
 using Opcenter.Sdk;
-using Opcenter.Sdk.ReferenceData.Configuration_RF;
+using Opcenter.Sdk.ReferenceData.Entitys.Configuration_RF;
 
 var predicate = new ODataPredicateBuilder<ConfigurationKey>()
     .Or(key => key.NId == "UNNeededWI")
@@ -203,7 +210,7 @@ else
 
 ```csharp
 using Opcenter.Sdk.ReferenceData.Commands.Configuration;
-using Opcenter.Sdk.ReferenceData.Configuration_RF;
+using Opcenter.Sdk.ReferenceData.Entitys.Configuration_RF;
 
 var domain = new ConfigurationAppDomain { NId = "IntegrationSettings", Name = "Integration settings" };
 var result = await AddConfigurationAppDomain.SendCommand(domain);
