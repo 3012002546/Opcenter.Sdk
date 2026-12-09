@@ -140,6 +140,17 @@ public static class OpcenterSdk
         return GetClient().QueryAsync<T>(app, entitySet, query, cancellationToken);
     }
 
+    internal static Task<OpcenterReadResult<TResponse>> QueryReadingFunctionAsync<TRequest, TResponse>(
+        string app,
+        string functionName,
+        TRequest request,
+        string? query,
+        CancellationToken cancellationToken)
+        where TRequest : class
+    {
+        return GetClient().QueryReadingFunctionAsync<TRequest, TResponse>(app, functionName, request, query, cancellationToken);
+    }
+
     internal static Task<List<T>> QueryEntitiesAsync<T>(
         string app,
         string entitySet,

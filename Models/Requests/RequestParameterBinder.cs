@@ -1,0 +1,116 @@
+using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Opcenter.Sdk;
+
+internal static class RequestParameterBinder<TRequest> where TRequest : class
+{
+    private static readonly JsonSerializerOptions ParameterJson = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    private static readonly Dictionary<string, PropertyInfo> RequestProperties = typeof(TRequest)
+        .GetProperties(BindingFlags.Public | BindingFlags.Instance)
+        .ToDictionary(GetWireName, StringComparer.OrdinalIgnoreCase);
+
+    private static readonly HashSet<string> RequiredParameters = GetRequiredParameters();
+
+    internal static TRequest BindCommand(object parameters)
+    {
+        if (parameters is TRequest request)
+        {
+            return request;
+        }
+
+        var values = ReadParameters(parameters, "command", ignoreUnmappedProperties: parameters is EntityBase);
+        return JsonSerializer.SerializeToElement(values, ParameterJson).Deserialize<TRequest>(ParameterJson)
+            ?? throw new ArgumentException($"Specify parameters for {typeof(TRequest).Name}.", nameof(parameters));
+    }
+
+    internal static Dictionary<string, object?> BindReadingFunction(object parameters)
+    {
+        return ReadParameters(parameters, "Reading Function")
+            .Where(parameter => parameter.Value is not null)
+            .ToDictionary(parameter => parameter.Key, parameter =>
+                JsonSerializer.SerializeToElement(parameter.Value, ParameterJson)
+                    .Deserialize(RequestProperties[parameter.Key].PropertyType, ParameterJson));
+    }
+
+    private static Dictionary<string, object?> ReadParameters(
+        object parameters,
+        string kind,
+        bool ignoreUnmappedProperties = false)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+
+        var remaining = new HashSet<string>(RequestProperties.Keys, StringComparer.OrdinalIgnoreCase);
+        var values = new Dictionary<string, object?>();
+        var supplied = parameters.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(property => property.GetMethod?.IsPublic == true && property.GetIndexParameters().Length == 0);
+        foreach (var property in supplied)
+        {
+            var name = GetWireName(property);
+            if (ignoreUnmappedProperties && !RequestProperties.ContainsKey(name))
+            {
+                continue;
+            }
+
+            if (!remaining.Remove(name))
+            {
+                throw new ArgumentException($"Unknown or repeated {kind} parameter '{name}'.", nameof(parameters));
+            }
+
+            var value = property.GetValue(parameters);
+            if (value is null && RequiredParameters.Contains(name))
+            {
+                throw new ArgumentException($"The {kind} parameter '{name}' requires a value.", nameof(parameters));
+            }
+
+            values.Add(GetWireName(RequestProperties[name]), value);
+        }
+
+        var missing = RequiredParameters.FirstOrDefault(remaining.Contains);
+        if (missing is not null)
+        {
+            throw new ArgumentException($"Missing required {kind} parameter '{missing}'.", nameof(parameters));
+        }
+
+        return values;
+    }
+
+    private static HashSet<string> GetRequiredParameters()
+    {
+        var constructors = typeof(TRequest).GetConstructors();
+        var jsonConstructor = constructors.FirstOrDefault(constructor => constructor.IsDefined(typeof(JsonConstructorAttribute)));
+        var constructor = jsonConstructor ?? (constructors.Length == 1 ? constructors[0] : null);
+        var required = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var parameter in constructor?.GetParameters() ?? Array.Empty<ParameterInfo>())
+        {
+            if (parameter.IsOptional || parameter.Name is null)
+            {
+                continue;
+            }
+
+            var property = RequestProperties.Values.FirstOrDefault(property =>
+                property.Name.Equals(parameter.Name, StringComparison.OrdinalIgnoreCase));
+            // A CLR constructor parameter can omit underscores that are part of the OP field name.
+            property ??= RequestProperties.Values.FirstOrDefault(property =>
+                property.Name.Replace("_", string.Empty, StringComparison.Ordinal)
+                    .Equals(parameter.Name, StringComparison.OrdinalIgnoreCase));
+            if (property is not null)
+            {
+                required.Add(GetWireName(property));
+            }
+        }
+
+        return required;
+    }
+
+    private static string GetWireName(PropertyInfo property)
+    {
+        return property.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name ?? property.Name;
+    }
+}

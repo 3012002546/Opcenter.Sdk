@@ -28,7 +28,7 @@ public abstract class AppCommandBase<TCommand, TRequest, TResponse> : CommandBas
     /// Binds the endpoint and any input supplied for parameterless calls.
     /// </summary>
     /// <param name="parameters">
-    /// An optional typed request or an object with properties matching the request.
+    /// A typed request, an anonymous object, or an Opcenter entity with matching properties.
     /// </param>
     protected AppCommandBase(object? parameters = null)
         : base(Endpoint, parameters)
@@ -45,7 +45,7 @@ public abstract class AppCommandBase<TCommand, TRequest, TResponse> : CommandBas
     /// Calls the published command with the supplied input.
     /// </summary>
     /// <typeparam name="TParameters">
-    /// The typed request or anonymous input type.
+    /// The typed request, anonymous object, or Opcenter entity type.
     /// </typeparam>
     /// <param name="parameters">
     /// The command input for this call.
@@ -71,7 +71,7 @@ public abstract class AppCommandBase<TCommand, TRequest, TResponse> : CommandBas
     /// Sends the published command asynchronously with the supplied input.
     /// </summary>
     /// <typeparam name="TParameters">
-    /// The typed request or anonymous input type.
+    /// The typed request, anonymous object, or Opcenter entity type.
     /// </typeparam>
     /// <param name="parameters">
     /// The command input for this call.

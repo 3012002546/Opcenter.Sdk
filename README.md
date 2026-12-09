@@ -109,6 +109,44 @@ var rows = await QueryableEntity<PublishedView>.Queryable()
 
 视图也可以直接继承 `QueryableEntity<TView>`，通过 `TView.Queryable()` 发起查询。
 
+## 调用 Reading Function
+
+Reading Function 通过 GET 调用，复用实体查询的连接、Token 和 `OpcenterReadResult<T>` 响应。函数参数由 `Request` 提供，SDK 将其编码到 `@x`，`query` 单独接收 `$top`、`$filter` 等 OData 查询选项。
+
+```csharp
+using Opcenter.Sdk.ReferenceData.ReadingFunctions.Configuration;
+
+var page = await GetConfigurationKeyList.QueryAsync(
+    new GetConfigurationKeyList.Request(domainId),
+    query: "$top=20",
+    cancellationToken: cancellationToken);
+
+if (page.Succeeded)
+{
+    foreach (var key in page.Value)
+    {
+        Console.WriteLine(key.Val);
+    }
+}
+```
+
+也可以直接传入匿名对象。属性名按 OP 字段名匹配，忽略大小写。缺少必填参数、出现未知属性或重复属性会在发送前报错。
+
+```csharp
+var page = await GetConfigurationKeyList.QueryAsync(
+    new { ConfigurationAppDomain_Id = domainId },
+    query: "$top=20");
+```
+
+| App | Reading Function | Request 参数 |
+|---|---|---|
+| `Configuration` | `GetConfigurationKeyList` | `configurationAppDomainId` |
+| `Configuration` | `GetConfigurationKeyMultiValueList` | `configurationKeyId` |
+| `Reference` | `GetUoMsWithDimension` | `uoMId` 可选 |
+| `PICore` | `RF_GetStatusTransitionsVisible` | `sourceStatusNId`、`stateMachineNId` |
+
+`QueryAsync` 返回当前页。`Count` 和 `NextLink` 在服务端提供时可用。目标部署的函数暴露和执行权限以对应 App 的服务层配置为准。
+
 ## 调用 Command
 
 `AddConfigurationAppDomain` 直接继承 `AppCommandBase`，在类上用 `[OpcenterApp(OpcenterApps.Configuration)]` 声明所属 App。其余 Configuration 命令通过 `ConfigurationCommandBase` 共用该声明。Reference 命令共用 `ReferenceCommandBase`，Search 和 PICore 的命令在类上直接声明 App。共用基类使用 App 声明和具体命令类名生成 OData 端点。
@@ -145,7 +183,17 @@ else
 }
 ```
 
-实例上的 `CallCommand` 和 `SendCommand` 都使用构造时绑定的请求作为默认值，也可以为当次调用传入新参数。需要取消时可以使用命名参数 `cancellationToken`。匿名对象的顶层属性按名称匹配，忽略大小写，未知字段或缺少必填参数会在发送前报错。`AddConfigurationAppDomain.Request` 和 `AddConfigurationAppDomain.Response` 可用于需要显式类型的调用。
+`CallCommand` 和 `SendCommand` 均支持匿名对象、继承 `EntityBase` 的 OP 实体和 `命令名.Request`。匿名对象和实体的顶层属性按名称匹配，忽略大小写。实体只发送命令定义中的字段，匿名对象包含未知字段时会报错。缺少必填参数会在发送前报错。
+
+```csharp
+using Opcenter.Sdk.ReferenceData.Commands.Configuration;
+using Opcenter.Sdk.ReferenceData.Configuration_RF;
+
+var domain = new ConfigurationAppDomain { NId = "IntegrationSettings", Name = "Integration settings" };
+var result = await AddConfigurationAppDomain.SendCommand(domain);
+```
+
+实例上的 `CallCommand` 和 `SendCommand` 都使用构造时绑定的请求作为默认值，也可以为当次调用传入新参数。需要取消时可以使用命名参数 `cancellationToken`。
 
 Reference、Search 和 PICore 的 Command 也支持相同的调用方式。显式请求类型使用 `命令名.Request`，例如：
 

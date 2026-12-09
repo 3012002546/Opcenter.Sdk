@@ -142,6 +142,31 @@ public sealed class OpcenterODataClient
         return await ReadPageAsync<T>(GetQueryAddress(app, entitySet, query), cancellationToken).ConfigureAwait(false);
     }
 
+    internal Task<OpcenterReadResult<TResponse>> QueryReadingFunctionAsync<TRequest, TResponse>(
+        string app,
+        string functionName,
+        TRequest request,
+        string? query,
+        CancellationToken cancellationToken)
+        where TRequest : class
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ODataRoute.ValidateSegment(app, nameof(app));
+        ODataRoute.ValidateSegment(functionName, nameof(functionName));
+
+        var options = query?.TrimStart('?');
+        if (options is not null && options.Split('&').Any(option =>
+            string.Equals(Uri.UnescapeDataString(option.Split('=', 2)[0]), "@x", StringComparison.Ordinal)))
+        {
+            throw new ArgumentException("The @x alias is reserved for Reading Function parameters.", nameof(query));
+        }
+
+        var parameters = Uri.EscapeDataString(JsonSerializer.Serialize(request, ODataJson));
+        var queryString = string.IsNullOrEmpty(options) ? $"@x={parameters}" : $"@x={parameters}&{options}";
+        var address = BuildReadAddress(app, $"{functionName}(function=@x)", queryString);
+        return ReadPageAsync<TResponse>(address, cancellationToken);
+    }
+
     internal async Task<List<T>> QueryEntitiesAsync<T>(
         string app,
         string entitySet,
@@ -182,7 +207,12 @@ public sealed class OpcenterODataClient
     {
         ODataRoute.ValidateSegment(app, nameof(app));
         ODataRoute.ValidateSegment(entitySet, nameof(entitySet));
-        return new UriBuilder(new Uri(_applicationRoot, $"{app}/odata/{entitySet}"))
+        return BuildReadAddress(app, entitySet, query);
+    }
+
+    private Uri BuildReadAddress(string app, string resourcePath, string? query)
+    {
+        return new UriBuilder(new Uri(_applicationRoot, $"{app}/odata/{resourcePath}"))
         {
             Query = query ?? string.Empty
         }.Uri;

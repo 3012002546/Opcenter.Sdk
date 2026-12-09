@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Opcenter.Sdk.ReferenceData.Commands.Configuration;
 using Opcenter.Sdk.ReferenceData.Configuration_RF;
+using Opcenter.Sdk.ReferenceData.ReadingFunctions.Configuration;
 using Xunit;
 
 namespace Opcenter.Sdk.Tests;
@@ -13,7 +14,7 @@ public sealed class OpcenterSdkTests
     private const string Id = "92a859fb-6cf8-4924-9e08-fccd8421824c";
 
     [Fact]
-    public async Task CommandBindsAnonymousParametersAndReadsTheResponse()
+    public async Task CommandBindsAnonymousObjectsAndProjectsEntityFields()
     {
         using var client = Configure(async request =>
         {
@@ -21,14 +22,29 @@ public sealed class OpcenterSdkTests
             Assert.Equal("/sit-svc/Application/Configuration/odata/AddConfigurationAppDomain", request.RequestUri?.AbsolutePath);
             Assert.NotNull(request.Content);
             using var body = JsonDocument.Parse(await request.Content.ReadAsStringAsync());
-            Assert.Equal("IntegrationSettings", body.RootElement.GetProperty("command").GetProperty("NId").GetString());
+            var parameter = Assert.Single(body.RootElement.GetProperty("command").EnumerateObject());
+            Assert.Equal("NId", parameter.Name);
+            Assert.Equal("IntegrationSettings", parameter.Value.GetString());
             return $"{{\"Succeeded\":true,\"ConfigurationAppDomainId\":\"{Id}\"}}";
         });
 
-        var result = await AddConfigurationAppDomain.SendCommand(new { nid = "IntegrationSettings" });
+        var parameters = new { nid = "IntegrationSettings" };
+        var domain = new ConfigurationAppDomain { Id = Guid.Parse(Id), NId = "IntegrationSettings", IsSystemDefined = true };
+        var results = new[]
+        {
+            AddConfigurationAppDomain.CallCommand(parameters),
+            await AddConfigurationAppDomain.SendCommand(parameters),
+            AddConfigurationAppDomain.CallCommand(domain),
+            await AddConfigurationAppDomain.SendCommand(domain),
+            new AddConfigurationAppDomain(domain).CallCommand(),
+            await new AddConfigurationAppDomain().SendCommand(domain)
+        };
 
-        Assert.True(result.Succeeded);
-        Assert.Equal(Guid.Parse(Id), result.ConfigurationAppDomainId);
+        Assert.All(results, result =>
+        {
+            Assert.True(result.Succeeded);
+            Assert.Equal(Guid.Parse(Id), result.ConfigurationAppDomainId);
+        });
     }
 
     [Fact]
@@ -71,6 +87,37 @@ public sealed class OpcenterSdkTests
         var rows = await SampleView.Queryable().Where(row => row.Id == id).ToListAsync();
 
         Assert.Equal(id, Assert.Single(rows).Id);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReadingFunctionSendsParametersSeparatelyFromQueryOptions(bool useAnonymousParameters)
+    {
+        using var client = Configure(request =>
+        {
+            Assert.Equal(HttpMethod.Get, request.Method);
+            Assert.Null(request.Content);
+            Assert.NotNull(request.RequestUri);
+            Assert.Equal("/sit-svc/Application/Configuration/odata/GetConfigurationKeyList(function=@x)",
+                request.RequestUri.AbsolutePath);
+            var options = request.RequestUri.Query[1..].Split('&');
+            Assert.Equal(2, options.Length);
+            Assert.StartsWith("@x=%7B", options[0]);
+            using var parameters = JsonDocument.Parse(Uri.UnescapeDataString(options[0][3..]));
+            Assert.Equal(Guid.Parse(Id), parameters.RootElement.GetProperty("ConfigurationAppDomain_Id").GetGuid());
+            Assert.Equal("$top=20", options[1]);
+            return Task.FromResult("{\"@odata.count\":1,\"value\":[{\"NId\":\"UNNeededWI\",\"Val\":\"true\"}]}");
+        });
+
+        var id = Guid.Parse(Id);
+        var page = useAnonymousParameters
+            ? await GetConfigurationKeyList.QueryAsync(new { configurationAppDomain_id = id }, query: "$top=20")
+            : await GetConfigurationKeyList.QueryAsync(new GetConfigurationKeyList.Request(id), query: "$top=20");
+
+        Assert.True(page.Succeeded);
+        Assert.Equal("UNNeededWI", Assert.Single(page.Value).NId);
+        Assert.Equal(1L, page.Count);
     }
 
     private static HttpClient Configure(Func<HttpRequestMessage, Task<string>> response)

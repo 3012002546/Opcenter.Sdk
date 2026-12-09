@@ -1,7 +1,7 @@
 namespace Opcenter.Sdk;
 
 /// <summary>
-/// Specifies the publishing App for an entity, command, or group of commands.
+/// Specifies the publishing App for an entity, command, or Reading Function.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class, Inherited = true)]
 public sealed class OpcenterAppAttribute : Attribute
