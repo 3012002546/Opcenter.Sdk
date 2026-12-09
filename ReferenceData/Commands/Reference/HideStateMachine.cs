@@ -1,0 +1,41 @@
+namespace Opcenter.Sdk.ReferenceData.Commands.Reference;
+
+/// <summary>
+/// Hides the specified State Machine and all the Statuses and the State Transitions related to
+/// that State Machine by setting the attribute IsHidden to True.
+/// </summary>
+public sealed class HideStateMachine
+    : ReferenceCommandBase<HideStateMachine, HideStateMachine.Request, CommandResponse>
+{
+    /// <summary>
+    /// Creates the command with optional input for SendCommand.
+    /// </summary>
+    /// <param name="parameters">
+    /// A typed request or an object with properties matching the request.
+    /// </param>
+    public HideStateMachine(object? parameters = null) : base(parameters)
+    {
+    }
+
+    /// <summary>
+    /// Input for the Reference App command HideStateMachine.
+    /// </summary>
+    public sealed class Request
+    {
+        /// <summary>
+        /// Creates the Request payload with its required fields.
+        /// </summary>
+        /// <param name="id">
+        /// The Opcenter Id value.
+        /// </param>
+        public Request(Guid id)
+        {
+            Id = id;
+        }
+
+        /// <summary>
+        /// The primary key identifier of the State Machine to be hidden.
+        /// </summary>
+        public Guid Id { get; init; }
+    }
+}

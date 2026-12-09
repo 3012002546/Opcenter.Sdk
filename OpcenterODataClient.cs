@@ -1,0 +1,224 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Opcenter.Sdk;
+
+/// <summary>
+/// Sends queries and public commands through the Opcenter OData Service Layer.
+/// </summary>
+public sealed class OpcenterODataClient
+{
+    private static readonly JsonSerializerOptions ODataJson = new()
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        NumberHandling = JsonNumberHandling.AllowReadingFromString,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    private readonly HttpClient _httpClient;
+    private readonly Uri _applicationRoot;
+    private readonly bool _requiresSdkToken;
+    private readonly OpcenterTokenProvider? _tokenProvider;
+
+    /// <summary>
+    /// Creates an Opcenter client for a deployed solution.
+    /// </summary>
+    /// <param name="httpClient">
+    /// The caller-owned HTTP client configured for Opcenter authentication.
+    /// </param>
+    /// <param name="applicationRoot">
+    /// The App service root, for example https://server/sit-svc/PlantId/Application/.
+    /// </param>
+    public OpcenterODataClient(HttpClient httpClient, Uri applicationRoot)
+        : this(httpClient, applicationRoot, null, requiresSdkToken: false)
+    {
+    }
+
+    internal OpcenterODataClient(
+        HttpClient httpClient,
+        Uri applicationRoot,
+        OpcenterTokenProvider? tokenProvider,
+        bool requiresSdkToken)
+    {
+        ArgumentNullException.ThrowIfNull(httpClient);
+        ArgumentNullException.ThrowIfNull(applicationRoot);
+
+        if (!applicationRoot.IsAbsoluteUri
+            || applicationRoot.Scheme is not ("http" or "https")
+            || applicationRoot.Query.Length != 0
+            || applicationRoot.Fragment.Length != 0)
+        {
+            throw new ArgumentException("The application root must be an absolute HTTP or HTTPS URL without a query or fragment.",
+                nameof(applicationRoot));
+        }
+
+        _httpClient = httpClient;
+        _applicationRoot = new Uri(applicationRoot.AbsoluteUri.TrimEnd('/') + "/");
+        _requiresSdkToken = requiresSdkToken;
+        _tokenProvider = tokenProvider;
+    }
+
+    /// <summary>
+    /// Invokes a published Opcenter command and returns its typed result.
+    /// </summary>
+    /// <typeparam name="TRequest">
+    /// The command input type inferred from the endpoint.
+    /// </typeparam>
+    /// <typeparam name="TResponse">
+    /// The command result type inferred from the endpoint.
+    /// </typeparam>
+    /// <param name="endpoint">
+    /// The endpoint for the published command.
+    /// </param>
+    /// <param name="request">
+    /// The command input sent in the OData request body.
+    /// </param>
+    /// <param name="cancellationToken">
+    /// Cancels the HTTP operation and response read.
+    /// </param>
+    /// <returns>
+    /// The Opcenter command result, including any business error.
+    /// </returns>
+    public async Task<TResponse> InvokeAsync<TRequest, TResponse>(
+        CommandEndpoint<TRequest, TResponse> endpoint,
+        TRequest request,
+        CancellationToken cancellationToken = default)
+        where TRequest : class
+        where TResponse : CommandResponse
+    {
+        ArgumentNullException.ThrowIfNull(endpoint);
+
+        var body = new OpcenterRequest<TRequest>(request);
+        var commandPath = $"{endpoint.App}/odata/{endpoint.Name}";
+        var commandUri = new Uri(_applicationRoot, commandPath);
+        using var message = new HttpRequestMessage(HttpMethod.Post, commandUri)
+        {
+            Content = JsonContent.Create(body, options: ODataJson)
+        };
+        using var result = await SendAsync(message, cancellationToken).ConfigureAwait(false);
+
+        result.EnsureSuccessStatusCode();
+
+        using var stream = await result.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var payload = document.RootElement;
+        if (payload.ValueKind != JsonValueKind.Object
+            || !payload.TryGetProperty(nameof(CommandResponse.Succeeded), out var succeeded)
+            || succeeded.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+        {
+            throw new JsonException($"Opcenter {commandPath} did not return a command result with Succeeded.");
+        }
+
+        return payload.Deserialize<TResponse>(ODataJson)
+            ?? throw new JsonException($"Opcenter {commandPath} returned an empty command result.");
+    }
+
+    /// <summary>
+    /// Reads the first page of an Opcenter OData entity collection.
+    /// </summary>
+    /// <typeparam name="T">
+    /// The entity model returned in the collection.
+    /// </typeparam>
+    /// <param name="app">
+    /// The App that exposes the entity set.
+    /// </param>
+    /// <param name="entitySet">
+    /// The published OData entity set name.
+    /// </param>
+    /// <param name="query">
+    /// Optional OData query options with any required URL encoding.
+    /// </param>
+    /// <param name="cancellationToken">
+    /// Cancels the HTTP operation and response read.
+    /// </param>
+    public async Task<OpcenterReadResult<T>> QueryAsync<T>(
+        string app,
+        string entitySet,
+        string? query = null,
+        CancellationToken cancellationToken = default)
+    {
+        return await ReadPageAsync<T>(GetQueryAddress(app, entitySet, query), cancellationToken).ConfigureAwait(false);
+    }
+
+    internal async Task<List<T>> QueryEntitiesAsync<T>(
+        string app,
+        string entitySet,
+        string? query,
+        CancellationToken cancellationToken)
+    {
+        var address = GetQueryAddress(app, entitySet, query);
+        var visited = new HashSet<Uri> { address };
+        var entities = new List<T>();
+        while (true)
+        {
+            var page = await ReadPageAsync<T>(address, cancellationToken).ConfigureAwait(false);
+            if (!page.Succeeded)
+            {
+                throw new JsonException(page.Error?.Message ?? "Opcenter did not return an OData entity collection.");
+            }
+
+            entities.AddRange(page.Value);
+            if (string.IsNullOrWhiteSpace(page.NextLink))
+            {
+                return entities;
+            }
+
+            if (!Uri.TryCreate(address, page.NextLink, out var next)
+                || Uri.Compare(address, next, UriComponents.SchemeAndServer, UriFormat.UriEscaped,
+                    StringComparison.OrdinalIgnoreCase) != 0
+                || next.AbsolutePath != address.AbsolutePath || next.UserInfo.Length != 0 || next.Fragment.Length != 0
+                || !visited.Add(next))
+            {
+                throw new JsonException("Opcenter returned an invalid or repeated OData next link for this entity set.");
+            }
+
+            address = next;
+        }
+    }
+
+    private Uri GetQueryAddress(string app, string entitySet, string? query)
+    {
+        ODataRoute.ValidateSegment(app, nameof(app));
+        ODataRoute.ValidateSegment(entitySet, nameof(entitySet));
+        return new UriBuilder(new Uri(_applicationRoot, $"{app}/odata/{entitySet}"))
+        {
+            Query = query ?? string.Empty
+        }.Uri;
+    }
+
+    private async Task<OpcenterReadResult<T>> ReadPageAsync<T>(Uri address, CancellationToken cancellationToken)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Get, address);
+        using var result = await SendAsync(message, cancellationToken).ConfigureAwait(false);
+        result.EnsureSuccessStatusCode();
+
+        return await result.Content.ReadFromJsonAsync<OpcenterReadResult<T>>(ODataJson, cancellationToken)
+            .ConfigureAwait(false) ?? throw new JsonException("Opcenter returned an empty OData query result.");
+    }
+
+    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage message, CancellationToken cancellationToken)
+    {
+        if (_tokenProvider is null)
+        {
+            if (_requiresSdkToken)
+            {
+                throw new InvalidOperationException("Supply the Opcenter username and password or an authenticated HttpClient to OpcenterSdk.Configure.");
+            }
+
+            return await _httpClient.SendAsync(message, cancellationToken).ConfigureAwait(false);
+        }
+
+        var token = await _tokenProvider.GetTokenAsync(cancellationToken).ConfigureAwait(false);
+        message.Headers.Authorization = token.Header;
+
+        var result = await _httpClient.SendAsync(message, cancellationToken).ConfigureAwait(false);
+        if (result.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            _tokenProvider.Invalidate(token);
+        }
+
+        return result;
+    }
+}

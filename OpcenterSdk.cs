@@ -1,0 +1,157 @@
+using System.Net;
+using System.Net.Sockets;
+
+namespace Opcenter.Sdk;
+
+/// <summary>
+/// Configures the shared Opcenter connection for OData queries and commands.
+/// </summary>
+public static class OpcenterSdk
+{
+    private static readonly HttpClient DefaultHttpClient = new(new SocketsHttpHandler
+    {
+        PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+        AllowAutoRedirect = false
+    });
+
+    private static OpcenterODataClient? _client;
+
+    /// <summary>
+    /// Configures the Opcenter server, optional plant, and authentication for the current process.
+    /// </summary>
+    /// <param name="serverAddress">
+    /// The server IP or DNS name, optionally including a port and an HTTP or HTTPS scheme. Defaults to HTTPS.
+    /// </param>
+    /// <param name="plantId">
+    /// The optional plant identifier. An empty value uses the Application route without a plant segment.
+    /// </param>
+    /// <param name="httpClient">
+    /// An optional caller-owned HTTP client. It can supply authentication when the SDK has no credentials configured.
+    /// </param>
+    /// <param name="username">
+    /// The Opcenter username used for SDK-managed token acquisition.
+    /// </param>
+    /// <param name="password">
+    /// The Opcenter password used for SDK-managed token acquisition.
+    /// </param>
+    public static void Configure(
+        string serverAddress,
+        string? plantId = null,
+        HttpClient? httpClient = null,
+        string? username = null,
+        string? password = null)
+    {
+        ArgumentNullException.ThrowIfNull(serverAddress);
+
+        var address = serverAddress.Trim();
+        if (IPAddress.TryParse(address, out var ipAddress) && ipAddress.AddressFamily == AddressFamily.InterNetworkV6)
+        {
+            address = $"[{ipAddress}]";
+        }
+
+        var serverUrl = address.Contains("://", StringComparison.Ordinal) ? address : $"https://{address}";
+        if (!Uri.TryCreate(serverUrl, UriKind.Absolute, out var server)
+            || server.Scheme is not ("http" or "https")
+            || string.IsNullOrEmpty(server.Host)
+            || server.AbsolutePath != "/"
+            || server.UserInfo.Length != 0
+            || server.Query.Length != 0
+            || server.Fragment.Length != 0)
+        {
+            throw new ArgumentException("Specify the Opcenter server IP address or DNS name and optional port.",
+                nameof(serverAddress));
+        }
+
+        var plant = plantId?.Trim();
+        if (plant is "." or ".." || (plant is not null && (plant.Contains('/') || plant.Contains('\\'))))
+        {
+            throw new ArgumentException("The plant ID must be a single path segment.", nameof(plantId));
+        }
+
+        var applicationPath = string.IsNullOrEmpty(plant)
+            ? "sit-svc/Application/"
+            : $"sit-svc/{Uri.EscapeDataString(plant)}/Application/";
+        var applicationRoot = new Uri(server, applicationPath);
+        var transport = httpClient ?? DefaultHttpClient;
+        OpcenterTokenProvider? tokenProvider = null;
+        if (username is not null || password is not null)
+        {
+            ArgumentNullException.ThrowIfNull(username);
+            ArgumentNullException.ThrowIfNull(password);
+            tokenProvider = new OpcenterTokenProvider(transport, applicationRoot, username, password);
+        }
+
+        Volatile.Write(ref _client, new OpcenterODataClient(transport, applicationRoot, tokenProvider,
+            requiresSdkToken: httpClient is null));
+    }
+
+    /// <summary>
+    /// Executes a typed endpoint using the configured Opcenter connection.
+    /// </summary>
+    /// <typeparam name="TRequest">
+    /// The command input type inferred from the endpoint.
+    /// </typeparam>
+    /// <typeparam name="TResponse">
+    /// The command result type inferred from the endpoint.
+    /// </typeparam>
+    /// <param name="endpoint">
+    /// The typed endpoint for the published command.
+    /// </param>
+    /// <param name="request">
+    /// The command input passed to the endpoint.
+    /// </param>
+    /// <param name="cancellationToken">
+    /// Cancels the HTTP requests and response reads.
+    /// </param>
+    public static Task<TResponse> InvokeAsync<TRequest, TResponse>(
+        CommandEndpoint<TRequest, TResponse> endpoint,
+        TRequest request,
+        CancellationToken cancellationToken = default)
+        where TRequest : class
+        where TResponse : CommandResponse
+    {
+        return GetClient().InvokeAsync(endpoint, request, cancellationToken);
+    }
+
+    /// <summary>
+    /// Reads an OData entity collection using the configured Opcenter connection.
+    /// </summary>
+    /// <typeparam name="T">
+    /// The entity model returned in the collection.
+    /// </typeparam>
+    /// <param name="app">
+    /// The App that publishes the entity set.
+    /// </param>
+    /// <param name="entitySet">
+    /// The published OData entity set name.
+    /// </param>
+    /// <param name="query">
+    /// Optional OData query options with any required URL encoding.
+    /// </param>
+    /// <param name="cancellationToken">
+    /// Cancels the HTTP requests and response reads.
+    /// </param>
+    public static Task<OpcenterReadResult<T>> QueryAsync<T>(
+        string app,
+        string entitySet,
+        string? query = null,
+        CancellationToken cancellationToken = default)
+    {
+        return GetClient().QueryAsync<T>(app, entitySet, query, cancellationToken);
+    }
+
+    internal static Task<List<T>> QueryEntitiesAsync<T>(
+        string app,
+        string entitySet,
+        string? query,
+        CancellationToken cancellationToken)
+    {
+        return GetClient().QueryEntitiesAsync<T>(app, entitySet, query, cancellationToken);
+    }
+
+    private static OpcenterODataClient GetClient()
+    {
+        return Volatile.Read(ref _client)
+            ?? throw new InvalidOperationException("Call OpcenterSdk.Configure with the Opcenter server address before sending requests.");
+    }
+}

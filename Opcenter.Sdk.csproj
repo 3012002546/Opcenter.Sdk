@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**</DefaultItemExcludes>
+    <IsPackable>true</IsPackable>
+    <PackageId>Opcenter.Sdk</PackageId>
+    <Version>0.1.0-alpha.1</Version>
+    <Description>Client library scaffold for Siemens Opcenter Execution Process.</Description>
+  </PropertyGroup>
+</Project>
