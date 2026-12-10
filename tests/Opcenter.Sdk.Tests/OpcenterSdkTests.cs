@@ -10,6 +10,9 @@ using Opcenter.Sdk.Librarys.Configuration_RF.Entities;
 using Opcenter.Sdk.Librarys.MAT_MS.Entities;
 using Opcenter.Sdk.Librarys.UDM_OP.Entities;
 using Opcenter.Sdk.Librarys.UDM_RF;
+using Opcenter.Sdk.Librarys.UDM_RF.Reading;
+using Opcenter.Sdk.SqlSugar;
+using global::SqlSugar;
 using Xunit;
 
 namespace Opcenter.Sdk.Tests;
@@ -399,6 +402,223 @@ public sealed class OpcenterSdkTests
             .Select(x => new { x.AccessPoint, x.Rack }).ToListAsync());
         Assert.Equal("test-node", channel.AccessPoint);
         Assert.Equal((short)2, channel.Rack);
+    }
+
+    [Theory]
+    [InlineData(typeof(WorkOrder), "dbo.WorkOrder_Siemens_S_552758459", nameof(WorkOrder.NId), true)]
+    [InlineData(typeof(WorkOrderOperation), "dbo.WorkOrderOperation__171792286", nameof(WorkOrderOperation.Sequence), true)]
+    [InlineData(typeof(WorkOrderUserField), "dbo.WorkOrderUserField__677382887", nameof(WorkOrderUserField.UserFieldType), true)]
+    public void SqlSugarMapsEachWorkOrderEntityToItsPublishedTable(Type type, string table, string property, bool nullable)
+    {
+        var services = new ConfigureExternalServices().AddOpcenterMappings();
+        services.AddOpcenterMappings();
+        using var db = CreateMappingClient(services);
+        var entity = db.EntityMaintenance.GetEntityInfo(type);
+
+        Assert.Equal(table, entity.DbTableName);
+        var id = Assert.Single(entity.Columns, column => column.IsPrimarykey);
+        Assert.Equal(nameof(EntityBase.Id), id.DbColumnName);
+        Assert.False(id.IsIdentity);
+        Assert.False(id.IsNullable);
+
+        var scalar = entity.Columns.Single(column => column.PropertyName == property);
+        Assert.Equal(property, scalar.DbColumnName);
+        Assert.Equal(nullable, scalar.IsNullable);
+        Assert.False(scalar.IsIgnore);
+        Assert.All(new[] { nameof(Entity.AId), nameof(Entity.CreatedOn), nameof(Entity.LastUpdatedOn),
+            nameof(Entity.IsDeleted), nameof(Entity.IsFrozen), nameof(Entity.ToBeCleaned), nameof(Entity.EntityType), nameof(Entity.ConcurrencyVersion) },
+            field => Assert.False(entity.Columns.Single(column => column.PropertyName == field).IsIgnore));
+        Assert.True(entity.Columns.Single(column => column.PropertyName == nameof(Entity.ConcurrencyToken)).IsIgnore);
+        var version = entity.Columns.Single(column => column.PropertyName == nameof(Entity.OptimisticVersion));
+        Assert.False(version.IsIgnore);
+        Assert.False(version.IsNullable);
+        Assert.True(version.IsOnlyIgnoreInsert);
+        Assert.True(version.IsOnlyIgnoreUpdate);
+
+        var sql = type == typeof(WorkOrder) ? db.Queryable<WorkOrder>().ToSql().Key
+            : type == typeof(WorkOrderOperation) ? db.Queryable<WorkOrderOperation>().ToSql().Key
+            : db.Queryable<WorkOrderUserField>().ToSql().Key;
+        Assert.Contains("[dbo].[" + table[4..] + "]", sql, StringComparison.Ordinal);
+        Assert.Contains("[CreatedOn]", sql, StringComparison.Ordinal);
+        Assert.DoesNotContain("[ConcurrencyToken]", sql, StringComparison.Ordinal);
+        if (type != typeof(WorkOrder))
+        {
+            Assert.Contains("[WorkOrder_Id]", sql, StringComparison.Ordinal);
+            Assert.Contains("[WorkOrder_IsDeleted]", sql, StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
+    [InlineData(typeof(StatusType), nameof(StatusType.StateMachineNId), "StateMachineNId.Status")]
+    [InlineData(typeof(StatusType), nameof(StatusType.StatusNId), "StatusNId.Status")]
+    [InlineData(typeof(QuantityType), nameof(QuantityType.UoMNId), "UoMNId.Quantity")]
+    [InlineData(typeof(QuantityType), nameof(QuantityType.QuantityValue), "QuantityValue.Quantity")]
+    public void SqlSugarRegistersOwnedColumnNames(Type type, string propertyName, string columnName)
+    {
+        using var db = CreateMappingClient(new ConfigureExternalServices().AddOpcenterMappings());
+        var entity = db.EntityMaintenance.GetEntityInfo(type);
+        var column = Assert.Single(entity.Columns, candidate => candidate.PropertyName == propertyName);
+
+        Assert.Equal(columnName, column.DbColumnName);
+        Assert.True(column.IsNullable);
+    }
+
+    [Fact]
+    public void SqlSugarFiltersWorkOrderOperationsByThePhysicalStatusColumn()
+    {
+        using var db = CreateMappingClient(new ConfigureExternalServices().AddOpcenterMappings());
+        const string status = "Ready";
+
+        var parameterized = db.Queryable<WorkOrderOperation>()
+            .Where("[StatusNId.Status] = @status", new { status })
+            .ToSql();
+        var expression = db.Queryable<WorkOrderOperation>()
+            .Where(_ => SqlFunc.MappingColumn<string>("[StatusNId.Status]") == status)
+            .ToSql();
+
+        Assert.Contains("[StatusNId.Status] = @status", parameterized.Key, StringComparison.Ordinal);
+        Assert.Equal(status, Assert.Single(parameterized.Value).Value);
+        Assert.Contains("[StatusNId.Status] =", expression.Key, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ready", expression.Key, StringComparison.Ordinal);
+        Assert.Equal(status, Assert.Single(expression.Value).Value);
+    }
+
+    [Fact]
+    public async Task SqlSugarReadsWorkOrderValueObjectsFromColumnsOnTheSameTable()
+    {
+        var services = new ConfigureExternalServices().AddOpcenterMappings();
+        using var sqlServer = CreateMappingClient(services);
+
+        var orderSql = sqlServer.Queryable<WorkOrder>().ToSql().Key;
+        var operationSql = sqlServer.Queryable<WorkOrderOperation>().ToSql().Key;
+        foreach (var column in new[] { "[StateMachineNId.Status]", "[StatusNId.Status]" })
+        {
+            Assert.Contains(column, orderSql, StringComparison.Ordinal);
+            Assert.Contains(column, operationSql, StringComparison.Ordinal);
+        }
+        Assert.Contains("[UoMNId.Quantity]", orderSql, StringComparison.Ordinal);
+        Assert.Contains("[QuantityValue.Quantity]", orderSql, StringComparison.Ordinal);
+        Assert.Equal(1, orderSql.Split("[QuantityValue.Quantity]", StringSplitOptions.None).Length - 1);
+        Assert.Equal(1, operationSql.Split("[StatusNId.Status]", StringSplitOptions.None).Length - 1);
+        Assert.DoesNotContain("JOIN", orderSql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("JOIN", operationSql, StringComparison.OrdinalIgnoreCase);
+
+        using var db = new SqlSugarClient(new ConnectionConfig
+        {
+            DbType = DbType.Sqlite,
+            ConnectionString = "Data Source=:memory:",
+            ConfigureExternalServices = services
+        });
+        db.Ado.Open();
+        db.Ado.ExecuteCommand("ATTACH DATABASE ':memory:' AS dbo");
+        db.Ado.ExecuteCommand(
+            "CREATE TABLE dbo.WorkOrderOperation__171792286 ([StateMachineNId.Status] TEXT, [StatusNId.Status] TEXT)");
+        db.Ado.ExecuteCommand("INSERT INTO dbo.WorkOrderOperation__171792286 VALUES (NULL, 'Ready')");
+
+        var operation = await db.Queryable<WorkOrderOperation>()
+            .Where("[StatusNId.Status] = @status", new { status = "Ready" })
+            .Select("[StateMachineNId.Status], [StatusNId.Status]")
+            .SingleAsync();
+
+        // SQL Server provides Decimal for decimal(28,14). SQLite provides Double for NUMERIC values.
+        const decimal quantity = 12345678901234.12345678901234m;
+        using var result = new System.Data.DataTable();
+        result.Columns.Add("StateMachineNId.Status", typeof(string));
+        result.Columns.Add("StatusNId.Status", typeof(string));
+        result.Columns.Add("UoMNId.Quantity", typeof(string));
+        result.Columns.Add("QuantityValue.Quantity", typeof(decimal));
+        result.Rows.Add("Order", "Released", "kg", quantity);
+
+        var binder = new SqlServerDbBind { Context = sqlServer.Context };
+        var order = Assert.Single(binder.DataReaderToList<WorkOrder>(typeof(WorkOrder), result.CreateDataReader()));
+
+        Assert.NotNull(order.Status);
+        Assert.Equal("Order", order.Status.StateMachineNId);
+        Assert.Equal("Released", order.Status.StatusNId);
+        Assert.NotNull(order.Quantity);
+        Assert.Equal("kg", order.Quantity.UoMNId);
+        Assert.Equal(quantity, order.Quantity.QuantityValue);
+        Assert.NotNull(operation.Status);
+        Assert.Null(operation.Status.StateMachineNId);
+        Assert.Equal("Ready", operation.Status.StatusNId);
+    }
+
+    [Fact]
+    public void SqlSugarUsesBothWorkOrderNavigationsWithoutMixingOperationUserFields()
+    {
+        var services = new ConfigureExternalServices().AddOpcenterMappings();
+        using var db = CreateMappingClient(services);
+        var workOrder = db.EntityMaintenance.GetEntityInfo<WorkOrder>();
+        var operation = db.EntityMaintenance.GetEntityInfo<WorkOrderOperation>();
+        var userField = db.EntityMaintenance.GetEntityInfo<WorkOrderUserField>();
+
+        CheckNavigation(workOrder, nameof(WorkOrder.WorkOrderOperations), fromWorkOrder: true);
+        CheckNavigation(workOrder, nameof(WorkOrder.UserFields), fromWorkOrder: true);
+        CheckNavigation(operation, nameof(WorkOrderOperation.WorkOrder), fromWorkOrder: false);
+        CheckNavigation(userField, nameof(WorkOrderUserField.WorkOrder), fromWorkOrder: false);
+
+        var operationFields = operation.Columns.Single(column => column.PropertyName == nameof(WorkOrderOperation.UserFields));
+        Assert.True(operationFields.IsIgnore);
+        Assert.Null(operationFields.Navigat);
+
+        foreach (var entity in new[] { operation, userField })
+        {
+            var foreignKey = entity.Columns.Single(column => column.PropertyName == nameof(WorkOrderOperation.WorkOrder_Id));
+            Assert.Equal("WorkOrder_Id", foreignKey.DbColumnName);
+            Assert.True(foreignKey.IsNullable);
+            Assert.False(foreignKey.IsIgnore);
+        }
+
+        static void CheckNavigation(EntityInfo entity, string property, bool fromWorkOrder)
+        {
+            var column = entity.Columns.Single(candidate => candidate.PropertyName == property);
+            Assert.True(column.IsIgnore);
+            Assert.Equal(NavigateType.Dynamic, column.Navigat.GetNavigateType());
+            using var keys = JsonDocument.Parse(column.Navigat.GetName());
+            var mappedPairs = keys.RootElement.EnumerateArray().Select(pair =>
+                (pair.GetProperty("m").GetString()!, pair.GetProperty("c").GetString()!)).ToArray();
+            var expected = new[] { (nameof(Entity.IsDeleted), "WorkOrder_IsDeleted"), (nameof(EntityBase.Id), "WorkOrder_Id") };
+            Assert.Equal(fromWorkOrder ? expected : expected.Select(pair => (pair.Item2, pair.Item1)).ToArray(), mappedPairs);
+        }
+    }
+
+    [Fact]
+    public void SqlSugarRegistrationPreservesExistingMappingsForOtherTypes()
+    {
+        var services = new ConfigureExternalServices
+        {
+            EntityNameService = (type, entity) =>
+            {
+                if (type == typeof(Material))
+                {
+                    entity.DbTableName = "CustomMaterial";
+                }
+            }
+        };
+        Assert.Same(services, services.AddOpcenterMappings());
+        using var db = CreateMappingClient(services);
+
+        Assert.Equal("CustomMaterial", db.EntityMaintenance.GetEntityInfo<Material>().DbTableName);
+    }
+
+    [Fact]
+    public void WorkOrderForeignKeyDiscriminatorStaysOutsideTheODataContract()
+    {
+        Assert.Throws<NotSupportedException>(() => WorkOrderOperation.Queryable().Where(row => row.WorkOrder_IsDeleted == 0));
+        Assert.Throws<NotSupportedException>(() => WorkOrderUserField.Queryable().Select(row => row.WorkOrder_IsDeleted));
+        Assert.DoesNotContain("WorkOrder_IsDeleted", JsonSerializer.Serialize(new WorkOrderOperation { WorkOrder_IsDeleted = 0 }));
+        Assert.DoesNotContain("WorkOrder_IsDeleted", JsonSerializer.Serialize(new WorkOrderUserField { WorkOrder_IsDeleted = 0 }));
+    }
+
+    private static SqlSugarClient CreateMappingClient(ConfigureExternalServices services)
+    {
+        return new SqlSugarClient(new ConnectionConfig
+        {
+            ConnectionString = "Server=localhost;Database=EXPR;Integrated Security=true",
+            DbType = DbType.SqlServer,
+            InitKeyType = InitKeyType.Attribute,
+            ConfigureExternalServices = services
+        });
     }
 
     private static HttpClient Configure(Func<HttpRequestMessage, Task<string>> response)

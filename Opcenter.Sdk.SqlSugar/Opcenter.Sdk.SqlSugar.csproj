@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsPackable>true</IsPackable>
+    <PackageId>Opcenter.Sdk.SqlSugar</PackageId>
+    <Version>$(OpcenterSdkPackageVersion)</Version>
+    <Description>SqlSugar adapter for Opcenter.Sdk.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Opcenter.Sdk.csproj" />
+    <PackageReference Include="SqlSugarCore" Version="[5.1.4.167]" />
+  </ItemGroup>
+</Project>

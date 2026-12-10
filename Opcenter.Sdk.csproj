@@ -4,10 +4,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**;Opcenter.Sdk.SqlSugar/**</DefaultItemExcludes>
     <IsPackable>true</IsPackable>
     <PackageId>Opcenter.Sdk</PackageId>
-    <Version>0.1.0-alpha.1</Version>
+    <Version>$(OpcenterSdkPackageVersion)</Version>
     <Description>Client library scaffold for Siemens Opcenter Execution Process.</Description>
   </PropertyGroup>
 </Project>

@@ -9,3 +9,7 @@
 ## 测试组织
 
 - 新用例统一加到 `tests/Opcenter.Sdk.Tests/OpcenterSdkTests.cs` 的 `OpcenterSdkTests` 类中。
+
+## SqlSugar 依赖
+
+- `Opcenter.Sdk.SqlSugar` 固定使用 `SqlSugarCore 5.1.4.167`。依赖版本变更须由用户明确决定。

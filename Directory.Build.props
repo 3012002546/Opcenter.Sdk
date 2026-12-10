@@ -1,0 +1,5 @@
+<Project>
+  <PropertyGroup>
+    <OpcenterSdkPackageVersion>0.1.0-alpha.1</OpcenterSdkPackageVersion>
+  </PropertyGroup>
+</Project>
