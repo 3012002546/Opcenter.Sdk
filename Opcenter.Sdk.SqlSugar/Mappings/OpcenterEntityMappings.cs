@@ -1,24 +1,17 @@
 using System.Reflection;
+using Opcenter.Sdk.SqlSugar.Mappings.ValueObjects;
 using global::SqlSugar;
 
 namespace Opcenter.Sdk.SqlSugar.Mappings;
 
 internal abstract class OpcenterEntityMappings
 {
-    private static readonly OpcenterEntityMappings[] MappingGroups =
+    private static readonly IReadOnlyDictionary<Type, OpcenterEntityMappings> MappingsByEntity =
         typeof(OpcenterEntityMappings).Assembly.GetTypes()
             .Where(type => !type.IsAbstract && typeof(OpcenterEntityMappings).IsAssignableFrom(type))
             .Select(type => (OpcenterEntityMappings)Activator.CreateInstance(type, nonPublic: true)!)
-            .ToArray();
-
-    private static readonly IReadOnlyDictionary<Type, OpcenterEntityMappings> MappingsByEntity =
-        MappingGroups
             .SelectMany(mapping => mapping.Tables.Keys.Select(entityType => (EntityType: entityType, Mapping: mapping)))
             .ToDictionary(entry => entry.EntityType, entry => entry.Mapping);
-
-    private static readonly IReadOnlyDictionary<(Type Entity, string Property), string> OwnedColumnNamesByProperty =
-        MappingGroups.SelectMany(mapping => mapping.OwnedColumnNames)
-            .ToDictionary(entry => entry.Key, entry => entry.Value);
 
     protected abstract IReadOnlyDictionary<Type, string> Tables { get; }
 
@@ -27,9 +20,6 @@ internal abstract class OpcenterEntityMappings
     protected virtual IReadOnlyDictionary<(Type Entity, string Property), string>? Navigations => null;
 
     protected virtual IReadOnlySet<(Type Entity, string Property)>? OwnedProperties => null;
-
-    protected virtual IEnumerable<KeyValuePair<(Type Entity, string Property), string>> OwnedColumnNames =>
-        Enumerable.Empty<KeyValuePair<(Type Entity, string Property), string>>();
 
     internal static void ConfigureTable(Type entityType, EntityInfo entity)
     {
@@ -64,7 +54,7 @@ internal abstract class OpcenterEntityMappings
             var insertIndex = entity.Columns.IndexOf(parent);
             foreach (var property in valueType.GetProperties())
             {
-                if (!OwnedColumnNamesByProperty.TryGetValue((valueType, property.Name), out var columnName))
+                if (!OwnedColumnNames.TryGetValue(valueType, property.Name, out var columnName))
                 {
                     continue;
                 }
@@ -92,9 +82,7 @@ internal abstract class OpcenterEntityMappings
             return;
         }
 
-        var key = (entityType, property.Name);
-
-        if (OwnedColumnNamesByProperty.TryGetValue(key, out var columnName))
+        if (OwnedColumnNames.TryGetValue(entityType, property.Name, out var columnName))
         {
             ConfigureOwnedColumn(property, column, columnName);
             return;

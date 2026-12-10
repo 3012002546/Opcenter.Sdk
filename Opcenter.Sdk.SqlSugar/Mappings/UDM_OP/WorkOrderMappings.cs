@@ -1,5 +1,4 @@
 using Opcenter.Sdk.Librarys.UDM_OP.Entities;
-using Opcenter.Sdk.Librarys.UDM_RF.Reading;
 using global::SqlSugar;
 
 namespace Opcenter.Sdk.SqlSugar.Mappings.UDM_OP;
@@ -44,16 +43,6 @@ internal sealed class WorkOrderMappings : OpcenterEntityMappings
             (typeof(WorkOrder), nameof(WorkOrder.Status)),
             (typeof(WorkOrder), nameof(WorkOrder.Quantity)),
             (typeof(WorkOrderOperation), nameof(WorkOrderOperation.Status))
-        };
-
-    // EXPR, 对照表.xlsx, Sheet3: each value object uses two columns on the entity's table.
-    protected override IEnumerable<KeyValuePair<(Type Entity, string Property), string>> OwnedColumnNames { get; } =
-        new Dictionary<(Type, string), string>
-        {
-            [(typeof(StatusType), nameof(StatusType.StateMachineNId))] = "StateMachineNId.Status",
-            [(typeof(StatusType), nameof(StatusType.StatusNId))] = "StatusNId.Status",
-            [(typeof(QuantityType), nameof(QuantityType.UoMNId))] = "UoMNId.Quantity",
-            [(typeof(QuantityType), nameof(QuantityType.QuantityValue))] = "QuantityValue.Quantity"
         };
 
     protected override IReadOnlyDictionary<(Type Entity, string Property), string> Navigations { get; } =

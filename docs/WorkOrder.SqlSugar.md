@@ -27,7 +27,7 @@
 | `WorkOrder.Quantity` | `UoMNId` | `UoMNId.Quantity` |
 | `WorkOrder.Quantity` | `QuantityValue` | `QuantityValue.Quantity`（`decimal(28,14)`） |
 
-适配包固定使用 `SqlSugarCore 5.1.4.167`。`OwnedProperties` 登记父属性，`OwnedColumnNames` 登记同表子列。`AddOpcenterMappings()` 在 SqlSugar 构建实体元数据后补齐父子映射。查询实体时会直接填充 `Status` 和 `Quantity`，这些列只参与读取。按状态筛选可使用参数化条件。
+适配包固定使用 `SqlSugarCore 5.1.4.167`。`WorkOrderMappings.OwnedProperties` 登记工单相关父属性。同表子列按值对象类型集中维护在 `Mappings/ValueObjects/OwnedColumnNames.cs`，其他实体使用相同类型和物理列名时只需登记父属性。`AddOpcenterMappings()` 在 SqlSugar 构建实体元数据后补齐父子映射。查询实体时会直接填充 `Status` 和 `Quantity`，这些列只参与读取。按状态筛选可使用参数化条件。
 
 ```csharp
 var operations = db.Queryable<WorkOrderOperation>()
