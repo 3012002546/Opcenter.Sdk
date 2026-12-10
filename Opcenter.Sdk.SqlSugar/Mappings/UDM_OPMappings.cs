@@ -30,7 +30,8 @@ internal sealed class UDM_OPMappings : StandardEntityMappings
         [typeof(OperationalDataTemplateUserField)] = "dbo.OperationalDataTem_2012634328",
         [typeof(WorkOrderContext)] = "dbo.WorkOrderContext_S_1406918012",
         [typeof(WorkOrderOperationUserField)] = "dbo.WorkOrderOperationUs_34178630",
-        [typeof(WorkOrderTemplate)] = "dbo.OperationalDataTem_1840320327"
+        [typeof(WorkOrderTemplate)] = "dbo.OperationalDataTem_1840320327",
+        [typeof(OperationalDataTemplate)] = "dbo.OperationalDataTem_1840320327"
     };
 
     // EXPR, 对照表.xlsx, Sheet3 column definitions.
@@ -44,7 +45,9 @@ internal sealed class UDM_OPMappings : StandardEntityMappings
             [(typeof(WorkOrder), nameof(WorkOrder.NId))] = true,
             [(typeof(WorkOrderOperation), nameof(WorkOrderOperation.NId))] = true,
             [(typeof(WorkOrderUserField), nameof(WorkOrderUserField.NId))] = true,
-            [(typeof(WorkOrderUserField), nameof(WorkOrderUserField.UserFieldType))] = true
+            [(typeof(WorkOrderUserField), nameof(WorkOrderUserField.UserFieldType))] = true,
+            [(typeof(OperationalDataTemplate), nameof(OperationalDataTemplate.NId))] = true,
+            [(typeof(WorkOrderTemplate), nameof(WorkOrderTemplate.NId))] = true
         };
 
     protected override IReadOnlySet<(Type Entity, string Property)> OwnedProperties { get; } =
@@ -73,6 +76,12 @@ internal sealed class UDM_OPMappings : StandardEntityMappings
             [(typeof(WorkOrderContext), nameof(WorkOrderContext.Task))] = ToParent(
                 nameof(WorkOrderContext.Task_Id), nameof(WorkOrderContext.Task_IsDeleted)),
             [(typeof(WorkOrderOperationUserField), nameof(WorkOrderOperationUserField.WorkOrderOperation))] = ToParent(
-                nameof(WorkOrderOperationUserField.WorkOrderOperation_Id), nameof(WorkOrderOperationUserField.WorkOrderOperation_IsDeleted))
+                nameof(WorkOrderOperationUserField.WorkOrderOperation_Id), nameof(WorkOrderOperationUserField.WorkOrderOperation_IsDeleted)),
+            [(typeof(OperationalDataTemplate), nameof(OperationalDataTemplate.UserFields))] = ToChildren(
+                nameof(OperationalDataTemplateUserField.OperationalDataTemplate_Id), nameof(OperationalDataTemplateUserField.OperationalDataTemplate_IsDeleted)),
+            [(typeof(WorkOrderTemplate), nameof(WorkOrderTemplate.UserFields))] = ToChildren(
+                nameof(OperationalDataTemplateUserField.OperationalDataTemplate_Id), nameof(OperationalDataTemplateUserField.OperationalDataTemplate_IsDeleted)),
+            [(typeof(OperationalDataTemplateUserField), nameof(OperationalDataTemplateUserField.OperationalDataTemplate))] = ToParent(
+                nameof(OperationalDataTemplateUserField.OperationalDataTemplate_Id), nameof(OperationalDataTemplateUserField.OperationalDataTemplate_IsDeleted))
         };
 }

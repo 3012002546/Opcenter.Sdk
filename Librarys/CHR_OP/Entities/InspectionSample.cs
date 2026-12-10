@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.CHR_OP.Entities;
 
 /// <summary>
@@ -92,4 +94,11 @@ public class InspectionSample : Entity<InspectionSample>
     /// Identifier of the entity referenced by InspectionAcquisitionContext.
     /// </summary>
     public Guid? InspectionAcquisitionContext_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related InspectionAcquisitionContext used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? InspectionAcquisitionContext_IsDeleted { get; set; }
 }

@@ -1,4 +1,7 @@
 using ActivationStatus = Opcenter.Sdk.Librarys.ATN_MS.Reading.ActivationStatus_Siemens_SimaticIT_MasterData_ATN_MS_MSModel_Types;
+using BatchHeaderInfo = Opcenter.Sdk.Librarys.Read_Chn.Contracts.BatchHeaderInfo;
+using MasterRecipeHeader = Opcenter.Sdk.Librarys.Read_Chn.Reading.BatchHeaderInfo_Siemens_SimaticIT_UAPI_MasterData_Read_Chn_MSModel_Types;
+using ScenarioConfigurationValue = Opcenter.Sdk.Librarys.ES_MS.Reading.ScenarioConfigurationValueType_Siemens_SimaticIT_MasterData_ES_MS_MSModel_Types;
 using DesignValueType = Opcenter.Sdk.Librarys.BPF_MS.Reading.DesignValueType_Siemens_SimaticIT_MasterData_BPF_MS_MSModel_Types;
 using Opcenter.Sdk.Librarys.UDM_RF.Reading;
 using SignalRuleStatus = Opcenter.Sdk.Librarys.SGN_MS.Reading.SignalRuleStatus_Siemens_SimaticIT_MasterData_SGN_MS_MSModel_Types;
@@ -14,6 +17,14 @@ namespace Opcenter.Sdk.SqlSugar.Mappings.ValueObjects;
 /// </summary>
 internal static class OwnedColumnNames
 {
+    private static readonly string[] BatchHeaderMembers =
+    {
+        nameof(BatchHeaderInfo.PCellName),
+        nameof(BatchHeaderInfo.Handle),
+        nameof(BatchHeaderInfo.Name),
+        nameof(BatchHeaderInfo.Version)
+    };
+
     // EXPR schema export, Sheet3. These value objects use the member name followed by the owning property.
     private static readonly IReadOnlyDictionary<Type, (string DefaultOwner, string[] Members)> Mappings =
         new Dictionary<Type, (string, string[])>
@@ -36,6 +47,13 @@ internal static class OwnedColumnNames
                 nameof(TagAspect.Delta),
                 nameof(TagAspect.DeltaValue),
                 nameof(TagAspect.SmoothingMode)
+            }),
+            [typeof(BatchHeaderInfo)] = ("Header", BatchHeaderMembers),
+            [typeof(MasterRecipeHeader)] = ("Header", BatchHeaderMembers),
+            [typeof(ScenarioConfigurationValue)] = ("ScenarioConfiguration", new[]
+            {
+                nameof(ScenarioConfigurationValue.NId),
+                nameof(ScenarioConfigurationValue.ActionLabel)
             }),
             [typeof(DesignValueType)] = ("Design", new[] { nameof(DesignValueType.Model) }),
             [typeof(SignerValueType)] = ("Signer", new[]

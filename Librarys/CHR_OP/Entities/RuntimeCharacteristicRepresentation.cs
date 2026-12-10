@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.CHR_OP.Entities;
 
 /// <summary>
@@ -106,4 +108,11 @@ public class RuntimeCharacteristicRepresentation : Entity<RuntimeCharacteristicR
     /// Identifier of the entity referenced by RuntimeChrReprContainer.
     /// </summary>
     public Guid? RuntimeChrReprContainer_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related RuntimeChrReprContainer used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? RuntimeChrReprContainer_IsDeleted { get; set; }
 }

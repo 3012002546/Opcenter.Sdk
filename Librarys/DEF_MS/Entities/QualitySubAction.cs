@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.DEF_MS.Entities;
 
 /// <summary>
@@ -47,4 +49,11 @@ public class QualitySubAction : Entity<QualitySubAction>
     /// Identifier of the entity referenced by Action.
     /// </summary>
     public Guid? Action_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related Action used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? Action_IsDeleted { get; set; }
 }

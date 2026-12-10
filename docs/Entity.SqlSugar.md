@@ -1,8 +1,8 @@
 # Opcenter 实体的 SqlSugar 映射范围
 
-**项目事实：** 对照 EXPR 库《对照表.xlsx》的实体全名、列和外键，已登记 245 个实体。各功能块各用一份映射文件，直接放在 `Mappings` 目录下。文件登记物理表、导航、数据库可空性和同表值对象父属性。公共值对象子列由 `Mappings/ValueObjects/OwnedColumnNames.cs` 按已核对的类型和子属性解析，`Design.Model` 的物理列为 `Model.Design`。特殊物理列统一维护在 `Mappings/Columns/ColumnNameOverrides.cs`。核心 SDK 维持无 SqlSugar 依赖，适配包使用 `5.1.4.167`。
+**项目事实：** 对照 EXPR 库《对照表.xlsx》的实体全名、列和外键，已登记 261 个实体。各功能块各用一份映射文件，直接放在 `Mappings` 目录下。文件登记物理表、导航、数据库可空性和同表值对象父属性。公共值对象子列由 `Mappings/ValueObjects/OwnedColumnNames.cs` 按已核对的类型和子属性解析，`Design.Model` 的物理列为 `Model.Design`。特殊物理列统一维护在 `Mappings/Columns/ColumnNameOverrides.cs`。核心 SDK 维持无 SqlSugar 依赖，适配包使用 `5.1.4.167`。
 
-实体归属分两种证据。201 项有工作簿中的实体全名对应，44 项通过名称前缀及列和外键结构确认。结构匹配项应在目标部署中复核实体归属。已登记实体使用经核对的非自增 `Id` 主键。已登记的复合导航使用两个外键分量。涉及系统列、值对象和复合外键的映射用于数据库读取，OP 状态变更走原有业务入口。
+实体归属有三类证据。201 项有工作簿中的实体全名对应，56 项通过 OP 模型及列和外键结构确认，4 项通过 OP 继承结构与子类的已知存储表确认。结构匹配项应在目标部署中复核实体归属。已登记实体使用经核对的非自增 `Id` 主键。已登记的复合导航使用两个外键分量。涉及系统列、值对象和复合外键的映射用于数据库读取，OP 状态变更走原有业务入口。
 
 ## 查询与投影
 
@@ -61,26 +61,37 @@ var keys = db.Queryable<WorkOrder>()
 | CHR_MS | CharacteristicRepresentationFrequency | CharacteristicRepre_574157976 | Sheet1 70，Sheet3 3264–3279 |
 | CHR_MS | CharacteristicRepresentationReferencedEquipment | CharacteristicRepre_413538556 | Sheet1 71，Sheet3 3201–3216 |
 | CHR_MS | CharacteristicRepresentationReferencedMaterial | CharacteristicRepre_577078516 | Sheet1 72，Sheet3 3280–3304 |
+| CHR_MS | CharacteristicRepresentation_ESScenario | CharacteristicRepr_1726957173 | 结构比对，Sheet3 3107–3122，[复核来源](OP模型对照.md#本次复核来源) |
+| CHR_MS | CharacteristicSpecification | CharacteristicSpeci_112675600 | 继承共表，Sheet3 3389–3423，[复核来源](OP模型对照.md#本次复核来源) |
 | CHR_MS | Criticality | Criticality_Siemens_700643663 | Sheet1 74，Sheet3 4299–4315 |
+| CHR_MS | FailureReference | FailureReference_Si_891881769 | 结构比对，Sheet3 6780–6796，[复核来源](OP模型对照.md#本次复核来源) |
 | CHR_MS | InspectionOperation | InspectionOperation_547376314 | Sheet1 75，Sheet3 8217–8235 |
 | CHR_MS | InspectionOperationProcessDefintionLink | InspectionOperationP_81599221 | 结构比对，Sheet3 8236–8252，Sheet4 1262, 1263 |
+| CHR_OP | CandidateSerial | CandidateSerial_Si_1322327770 | 结构比对，Sheet3 2759–2773，[复核来源](OP模型对照.md#本次复核来源) |
+| CHR_OP | InspectionAcquisitionContext | InspectionAcquisiti_557646680 | 结构比对，Sheet3 7869–7886，[复核来源](OP模型对照.md#本次复核来源) |
+| CHR_OP | InspectionExecutionEngine | InspectionExecutio_1268541852 | 结构比对，Sheet3 8016–8043，[复核来源](OP模型对照.md#本次复核来源) |
 | CHR_OP | InspectionOrder | InspectionOrder_Si_2142042601 | 结构比对，Sheet3 8253–8274 |
 | CHR_OP | InspectionOrderOperation | InspectionOrderOpe_1945494355 | 结构比对，Sheet3 8353–8377，Sheet4 1280, 1281 |
 | CHR_OP | InspectionOrderOperationWorkProcess | InspectionOrderOper_393142955 | 结构比对，Sheet3 8378–8398 |
 | CHR_OP | InspectionSample | InspectionSample_S_1984849077 | 结构比对，Sheet3 8531–8556，Sheet4 1308, 1309 |
 | CHR_OP | InspectionValue | InspectionValue_Siem_97476695 | 结构比对，Sheet3 8605–8627，Sheet4 1320, 1321 |
+| CHR_OP | PartBasedChrReprContainer | PartBasedChrReprCon_649761839 | 结构比对，Sheet3 13615–13628，[复核来源](OP模型对照.md#本次复核来源) |
 | CHR_OP | PartBasedInspectionExecutionCriteria | PartBasedInspectio_1576723625 | Sheet1 154，Sheet3 13676–13691 |
 | CHR_OP | RuntimeCharacteristicRepresentation | RuntimeCharacteris_1195087565 | 结构比对，Sheet3 16286–16321，Sheet4 2570, 2571 |
+| CHR_OP | RuntimeCharacteristicRepresentationContainer | RuntimeCharacteristi_58800709 | 结构比对，Sheet3 16450–16463，[复核来源](OP模型对照.md#本次复核来源) |
+| CHR_OP | TimeBasedInspectionExecutionEngine | TimeBasedInspection_505718701 | 结构比对，Sheet3 19456–19490，[复核来源](OP模型对照.md#本次复核来源) |
 | CHR_OP | VisualDetectedFailure | VisualDetectedFailu_686437194 | 结构比对，Sheet3 19932–19954，Sheet4 3148, 3149 |
 | CT_MS | ControlSystemStatusMapping | ControlSystemStatu_1023436242 | Sheet1 252，Sheet3 4025–4045 |
 | CT_OP | ControlTaskNotification | ControlTaskNotifica_489218556 | 结构比对，Sheet3 4124–4142，Sheet4 566, 567 |
 | Configuration_RF | ConfigurationAppDomain | ConfigurationAppDom_384729938 | Sheet1 43，Sheet3 3645–3661 |
 | Configuration_RF | ConfigurationKey | ConfigurationKey_S_1328015939 | Sheet1 45，Sheet3 3757–3780 |
 | Configuration_RF | ConfigurationKeyMultiValue | ConfigurationKeyMu_1193826578 | Sheet1 47，Sheet3 3812–3832 |
+| DEF_MS | Attachment | Attachment_Siemens__264466462 | 结构比对，Sheet3 1541–1558，[复核来源](OP模型对照.md#本次复核来源) |
 | DEF_MS | DCDQualityAction | QualityAction_Sieme_826740324 | Sheet1 4，Sheet3 15622–15640 |
 | DEF_MS | Failure | Failure_Siemens_Op_1949421172 | Sheet1 5，Sheet3 6537–6555 |
 | DEF_MS | FailureChild | FailureChild_Sieme_1815082456 | 结构比对，Sheet3 6556–6572，Sheet4 972, 973 |
 | DEF_MS | FailureParent | FailureParent_Siem_1194345608 | 结构比对，Sheet3 6716–6732，Sheet4 1004, 1005 |
+| DEF_MS | QualityAction | QualityAction_Sieme_826740324 | 继承共表，Sheet3 15622–15640，[复核来源](OP模型对照.md#本次复核来源) |
 | DEF_MS | QualitySubAction | QualitySubAction_Si_970669077 | Sheet1 7，Sheet3 15688–15708 |
 | DOC_MS | Category | Category_Siemens_Op_278606897 | 结构比对，Sheet3 2837–2852，Sheet4 348, 349 |
 | DOC_MS | Document | Document_Siemens_O_1694986282 | Sheet1 8，Sheet3 4428–4454 |
@@ -195,6 +206,9 @@ var keys = db.Queryable<WorkOrder>()
 | ProductionHistory_OP | ContextFields | ContextFields_Siem_1337469273 | Sheet1 21，Sheet3 3959–3977 |
 | ProductionHistory_OP | ProductionHistoryRecord | ProductionHistoryR_1247477467 | Sheet1 22，Sheet3 15383–15409 |
 | ProductionHistory_OP | ProductionHistoryRecordUpdateDetails | ProductionHistoryR_2066796202 | Sheet1 23，Sheet3 15426–15445 |
+| Read_Chn | FormulaCategoryInfo | FormulaCategoryInfo_231784524 | 结构比对，Sheet3 7304–7318，[复核来源](OP模型对照.md#本次复核来源) |
+| Read_Chn | FormulaInfo | FormulaInfo_Siemens_155547875 | 结构比对，Sheet3 7335–7354，[复核来源](OP模型对照.md#本次复核来源) |
+| Read_Chn | MasterRecipeInfo | MasterRecipeInfo_Si_974395258 | 结构比对，Sheet3 9788–9805，[复核来源](OP模型对照.md#本次复核来源) |
 | SGN_MS | HostSignalRuleRuntimeStatus | HostSignalRuleRunt_1744676118 | Sheet1 114，Sheet3 7804–7822 |
 | SGN_MS | SignalRule | SignalRule_Siemens_1801878985 | Sheet1 115，Sheet3 17326–17356 |
 | SGN_MS | SignalRuleConfiguration | SignalRuleConfigur_1136630605 | Sheet1 116，Sheet3 17357–17374 |
@@ -225,9 +239,11 @@ var keys = db.Queryable<WorkOrder>()
 | UDM_MS | BillOfMaterialsItem | BillOfMaterialsItem_740980688 | Sheet1 130，Sheet3 2505–2534 |
 | UDM_MS | BillOfMaterialsTemplate | MasterDataTemplate_1180080737 | Sheet1 131，Sheet3 9709–9725 |
 | UDM_MS | BillOfMaterialsUserField | BillOfMaterialsUser_530003866 | Sheet1 132，Sheet3 2598–2615 |
+| UDM_MS | MasterDataTemplate | MasterDataTemplate_1180080737 | 继承共表，Sheet3 9709–9725，[复核来源](OP模型对照.md#本次复核来源) |
 | UDM_MS | MasterDataTemplateUserField | MasterDataTemplate_1127642263 | Sheet1 133，Sheet3 9675–9692 |
 | UDM_MS | Operation | Operation_Siemens__1738138217 | Sheet1 135，Sheet3 12202–12222 |
 | UDM_MS | OperationUserField | OperationUserField_1786799055 | Sheet1 136，Sheet3 12924–12941 |
+| UDM_OP | OperationalDataTemplate | OperationalDataTem_1840320327 | 继承共表，Sheet3 12254–12271，[复核来源](OP模型对照.md#本次复核来源) |
 | UDM_OP | OperationalDataTemplateUserField | OperationalDataTem_2012634328 | Sheet1 186，Sheet3 12287–12304 |
 | UDM_OP | WorkOrder | WorkOrder_Siemens_S_552758459 | Sheet1 188，Sheet3 21304–21330 |
 | UDM_OP | WorkOrderContext | WorkOrderContext_S_1406918012 | Sheet1 189，Sheet3 21331–21347 |
@@ -266,6 +282,12 @@ var keys = db.Queryable<WorkOrder>()
 | WI_OP | WorkInstructionStepItemLimit | WorkInstructionStep_626862590 | Sheet1 199，Sheet3 20727–20757 |
 | WI_TASK_OP | WITask_WIReference | WIReference_Siemen_1084886858 | Sheet1 200，Sheet3 20105–20120 |
 
+## 本次模型对照补入的映射
+
+**项目事实：** [OP 模型对照](OP模型对照.md#本次复核来源)的 48 项表级确认中，19 项已有 SDK 类型。本次登记 16 项。主数据模板、运行数据模板、质量特性规格和质量措施按基类字段读取已确认的共享表。电子签名场景及批处理抬头是同表值对象。检验采集上下文、特性规格和模板用户字段等已核对的直接导航使用成对的 ID 和逻辑删除外键。
+
+**当前证据限制：** `VariableCharacteristicSpecification`、`VisualCharacteristicSpecification`、`GeneralQualityAction` 的共有表及字段已核对，目标库的派生类型判别值仍待确认。三者的独立 SqlSugar 查询入口暂未登记。此次确认的功能块 Facet 在这 48 项中没有可直接注册的 SDK 实体。
+
 ## 尚未登记的公开类型
 
 **当前证据限制：** 以下类型的实体全名、独立表归属、共享表判别条件或字段映射无法通过现有结构确认。应用契约类型也列在下面，便于区分范围。
@@ -276,35 +298,19 @@ var keys = db.Queryable<WorkOrder>()
 | Apps.PICore.Contracts.EntityAssociatedToProcessDefinitionParameterType | 接口契约，当前资料没有独立物理表证据 |
 | Librarys.CHR_MS.Entities.AttributiveCharacteristicSpecification | 特性规格的子类型列共表，待核对判别列规则 |
 | Librarys.CHR_MS.Entities.CharacteristicRepresentation | TimeBasedMandatoryInspectionWarningValue 缺少唯一物理列，TimeBasedMandatoryInspectionWarningUoM 缺少唯一物理列 |
-| Librarys.CHR_MS.Entities.CharacteristicRepresentation_ESScenario | 工作簿未给出实体全名到业务表的对应 |
-| Librarys.CHR_MS.Entities.CharacteristicSpecification | 工作簿未给出实体全名到业务表的对应 |
-| Librarys.CHR_MS.Entities.FailureReference | 工作簿未给出实体全名到业务表的对应 |
-| Librarys.CHR_MS.Entities.VariableCharacteristicSpecification | 工作簿未给出实体全名到业务表的对应 |
-| Librarys.CHR_MS.Entities.VisualCharacteristicSpecification | 工作簿未给出实体全名到业务表的对应 |
-| Librarys.CHR_OP.Entities.CandidateSerial | 工作簿未给出实体全名到业务表的对应 |
-| Librarys.CHR_OP.Entities.InspectionAcquisitionContext | 工作簿未给出实体全名到业务表的对应 |
-| Librarys.CHR_OP.Entities.InspectionExecutionEngine | 工作簿未给出实体全名到业务表的对应 |
-| Librarys.CHR_OP.Entities.PartBasedChrReprContainer | 工作簿未给出实体全名到业务表的对应 |
-| Librarys.CHR_OP.Entities.RuntimeCharacteristicRepresentationContainer | 工作簿未给出实体全名到业务表的对应 |
-| Librarys.CHR_OP.Entities.TimeBasedInspectionExecutionEngine | 工作簿未给出实体全名到业务表的对应 |
+| Librarys.CHR_MS.Entities.VariableCharacteristicSpecification | 共表及类型专属字段已确认，目标库判别值待核实 |
+| Librarys.CHR_MS.Entities.VisualCharacteristicSpecification | 共表及类型专属字段已确认，目标库判别值待核实 |
 | Librarys.CHR_OPCUA_MS.Entities.WIForOPCUA_CharacteristicRepresentationAutomationNodeInstance | 工作簿未给出实体全名到业务表的对应 |
 | Librarys.DEF_EQU_MS.Entities.DefectEquipment_FailureEquipmentConfigurationAssociation | 工作簿未给出实体全名到业务表的对应 |
 | Librarys.DEF_MAT_MS.Entities.DefectMaterial_FailureMaterialAssociation | 工作簿未给出实体全名到业务表的对应 |
-| Librarys.DEF_MS.Entities.Attachment | 工作簿未给出实体全名到业务表的对应 |
-| Librarys.DEF_MS.Entities.GeneralQualityAction | 工作簿未给出实体全名到业务表的对应 |
-| Librarys.DEF_MS.Entities.QualityAction | 工作簿未给出实体全名到业务表的对应 |
+| Librarys.DEF_MS.Entities.GeneralQualityAction | 共表及类型专属字段已确认，目标库判别值待核实 |
 | Librarys.DOC_MS.Contracts.EntityLinkToCopyParameterType | 接口契约，当前资料没有独立物理表证据 |
 | Librarys.Foundation.File | Foundation 文件相关类型，当前资料没有独立物理表证据 |
 | Librarys.Foundation.Folder | Foundation 文件相关类型，当前资料没有独立物理表证据 |
 | Librarys.PICore_MS.Entities.OperationMaterialSpecificationInspectionDefinition | 工作簿未给出实体全名到业务表的对应 |
 | Librarys.PIOrder_OP.Entities.OrderOperation | 共享或多个物理表，需核对判别列和实体范围 |
 | Librarys.ProcessHistorian_OP.Entities.HistorianContextHistory | 工作簿未给出实体全名到业务表的对应 |
-| Librarys.Read_Chn.Entities.FormulaCategoryInfo | 工作簿未给出实体全名到业务表的对应 |
-| Librarys.Read_Chn.Entities.FormulaInfo | 工作簿未给出实体全名到业务表的对应 |
-| Librarys.Read_Chn.Entities.MasterRecipeInfo | 工作簿未给出实体全名到业务表的对应 |
 | Librarys.SistarDriver.Entities.AutomationMessage | 工作簿未给出实体全名到业务表的对应 |
-| Librarys.UDM_MS.Entities.MasterDataTemplate | 工作簿未给出实体全名到业务表的对应 |
-| Librarys.UDM_OP.Entities.OperationalDataTemplate | 工作簿未给出实体全名到业务表的对应 |
 | Librarys.UDM_RF.Contracts.LinkToRevisonedEntity | 接口契约，当前资料没有独立物理表证据 |
 
 ## 仍需补证的字段和关系
@@ -314,7 +320,6 @@ var keys = db.Queryable<WorkOrder>()
 | 实体 | 复杂属性 |
 | --- | --- |
 | BPF_OP.Entities.WorkProcessElement | LoopCharacteristics |
-| CHR_OP.Entities.RuntimeCharacteristicRepresentation | ScenarioConfiguration |
 | UDM_MS.Entities.BillOfMaterials | ReferenceQuantity |
 | UDM_MS.Entities.BillOfMaterialsItem | Alternative |
 | WI_MS.Entities.WI_ESScenario | ScenarioConfiguration |
@@ -333,17 +338,13 @@ var keys = db.Queryable<WorkOrder>()
 | BPF_OP.Entities.WorkProcessContext | UserFields |
 | BPF_OP.Entities.WorkProcessElement | Outgoing, Incoming |
 | BPF_OP.Entities.WorkProcessModel | Elements |
-| CHR_MS.Entities.CharacteristicFailureAssociation | CharacteristicSpecification |
 | CHR_MS.Entities.CharacteristicRepresentationFrequency | CharacteristicRepresentation |
 | CHR_MS.Entities.CharacteristicRepresentationReferencedEquipment | CharacteristicRepresentation |
 | CHR_MS.Entities.CharacteristicRepresentationReferencedMaterial | CharacteristicRepresentation |
 | CHR_MS.Entities.InspectionOperation | CharacteristicRepresentations |
-| CHR_OP.Entities.InspectionSample | InspectionAcquisitionContext, Sketch_Id, MasterSketch_Id |
-| CHR_OP.Entities.PartBasedInspectionExecutionCriteria | TimeBasedInspectionExecutionEngine, InspectionExecutionEngine |
-| CHR_OP.Entities.RuntimeCharacteristicRepresentation | RuntimeChrReprContainer |
+| CHR_OP.Entities.InspectionSample | Sketch_Id, MasterSketch_Id |
 | DEF_MS.Entities.DCDQualityAction | SubAction, Failures |
 | DEF_MS.Entities.Failure | QualityActions, Attachments, FailureChildren |
-| DEF_MS.Entities.QualitySubAction | Action |
 | DOC_MS.Entities.Document | Icon_Id, LocalFile_Id |
 | EQU_MS.Entities.EquipmentConfiguration | StateMachines, EquipmentGroupConfigurations, EquipmentConfigurationProperties |
 | EQU_MS.Entities.EquipmentGroupConfiguration | EquipmentConfigurations, EquipmentGroupConfigurationParents, EquipmentGroupConfigurationChildren |
@@ -385,11 +386,7 @@ var keys = db.Queryable<WorkOrder>()
 | TSK_MS.Entities.TaskDefinition | TaskContextDefinitions |
 | TSK_OP.Entities.Task | Contexts |
 | TSK_OP.Entities.TaskContext | UserFields |
-| UDM_MS.Entities.BillOfMaterialsTemplate | UserFields |
-| UDM_MS.Entities.MasterDataTemplateUserField | MasterDataTemplate |
 | UDM_MS.Entities.Operation | ProcessParameters |
-| UDM_OP.Entities.OperationalDataTemplateUserField | OperationalDataTemplate |
-| UDM_OP.Entities.WorkOrderTemplate | UserFields |
 | UDM_RF.Entities.StatusBehaviorDefinition | Statuses |
 | WI_MS.Entities.WorkInstructionDefinition | Parameters |
 | WI_OP.Entities.WorkInstruction | Parameters, Sections |

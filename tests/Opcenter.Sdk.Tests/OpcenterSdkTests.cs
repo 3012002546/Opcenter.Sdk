@@ -6,9 +6,14 @@ using System.Text.Json;
 using Opcenter.Sdk.Apps.Configuration.Commands;
 using Opcenter.Sdk.Apps.Configuration.ReadingFunctions;
 using Opcenter.Sdk.Librarys.ATN_MS.Entities;
+using Opcenter.Sdk.Librarys.CHR_MS.Entities;
+using Opcenter.Sdk.Librarys.CHR_OP.Entities;
 using Opcenter.Sdk.Librarys.Configuration_RF.Entities;
+using Opcenter.Sdk.Librarys.DEF_MS.Entities;
 using Opcenter.Sdk.Librarys.MAT_MS.Entities;
 using Opcenter.Sdk.Librarys.PICore_OP.Entities;
+using Opcenter.Sdk.Librarys.Read_Chn.Entities;
+using Opcenter.Sdk.Librarys.UDM_MS.Entities;
 using Opcenter.Sdk.Librarys.UDM_OP.Entities;
 using Opcenter.Sdk.Librarys.UDM_RF;
 using Opcenter.Sdk.Librarys.UDM_RF.Reading;
@@ -709,6 +714,102 @@ public sealed class OpcenterSdkTests
         Assert.Contains("[Id.Signer]", signature, StringComparison.Ordinal);
         Assert.Contains("[Id]", signature, StringComparison.Ordinal);
         Assert.Contains("[TaskFlow.TaskFlow]", task, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SqlSugarRegistersTheVerifiedTemplateQualityAndBatchTables()
+    {
+        using var db = CreateMappingClient(new ConfigureExternalServices().AddOpcenterMappings());
+        var tables = new Dictionary<Type, string>
+        {
+            [typeof(MasterDataTemplate)] = "MasterDataTemplate_1180080737",
+            [typeof(OperationalDataTemplate)] = "OperationalDataTem_1840320327",
+            [typeof(CharacteristicSpecification)] = "CharacteristicSpeci_112675600",
+            [typeof(CharacteristicRepresentation_ESScenario)] = "CharacteristicRepr_1726957173",
+            [typeof(FailureReference)] = "FailureReference_Si_891881769",
+            [typeof(RuntimeCharacteristicRepresentationContainer)] = "RuntimeCharacteristi_58800709",
+            [typeof(InspectionAcquisitionContext)] = "InspectionAcquisiti_557646680",
+            [typeof(InspectionExecutionEngine)] = "InspectionExecutio_1268541852",
+            [typeof(TimeBasedInspectionExecutionEngine)] = "TimeBasedInspection_505718701",
+            [typeof(PartBasedChrReprContainer)] = "PartBasedChrReprCon_649761839",
+            [typeof(CandidateSerial)] = "CandidateSerial_Si_1322327770",
+            [typeof(Attachment)] = "Attachment_Siemens__264466462",
+            [typeof(QualityAction)] = "QualityAction_Sieme_826740324",
+            [typeof(MasterRecipeInfo)] = "MasterRecipeInfo_Si_974395258",
+            [typeof(FormulaCategoryInfo)] = "FormulaCategoryInfo_231784524",
+            [typeof(FormulaInfo)] = "FormulaInfo_Siemens_155547875"
+        };
+
+        foreach (var (type, table) in tables)
+        {
+            var entity = db.EntityMaintenance.GetEntityInfo(type);
+            Assert.Equal("dbo." + table, entity.DbTableName);
+            var key = Assert.Single(entity.Columns, column => column.IsPrimarykey);
+            Assert.Equal(nameof(EntityBase.Id), key.DbColumnName);
+            Assert.False(key.IsIdentity);
+        }
+    }
+
+    [Fact]
+    public void SqlSugarReadsVerifiedScenarioHeadersAndFileReferencesFromPhysicalColumns()
+    {
+        using var db = CreateMappingClient(new ConfigureExternalServices().AddOpcenterMappings());
+        var scenario = db.Queryable<CharacteristicRepresentation_ESScenario>().ToSql().Key;
+        var runtime = db.Queryable<RuntimeCharacteristicRepresentation>().ToSql().Key;
+        var recipe = db.Queryable<MasterRecipeInfo>().ToSql().Key;
+        var formula = db.Queryable<FormulaInfo>().ToSql().Key;
+        var attachment = db.Queryable<Attachment>().ToSql().Key;
+
+        foreach (var sql in new[] { scenario, runtime })
+        {
+            Assert.Contains("[NId.ScenarioConfiguration]", sql, StringComparison.Ordinal);
+            Assert.Contains("[ActionLabel_Scenari_445603372]", sql, StringComparison.Ordinal);
+        }
+
+        foreach (var sql in new[] { recipe, formula })
+        {
+            Assert.Contains("[Data]", sql, StringComparison.Ordinal);
+            Assert.Contains("[PCellName.Header]", sql, StringComparison.Ordinal);
+            Assert.Contains("[Handle.Header]", sql, StringComparison.Ordinal);
+            Assert.Contains("[Name.Header]", sql, StringComparison.Ordinal);
+            Assert.Contains("[Version.Header]", sql, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("[Id.FileAttachment]", attachment, StringComparison.Ordinal);
+        Assert.Contains("[Id.IconAttachment]", attachment, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SqlSugarUsesBothPhysicalKeyComponentsForNewInspectionNavigations()
+    {
+        using var db = CreateMappingClient(new ConfigureExternalServices().AddOpcenterMappings());
+        var sample = db.EntityMaintenance.GetEntityInfo<InspectionSample>();
+        var context = db.EntityMaintenance.GetEntityInfo<InspectionAcquisitionContext>();
+        var fk = sample.Columns.Single(column => column.PropertyName == nameof(InspectionSample.InspectionAcquisitionContext_Id));
+        var deletedFk = sample.Columns.Single(column =>
+            column.PropertyName == nameof(InspectionSample.InspectionAcquisitionContext_IsDeleted));
+
+        Assert.Equal("InspectionAcquisit_1042894776", fk.DbColumnName);
+        Assert.Equal("InspectionAcquisit_1632630579", deletedFk.DbColumnName);
+
+        var toContext = sample.Columns.Single(column => column.PropertyName == nameof(InspectionSample.InspectionAcquisitionContext));
+        var toSamples = context.Columns.Single(column => column.PropertyName == nameof(InspectionAcquisitionContext.InspectionSamples));
+        Assert.Equal(NavigateType.Dynamic, toContext.Navigat.GetNavigateType());
+        Assert.Equal(NavigateType.Dynamic, toSamples.Navigat.GetNavigateType());
+
+        using var parentKeys = JsonDocument.Parse(toContext.Navigat.GetName());
+        using var childKeys = JsonDocument.Parse(toSamples.Navigat.GetName());
+        Assert.Equal(deletedFk.PropertyName, parentKeys.RootElement[0].GetProperty("m").GetString());
+        Assert.Equal(nameof(Entity.IsDeleted), parentKeys.RootElement[0].GetProperty("c").GetString());
+        Assert.Equal(fk.PropertyName, parentKeys.RootElement[1].GetProperty("m").GetString());
+        Assert.Equal(nameof(EntityBase.Id), parentKeys.RootElement[1].GetProperty("c").GetString());
+        Assert.Equal(deletedFk.PropertyName, childKeys.RootElement[0].GetProperty("c").GetString());
+        Assert.Equal(fk.PropertyName, childKeys.RootElement[1].GetProperty("c").GetString());
+
+        var engine = db.Queryable<TimeBasedInspectionExecutionEngine>().ToSql().Key;
+        Assert.Contains("[MandatoryInspection_643555723]", engine, StringComparison.Ordinal);
+        Assert.Contains("[TimeBasedInspectio_2085175551]", engine, StringComparison.Ordinal);
+        Assert.Contains("[TimeBasedInspection_899176184]", engine, StringComparison.Ordinal);
     }
 
     [Fact]

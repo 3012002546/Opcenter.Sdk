@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
 namespace Opcenter.Sdk.Librarys.UDM_OP.Entities;
@@ -33,4 +34,11 @@ public class OperationalDataTemplateUserField : Entity<OperationalDataTemplateUs
     /// Identifier of the entity referenced by OperationalDataTemplate.
     /// </summary>
     public Guid? OperationalDataTemplate_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related OperationalDataTemplate used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? OperationalDataTemplate_IsDeleted { get; set; }
 }

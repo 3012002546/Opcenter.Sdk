@@ -12,7 +12,8 @@ internal sealed class UDM_MSMappings : StandardEntityMappings
         [typeof(BillOfMaterialsUserField)] = "dbo.BillOfMaterialsUser_530003866",
         [typeof(MasterDataTemplateUserField)] = "dbo.MasterDataTemplate_1127642263",
         [typeof(Operation)] = "dbo.Operation_Siemens__1738138217",
-        [typeof(OperationUserField)] = "dbo.OperationUserField_1786799055"
+        [typeof(OperationUserField)] = "dbo.OperationUserField_1786799055",
+        [typeof(MasterDataTemplate)] = "dbo.MasterDataTemplate_1180080737"
     };
 
     protected override IReadOnlyDictionary<(Type Entity, string Property), bool> DatabaseNullability { get; } =
@@ -30,7 +31,9 @@ internal sealed class UDM_MSMappings : StandardEntityMappings
             [(typeof(Operation), nameof(Operation.IsCurrent))] = true,
             [(typeof(Operation), nameof(Operation.NId))] = true,
             [(typeof(OperationUserField), nameof(OperationUserField.NId))] = true,
-            [(typeof(OperationUserField), nameof(OperationUserField.UserFieldType))] = true
+            [(typeof(OperationUserField), nameof(OperationUserField.UserFieldType))] = true,
+            [(typeof(MasterDataTemplate), nameof(MasterDataTemplate.NId))] = true,
+            [(typeof(BillOfMaterialsTemplate), nameof(BillOfMaterialsTemplate.NId))] = true
         };
 
     protected override IReadOnlySet<(Type Entity, string Property)> OwnedProperties { get; } =
@@ -51,6 +54,12 @@ internal sealed class UDM_MSMappings : StandardEntityMappings
             [(typeof(BillOfMaterialsUserField), nameof(BillOfMaterialsUserField.BillOfMaterials))] = ToParent(
                 nameof(BillOfMaterialsUserField.BillOfMaterials_Id), nameof(BillOfMaterialsUserField.BillOfMaterials_IsDeleted)),
             [(typeof(OperationUserField), nameof(OperationUserField.Operation))] = ToParent(
-                nameof(OperationUserField.Operation_Id), nameof(OperationUserField.Operation_IsDeleted))
+                nameof(OperationUserField.Operation_Id), nameof(OperationUserField.Operation_IsDeleted)),
+            [(typeof(MasterDataTemplate), nameof(MasterDataTemplate.UserFields))] = ToChildren(
+                nameof(MasterDataTemplateUserField.MasterDataTemplate_Id), nameof(MasterDataTemplateUserField.MasterDataTemplate_IsDeleted)),
+            [(typeof(BillOfMaterialsTemplate), nameof(BillOfMaterialsTemplate.UserFields))] = ToChildren(
+                nameof(MasterDataTemplateUserField.MasterDataTemplate_Id), nameof(MasterDataTemplateUserField.MasterDataTemplate_IsDeleted)),
+            [(typeof(MasterDataTemplateUserField), nameof(MasterDataTemplateUserField.MasterDataTemplate))] = ToParent(
+                nameof(MasterDataTemplateUserField.MasterDataTemplate_Id), nameof(MasterDataTemplateUserField.MasterDataTemplate_IsDeleted))
         };
 }

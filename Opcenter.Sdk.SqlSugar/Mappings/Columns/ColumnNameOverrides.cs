@@ -1,5 +1,7 @@
+using Attachment = Opcenter.Sdk.Librarys.DEF_MS.Entities.Attachment;
 using AutomationNodeInstanceParameter = Opcenter.Sdk.Librarys.ATN_MS.Entities.AutomationNodeInstanceParameter;
 using CharacteristicFailureAssociation = Opcenter.Sdk.Librarys.CHR_MS.Entities.CharacteristicFailureAssociation;
+using CharacteristicRepresentation_ESScenario = Opcenter.Sdk.Librarys.CHR_MS.Entities.CharacteristicRepresentation_ESScenario;
 using CharacteristicRepresentationReferencedEquipment = Opcenter.Sdk.Librarys.CHR_MS.Entities.CharacteristicRepresentationReferencedEquipment;
 using CharacteristicRepresentationReferencedMaterial = Opcenter.Sdk.Librarys.CHR_MS.Entities.CharacteristicRepresentationReferencedMaterial;
 using ConfigurationKey = Opcenter.Sdk.Librarys.Configuration_RF.Entities.ConfigurationKey;
@@ -12,7 +14,10 @@ using EquipmentGraphLink = Opcenter.Sdk.Librarys.EQU_OP.Entities.EquipmentGraphL
 using EquipmentGraphNode = Opcenter.Sdk.Librarys.EQU_OP.Entities.EquipmentGraphNode;
 using EquipmentGraphNodeConfiguration = Opcenter.Sdk.Librarys.EQU_MS.Entities.EquipmentGraphNodeConfiguration;
 using EquipmentTypePropertyAttribute = Opcenter.Sdk.Librarys.EQU_MS.Entities.EquipmentTypePropertyAttribute;
+using FailureReference = Opcenter.Sdk.Librarys.CHR_MS.Entities.FailureReference;
 using HazardAndSafetyPictogram = Opcenter.Sdk.Librarys.HNS_MS.Entities.HazardAndSafetyPictogram;
+using InspectionAcquisitionContext = Opcenter.Sdk.Librarys.CHR_OP.Entities.InspectionAcquisitionContext;
+using InspectionExecutionEngine = Opcenter.Sdk.Librarys.CHR_OP.Entities.InspectionExecutionEngine;
 using InspectionOrderOperation = Opcenter.Sdk.Librarys.CHR_OP.Entities.InspectionOrderOperation;
 using InspectionOrderOperationWorkProcess = Opcenter.Sdk.Librarys.CHR_OP.Entities.InspectionOrderOperationWorkProcess;
 using InspectionSample = Opcenter.Sdk.Librarys.CHR_OP.Entities.InspectionSample;
@@ -20,29 +25,33 @@ using InteroperabilityData = Opcenter.Sdk.Librarys.PIInterop_OP.Entities.Interop
 using InteroperabilityDataProperty = Opcenter.Sdk.Librarys.PIInterop_OP.Entities.InteroperabilityDataProperty;
 using LabelPrintHistory = Opcenter.Sdk.Librarys.LBM_OP.Entities.LabelPrintHistory;
 using LabelTemplate = Opcenter.Sdk.Librarys.LBM_MS.Entities.LabelTemplate;
-using MTUOperationTracking = Opcenter.Sdk.Librarys.PITnT_OP.Entities.MTUOperationTracking;
-using MTUOperationTrackingProperty = Opcenter.Sdk.Librarys.PITnT_OP.Entities.MTUOperationTrackingProperty;
-using MTUTrackingInconsistency = Opcenter.Sdk.Librarys.PITnT_OP.Entities.MTUTrackingInconsistency;
 using MaterialTrackingUnit = Opcenter.Sdk.Librarys.MAT_OP.Entities.MaterialTrackingUnit;
 using MaterialTrackingUnitAggregate = Opcenter.Sdk.Librarys.MAT_OP.Entities.MaterialTrackingUnitAggregate;
 using MaterialTrackingUnitAggregateProperty = Opcenter.Sdk.Librarys.MAT_OP.Entities.MaterialTrackingUnitAggregateProperty;
 using MaterialTrackingUnitAggregateTemplateProperty = Opcenter.Sdk.Librarys.MAT_OP.Entities.MaterialTrackingUnitAggregateTemplateProperty;
 using MaterialTrackingUnitProperty = Opcenter.Sdk.Librarys.MAT_OP.Entities.MaterialTrackingUnitProperty;
 using MaterialTrackingUnitTemplateProperty = Opcenter.Sdk.Librarys.MAT_OP.Entities.MaterialTrackingUnitTemplateProperty;
+using MTUOperationTracking = Opcenter.Sdk.Librarys.PITnT_OP.Entities.MTUOperationTracking;
+using MTUOperationTrackingProperty = Opcenter.Sdk.Librarys.PITnT_OP.Entities.MTUOperationTrackingProperty;
+using MTUTrackingInconsistency = Opcenter.Sdk.Librarys.PITnT_OP.Entities.MTUTrackingInconsistency;
 using NumberingPatternEntityInfo = Opcenter.Sdk.Librarys.UDM_RF.Entities.NumberingPatternEntityInfo;
 using NumberingPatternParameter = Opcenter.Sdk.Librarys.UDM_RF.Entities.NumberingPatternParameter;
+using Opcenter.Sdk.Librarys.PICore_OP.Entities;
+using OperationalDataTemplateUserField = Opcenter.Sdk.Librarys.UDM_OP.Entities.OperationalDataTemplateUserField;
 using Person = Opcenter.Sdk.Librarys.PRM_MS.Entities.Person;
 using ProcessContextDefinitionUserField = Opcenter.Sdk.Librarys.BPF_MS.Entities.ProcessContextDefinitionUserField;
+using RuntimeCharacteristicRepresentation = Opcenter.Sdk.Librarys.CHR_OP.Entities.RuntimeCharacteristicRepresentation;
 using ScenarioConfiguration = Opcenter.Sdk.Librarys.ES_MS.Entities.ScenarioConfiguration;
+using ScenarioConfigurationValue = Opcenter.Sdk.Librarys.ES_MS.Reading.ScenarioConfigurationValueType_Siemens_SimaticIT_MasterData_ES_MS_MSModel_Types;
 using SignatureConfiguration = Opcenter.Sdk.Librarys.ES_MS.Entities.SignatureConfiguration;
 using StorageHierarchy = Opcenter.Sdk.Librarys.PICore_MS.Entities.StorageHierarchy;
 using TaskContextDefinitionUserField = Opcenter.Sdk.Librarys.TSK_MS.Entities.TaskContextDefinitionUserField;
+using TimeBasedInspectionExecutionEngine = Opcenter.Sdk.Librarys.CHR_OP.Entities.TimeBasedInspectionExecutionEngine;
 using WorkInstruction = Opcenter.Sdk.Librarys.WI_OP.Entities.WorkInstruction;
 using WorkInstructionDefinitionParameter = Opcenter.Sdk.Librarys.WI_MS.Entities.WorkInstructionDefinitionParameter;
 using WorkInstructionStep = Opcenter.Sdk.Librarys.WI_OP.Entities.WorkInstructionStep;
 using WorkInstructionStepItemLimit = Opcenter.Sdk.Librarys.WI_OP.Entities.WorkInstructionStepItemLimit;
 using WorkInstructionTemplateParameter = Opcenter.Sdk.Librarys.WI_MS.Entities.WorkInstructionTemplateParameter;
-using Opcenter.Sdk.Librarys.PICore_OP.Entities;
 
 namespace Opcenter.Sdk.SqlSugar.Mappings.Columns;
 
@@ -81,11 +90,34 @@ internal static class ColumnNameOverrides
             [(typeof(ProcessContextDefinitionUserField), nameof(ProcessContextDefinitionUserField.ProcessContextDefinition_IsDeleted))] = "ProcessContextDefin_156915182",
 
             // CHR_MS
+            [(typeof(CharacteristicFailureAssociation), nameof(CharacteristicFailureAssociation.CharacteristicSpecification_IsDeleted))] = "CharacteristicSpecif_28348130",
+            [(typeof(CharacteristicRepresentation_ESScenario), $"{nameof(CharacteristicRepresentation_ESScenario.ScenarioConfiguration)}.{nameof(ScenarioConfigurationValue.ActionLabel)}")] = "ActionLabel_Scenari_445603372",
+            [(typeof(FailureReference), nameof(FailureReference.CharacteristicSpecification_Id))] = "CharacteristicSpeci_176445209",
+            [(typeof(FailureReference), nameof(FailureReference.CharacteristicSpecification_IsDeleted))] = "CharacteristicSpecif_28348130",
             [(typeof(CharacteristicFailureAssociation), nameof(CharacteristicFailureAssociation.CharacteristicSpecification_Id))] = "CharacteristicSpeci_176445209",
             [(typeof(CharacteristicRepresentationReferencedEquipment), nameof(CharacteristicRepresentationReferencedEquipment.CharacteristicRepresentation_Id))] = "CharacteristicRepr_1228014160",
             [(typeof(CharacteristicRepresentationReferencedMaterial), nameof(CharacteristicRepresentationReferencedMaterial.CharacteristicRepresentation_Id))] = "CharacteristicRepr_1228014160",
 
             // CHR_OP
+            [(typeof(InspectionAcquisitionContext), nameof(InspectionAcquisitionContext.CharacteristicRepresentationNId))] = "CharacteristicRepre_139989535",
+            [(typeof(InspectionAcquisitionContext), nameof(InspectionAcquisitionContext.RuntimeCharacteristicRepresentationNId))] = "RuntimeCharacterist_749354995",
+            [(typeof(InspectionExecutionEngine), nameof(InspectionExecutionEngine.CharacteristicRepresentationFrequency))] = "CharacteristicRepr_1445971094",
+            [(typeof(InspectionExecutionEngine), nameof(InspectionExecutionEngine.CharacteristicRepresentationFrequencyValue))] = "CharacteristicRepre_776908607",
+            [(typeof(InspectionExecutionEngine), nameof(InspectionExecutionEngine.CharacteristicRepresentationNId))] = "CharacteristicRepre_139989535",
+            [(typeof(InspectionExecutionEngine), nameof(InspectionExecutionEngine.CharacteristicRepresentationRevision))] = "CharacteristicRepr_1198744929",
+            [(typeof(InspectionExecutionEngine), nameof(InspectionExecutionEngine.CharacteristicRepresentationRuntimeNumber))] = "CharacteristicRepr_1013140084",
+            [(typeof(InspectionExecutionEngine), nameof(InspectionExecutionEngine.InspectionExecutionCriteria_Id))] = "InspectionExecution_138937440",
+            [(typeof(InspectionExecutionEngine), nameof(InspectionExecutionEngine.InspectionExecutionCriteria_IsDeleted))] = "InspectionExecution_555594160",
+            [(typeof(InspectionSample), nameof(InspectionSample.InspectionAcquisitionContext_IsDeleted))] = "InspectionAcquisit_1632630579",
+            [(typeof(RuntimeCharacteristicRepresentation), nameof(RuntimeCharacteristicRepresentation.RuntimeChrReprContainer_IsDeleted))] = "RuntimeChrReprCont_1611515458",
+            [(typeof(RuntimeCharacteristicRepresentation), $"{nameof(RuntimeCharacteristicRepresentation.ScenarioConfiguration)}.{nameof(ScenarioConfigurationValue.ActionLabel)}")] = "ActionLabel_Scenari_445603372",
+            [(typeof(TimeBasedInspectionExecutionEngine), nameof(TimeBasedInspectionExecutionEngine.CharacteristicRepresentationFrequency))] = "CharacteristicRepr_1445971094",
+            [(typeof(TimeBasedInspectionExecutionEngine), nameof(TimeBasedInspectionExecutionEngine.CharacteristicRepresentationFrequencyValue))] = "CharacteristicRepre_776908607",
+            [(typeof(TimeBasedInspectionExecutionEngine), nameof(TimeBasedInspectionExecutionEngine.CharacteristicRepresentationNId))] = "CharacteristicRepre_139989535",
+            [(typeof(TimeBasedInspectionExecutionEngine), nameof(TimeBasedInspectionExecutionEngine.CharacteristicRepresentationRevision))] = "CharacteristicRepr_1198744929",
+            [(typeof(TimeBasedInspectionExecutionEngine), nameof(TimeBasedInspectionExecutionEngine.MandatoryInspectionWarningValue))] = "MandatoryInspection_643555723",
+            [(typeof(TimeBasedInspectionExecutionEngine), nameof(TimeBasedInspectionExecutionEngine.TimeBasedInspectionExecutionCriteria_Id))] = "TimeBasedInspectio_2085175551",
+            [(typeof(TimeBasedInspectionExecutionEngine), nameof(TimeBasedInspectionExecutionEngine.TimeBasedInspectionExecutionCriteria_IsDeleted))] = "TimeBasedInspection_899176184",
             [(typeof(InspectionOrderOperation), nameof(InspectionOrderOperation.RuntimeCharacteristicRepresentationContainerNId))] = "RuntimeCharacterist_445859809",
             [(typeof(InspectionOrderOperationWorkProcess), nameof(InspectionOrderOperationWorkProcess.RuntimeCharacteristicRepresentationContainerNId))] = "RuntimeCharacterist_445859809",
             [(typeof(InspectionSample), nameof(InspectionSample.InspectionAcquisitionContext_Id))] = "InspectionAcquisit_1042894776",
@@ -94,6 +126,10 @@ internal static class ColumnNameOverrides
 
             // Configuration_RF
             [(typeof(ConfigurationKey), nameof(ConfigurationKey.ConfigurationAppDomain_IsDeleted))] = "ConfigurationAppDom_452515054",
+
+            // DEF_MS
+            [(typeof(Attachment), nameof(Attachment.FileAttachment_Id_Id))] = "Id.FileAttachment",
+            [(typeof(Attachment), nameof(Attachment.IconAttachment_Id_Id))] = "Id.IconAttachment",
 
             // DOC_MS
             [(typeof(Document), nameof(Document.Icon_Id_Id))] = "Id.Icon",
@@ -165,6 +201,9 @@ internal static class ColumnNameOverrides
 
             // TSK_MS
             [(typeof(TaskContextDefinitionUserField), nameof(TaskContextDefinitionUserField.TaskContextDefinition_IsDeleted))] = "TaskContextDefinit_1921968790",
+
+            // UDM_OP
+            [(typeof(OperationalDataTemplateUserField), nameof(OperationalDataTemplateUserField.OperationalDataTemplate_IsDeleted))] = "OperationalDataTemp_180163150",
 
             // UDM_RF
             [(typeof(NumberingPatternEntityInfo), nameof(NumberingPatternEntityInfo.NumberingPatternEntityNId_IsDeleted))] = "NumberingPatternEnt_603366691",

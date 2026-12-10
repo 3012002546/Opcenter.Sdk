@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.CHR_OP.Entities;
 
 /// <summary>
@@ -122,4 +124,11 @@ public class TimeBasedInspectionExecutionEngine : Entity<TimeBasedInspectionExec
     /// Identifier of the entity referenced by TimeBasedInspectionExecutionCriteria.
     /// </summary>
     public Guid? TimeBasedInspectionExecutionCriteria_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related TimeBasedInspectionExecutionCriteria used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? TimeBasedInspectionExecutionCriteria_IsDeleted { get; set; }
 }

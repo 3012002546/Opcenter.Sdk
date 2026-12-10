@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.CHR_MS.Entities;
 
 /// <summary>
@@ -22,7 +24,21 @@ public class FailureReference : Entity<FailureReference>
     public Guid? CharacteristicSpecification_Id { get; set; }
 
     /// <summary>
+    /// The logical deletion value of the related CharacteristicSpecification used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? CharacteristicSpecification_IsDeleted { get; set; }
+
+    /// <summary>
     /// Identifier of the entity referenced by Failure.
     /// </summary>
     public Guid? Failure_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related Failure used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? Failure_IsDeleted { get; set; }
 }

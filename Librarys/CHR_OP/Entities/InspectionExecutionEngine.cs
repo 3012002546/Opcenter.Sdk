@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.CHR_OP.Entities;
 
 /// <summary>
@@ -85,4 +87,11 @@ public class InspectionExecutionEngine : Entity<InspectionExecutionEngine>
     /// Identifier of the entity referenced by InspectionExecutionCriteria.
     /// </summary>
     public Guid? InspectionExecutionCriteria_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related InspectionExecutionCriteria used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? InspectionExecutionCriteria_IsDeleted { get; set; }
 }

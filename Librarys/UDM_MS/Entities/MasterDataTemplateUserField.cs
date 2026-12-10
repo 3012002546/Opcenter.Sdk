@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
 namespace Opcenter.Sdk.Librarys.UDM_MS.Entities;
@@ -33,4 +34,11 @@ public class MasterDataTemplateUserField : Entity<MasterDataTemplateUserField>
     /// Identifier of the entity referenced by MasterDataTemplate.
     /// </summary>
     public Guid? MasterDataTemplate_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related MasterDataTemplate used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? MasterDataTemplate_IsDeleted { get; set; }
 }
