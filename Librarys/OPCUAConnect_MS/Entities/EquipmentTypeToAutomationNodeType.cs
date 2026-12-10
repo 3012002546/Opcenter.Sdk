@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.EQU_MS.Entities;
 
 namespace Opcenter.Sdk.Librarys.OPCUAConnect_MS.Entities;
@@ -23,4 +24,11 @@ public class EquipmentTypeToAutomationNodeType : Entity<EquipmentTypeToAutomatio
     /// Identifier of the entity referenced by EquipmentType.
     /// </summary>
     public Guid? EquipmentType_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related EquipmentType used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? EquipmentType_IsDeleted { get; set; }
 }

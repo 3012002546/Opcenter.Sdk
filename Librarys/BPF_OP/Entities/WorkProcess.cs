@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF.Reading;
 
 namespace Opcenter.Sdk.Librarys.BPF_OP.Entities;
@@ -75,4 +76,11 @@ public class WorkProcess : Entity<WorkProcess>
     /// The Opcenter WorkProcesses field.
     /// </summary>
     public List<WorkProcess>? WorkProcesses { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkProcess used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? ParentWorkProcess_IsDeleted { get; set; }
 }

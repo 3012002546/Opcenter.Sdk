@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
 namespace Opcenter.Sdk.Librarys.EQU_OP.Entities;
@@ -43,4 +44,11 @@ public class EquipmentProperty : Entity<EquipmentProperty>
     /// Identifier of the entity referenced by Equipment.
     /// </summary>
     public Guid? Equipment_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related Equipment used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? Equipment_IsDeleted { get; set; }
 }

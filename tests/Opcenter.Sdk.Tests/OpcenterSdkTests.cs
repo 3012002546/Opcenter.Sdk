@@ -8,6 +8,7 @@ using Opcenter.Sdk.Apps.Configuration.ReadingFunctions;
 using Opcenter.Sdk.Librarys.ATN_MS.Entities;
 using Opcenter.Sdk.Librarys.Configuration_RF.Entities;
 using Opcenter.Sdk.Librarys.MAT_MS.Entities;
+using Opcenter.Sdk.Librarys.PICore_OP.Entities;
 using Opcenter.Sdk.Librarys.UDM_OP.Entities;
 using Opcenter.Sdk.Librarys.UDM_RF;
 using Opcenter.Sdk.Librarys.UDM_RF.Reading;
@@ -449,10 +450,79 @@ public sealed class OpcenterSdkTests
     }
 
     [Theory]
+    [InlineData(typeof(ActualMaterialMTU), "ActualMaterialMTU__1871174980", nameof(ActualMaterialMTU.WorkOrderOperationActualMaterial))]
+    [InlineData(typeof(InspectionOrderToWorkOrder), "InspectionOrderToWo_158989701", nameof(InspectionOrderToWorkOrder.WorkOrder))]
+    [InlineData(typeof(MaterialRequirementMTU), "MaterialRequiremen_2042899922", nameof(MaterialRequirementMTU.WorkOrderOperationMaterialRequirement))]
+    [InlineData(typeof(WorkOrderHeaderParameter), "WorkOrderHeaderPar_1415093556", nameof(WorkOrderHeaderParameter.WorkOrder))]
+    [InlineData(typeof(WorkOrderOperationActualEquipment), "WorkOrderOperation_1945809747", nameof(WorkOrderOperationActualEquipment.WorkOrderOperation))]
+    [InlineData(typeof(WorkOrderOperationActualMaterial), "WorkOrderOperation_1724462461", nameof(WorkOrderOperationActualMaterial.WorkOrderOperation))]
+    [InlineData(typeof(WorkOrderOperationEquipmentRequirement), "WorkOrderOperationEq_36425342", nameof(WorkOrderOperationEquipmentRequirement.WorkOrderOperation))]
+    [InlineData(typeof(WorkOrderOperationInspectionRequirement), "WorkOrderOperationI_705622714", nameof(WorkOrderOperationInspectionRequirement.WorkOrderOperationMaterialRequirement))]
+    [InlineData(typeof(WorkOrderOperationParameterSpecification), "WorkOrderOperation_1075185191", nameof(WorkOrderOperationParameterSpecification.WorkOrderOperation))]
+    [InlineData(typeof(WorkOrderOperationWorkProcess), "WorkOrderOperation_1504451725", nameof(WorkOrderOperationWorkProcess.WorkOrderOperation))]
+    [InlineData(typeof(WorkOrderOperationMaterialRequirement), "WorkOrderOperation_2072960688", nameof(WorkOrderOperationMaterialRequirement.WorkOrderOperation))]
+    public void SqlSugarRegistersPICoreTablesAndTheirCompositeParentRelationships(Type type, string tableName, string parentName)
+    {
+        using var db = CreateMappingClient(new ConfigureExternalServices().AddOpcenterMappings());
+        var entity = db.EntityMaintenance.GetEntityInfo(type);
+        var key = Assert.Single(entity.Columns, column => column.IsPrimarykey);
+        var parent = Assert.Single(entity.Columns, column => column.PropertyName == parentName);
+        var deletionKey = Assert.Single(entity.Columns, column => column.PropertyName == parentName + "_IsDeleted");
+
+        Assert.Equal("dbo." + tableName, entity.DbTableName);
+        Assert.Equal(nameof(EntityBase.Id), key.DbColumnName);
+        Assert.False(key.IsIdentity);
+        Assert.False(key.IsNullable);
+        Assert.Equal(NavigateType.Dynamic, parent.Navigat.GetNavigateType());
+        Assert.True(deletionKey.IsNullable);
+
+        using var keys = JsonDocument.Parse(parent.Navigat.GetName());
+        var pairs = keys.RootElement.EnumerateArray()
+            .Select(pair => (pair.GetProperty("m").GetString(), pair.GetProperty("c").GetString()))
+            .ToArray();
+        var expectedPairs = new (string?, string?)[]
+        {
+            (parentName + "_IsDeleted", nameof(Entity.IsDeleted)),
+            (parentName + "_Id", nameof(EntityBase.Id))
+        };
+        Assert.Equal(expectedPairs, pairs);
+    }
+
+    [Fact]
+    public void SqlSugarUsesPhysicalAliasesAndKeepsPICoreODataNames()
+    {
+        using var db = CreateMappingClient(new ConfigureExternalServices().AddOpcenterMappings());
+        var id = Guid.NewGuid();
+        var sql = db.Queryable<ActualMaterialMTU>()
+            .Where(row => row.WorkOrderOperationActualMaterial_Id == id)
+            .ToSql();
+
+        var inspectionSql = db.Queryable<WorkOrderOperationInspectionRequirement>()
+            .Where(row => row.CharacteristicRepresentationNId == "Characteristic-A")
+            .ToSql();
+
+        Assert.Contains("[WorkOrderOperationA_137907620] =", sql.Key, StringComparison.Ordinal);
+        Assert.Contains("[WorkOrderOperationA_277071946]", sql.Key, StringComparison.Ordinal);
+        Assert.Contains("[QuantityValue.Quantity]", sql.Key, StringComparison.Ordinal);
+        Assert.Equal(id, Assert.Single(sql.Value).Value);
+        Assert.Contains("[CharacteristicRepre_139989535] =", inspectionSql.Key, StringComparison.Ordinal);
+        Assert.Contains("[CharacteristicRepr_1198744929]", inspectionSql.Key, StringComparison.Ordinal);
+
+        var odataUrl = ActualMaterialMTU.Queryable().Select(row => row.WorkOrderOperationActualMaterial_Id).ToUrl();
+        Assert.Contains(nameof(ActualMaterialMTU.WorkOrderOperationActualMaterial_Id), odataUrl, StringComparison.Ordinal);
+        Assert.Throws<NotSupportedException>(() =>
+            ActualMaterialMTU.Queryable().Where(row => row.WorkOrderOperationActualMaterial_IsDeleted == 0));
+        Assert.DoesNotContain(nameof(ActualMaterialMTU.WorkOrderOperationActualMaterial_IsDeleted),
+            JsonSerializer.Serialize(new ActualMaterialMTU { WorkOrderOperationActualMaterial_IsDeleted = 7 }));
+    }
+
+    [Theory]
     [InlineData(typeof(StatusType), nameof(StatusType.StateMachineNId), "StateMachineNId.Status")]
     [InlineData(typeof(StatusType), nameof(StatusType.StatusNId), "StatusNId.Status")]
     [InlineData(typeof(QuantityType), nameof(QuantityType.UoMNId), "UoMNId.Quantity")]
     [InlineData(typeof(QuantityType), nameof(QuantityType.QuantityValue), "QuantityValue.Quantity")]
+    [InlineData(typeof(global::Opcenter.Sdk.Librarys.BPF_MS.Reading.DesignValueType_Siemens_SimaticIT_MasterData_BPF_MS_MSModel_Types), "Model", "Model.Design")]
+    [InlineData(typeof(global::Opcenter.Sdk.Librarys.WI_MS.Reading.WorkInstructionDesignValueType_Siemens_SimaticIT_MasterData_WI_MS_MSModel_Types), "Model", "Model.Design")]
     public void SqlSugarRegistersOwnedColumnNames(Type type, string propertyName, string columnName)
     {
         using var db = CreateMappingClient(new ConfigureExternalServices().AddOpcenterMappings());
@@ -559,7 +629,12 @@ public sealed class OpcenterSdkTests
 
         var operationFields = operation.Columns.Single(column => column.PropertyName == nameof(WorkOrderOperation.UserFields));
         Assert.True(operationFields.IsIgnore);
-        Assert.Null(operationFields.Navigat);
+        Assert.Equal(NavigateType.Dynamic, operationFields.Navigat.GetNavigateType());
+        using var operationKeys = JsonDocument.Parse(operationFields.Navigat.GetName());
+        Assert.Equal(nameof(WorkOrderOperationUserField.WorkOrderOperation_IsDeleted),
+            operationKeys.RootElement[0].GetProperty("c").GetString());
+        Assert.Equal(nameof(WorkOrderOperationUserField.WorkOrderOperation_Id),
+            operationKeys.RootElement[1].GetProperty("c").GetString());
 
         foreach (var entity in new[] { operation, userField })
         {
@@ -589,16 +664,73 @@ public sealed class OpcenterSdkTests
         {
             EntityNameService = (type, entity) =>
             {
-                if (type == typeof(Material))
+                if (type == typeof(SampleView))
                 {
-                    entity.DbTableName = "CustomMaterial";
+                    entity.DbTableName = "CustomSampleView";
                 }
             }
         };
         Assert.Same(services, services.AddOpcenterMappings());
         using var db = CreateMappingClient(services);
 
-        Assert.Equal("CustomMaterial", db.EntityMaintenance.GetEntityInfo<Material>().DbTableName);
+        Assert.Equal("CustomSampleView", db.EntityMaintenance.GetEntityInfo<SampleView>().DbTableName);
+    }
+
+    [Fact]
+    public void SqlSugarRegistersExistingModelsAcrossFunctionalBlocks()
+    {
+        using var db = CreateMappingClient(new ConfigureExternalServices().AddOpcenterMappings());
+
+        var material = db.Queryable<Material>().ToSql().Key;
+        var configuration = db.Queryable<ConfigurationKey>().ToSql().Key;
+        var equipment = db.Queryable<global::Opcenter.Sdk.Librarys.EQU_MS.Entities.EquipmentConfigurationPropertyAttribute>()
+            .ToSql().Key;
+
+        Assert.Contains("[dbo].[Material_Siemens_Si_170253665]", material, StringComparison.Ordinal);
+        Assert.Contains("[dbo].[ConfigurationKey_S_1328015939]", configuration, StringComparison.Ordinal);
+        Assert.Contains("[ConfigurationAppDom_452515054]", configuration, StringComparison.Ordinal);
+        Assert.Contains("[EquipmentConfigura_1040664026]", equipment, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SqlSugarKeepsOwnedColumnNamesDistinctWithinAnEntity()
+    {
+        using var db = CreateMappingClient(new ConfigureExternalServices().AddOpcenterMappings());
+        var material = db.Queryable<global::Opcenter.Sdk.Librarys.CHR_MS.Entities.CharacteristicRepresentationReferencedMaterial>()
+            .ToSql().Key;
+        var signature = db.Queryable<global::Opcenter.Sdk.Librarys.ES_MS.Entities.SignatureConfiguration>()
+            .ToSql().Key;
+        var task = db.Queryable<global::Opcenter.Sdk.Librarys.TSK_OP.Entities.Task>().ToSql().Key;
+
+        Assert.Contains("[UoMNId.SampleQuantity]", material, StringComparison.Ordinal);
+        Assert.Contains("[UoMNId.LowerTolerance]", material, StringComparison.Ordinal);
+        Assert.Contains("[UoMNId.UpperTolerance]", material, StringComparison.Ordinal);
+        Assert.Contains("[UoMNId.NominalValue]", material, StringComparison.Ordinal);
+        Assert.Contains("[Id.Signer]", signature, StringComparison.Ordinal);
+        Assert.Contains("[Id]", signature, StringComparison.Ordinal);
+        Assert.Contains("[TaskFlow.TaskFlow]", task, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SqlSugarForeignKeyDeletionFlagsStayOutsideODataContracts()
+    {
+        var flags = typeof(EntityBase).Assembly.GetExportedTypes()
+            .Where(typeof(EntityBase).IsAssignableFrom)
+            .SelectMany(type => type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            .Where(property => property.Name.EndsWith("_IsDeleted", StringComparison.Ordinal))
+            .ToArray();
+
+        Assert.NotEmpty(flags);
+        foreach (var flag in flags)
+        {
+            Assert.NotNull(flag.GetCustomAttribute<System.Text.Json.Serialization.JsonIgnoreAttribute>());
+
+            var publication = Assert.Single(flag.CustomAttributes,
+                attribute => attribute.AttributeType.Name == "PublishedInAttribute");
+            var apps = Assert.IsAssignableFrom<IEnumerable<CustomAttributeTypedArgument>>(
+                Assert.Single(publication.ConstructorArguments).Value);
+            Assert.Empty(apps);
+        }
     }
 
     [Fact]

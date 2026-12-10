@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
 namespace Opcenter.Sdk.Librarys.PICore_MS.Entities;
@@ -96,4 +97,18 @@ public class WorkMasterHeaderParameter : Entity<WorkMasterHeaderParameter>
     /// Identifier of the entity referenced by CatalogueParameter.
     /// </summary>
     public Guid? CatalogueParameter_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkMaster used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? WorkMaster_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related ParametersCatalogue used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? CatalogueParameter_IsDeleted { get; set; }
 }

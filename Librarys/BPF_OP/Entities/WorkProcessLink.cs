@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.BPF_OP.Entities;
 
 /// <summary>
@@ -40,4 +42,18 @@ public class WorkProcessLink : Entity<WorkProcessLink>
     /// Identifier of the entity referenced by ToElement.
     /// </summary>
     public Guid? ToElement_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkProcessElement used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? FromElement_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkProcessElement used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? ToElement_IsDeleted { get; set; }
 }

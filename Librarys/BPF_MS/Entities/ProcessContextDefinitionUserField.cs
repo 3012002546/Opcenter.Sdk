@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
 namespace Opcenter.Sdk.Librarys.BPF_MS.Entities;
@@ -33,4 +34,11 @@ public class ProcessContextDefinitionUserField : Entity<ProcessContextDefinition
     /// Identifier of the entity referenced by ProcessContextDefinition.
     /// </summary>
     public Guid? ProcessContextDefinition_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related ProcessContextDefinition used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? ProcessContextDefinition_IsDeleted { get; set; }
 }

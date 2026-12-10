@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.Sampling_OP.Entities;
 
 /// <summary>
@@ -32,4 +34,11 @@ public class SampleResult : Entity<SampleResult>
     /// Identifier of the entity referenced by Sample.
     /// </summary>
     public Guid? Sample_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related Sample used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? Sample_IsDeleted { get; set; }
 }

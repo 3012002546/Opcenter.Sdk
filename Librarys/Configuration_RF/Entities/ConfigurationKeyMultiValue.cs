@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.Configuration_RF.Entities;
 
 /// <summary>
@@ -64,4 +66,11 @@ public class ConfigurationKeyMultiValue : Entity<ConfigurationKeyMultiValue>
     /// One ConfigurationKey entity can be related to many ConfigurationKeyMultiValue entities.
     /// </summary>
     public ConfigurationKey? ConfigurationKey { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related ConfigurationKey used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? ConfigurationKey_IsDeleted { get; set; }
 }

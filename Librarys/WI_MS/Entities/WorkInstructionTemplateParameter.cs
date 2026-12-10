@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
 namespace Opcenter.Sdk.Librarys.WI_MS.Entities;
@@ -48,4 +49,11 @@ public class WorkInstructionTemplateParameter : Entity<WorkInstructionTemplatePa
     /// Identifier of the entity referenced by WorkInstructionTemplate.
     /// </summary>
     public Guid? WorkInstructionTemplate_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkInstructionTemplate used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? WorkInstructionTemplate_IsDeleted { get; set; }
 }

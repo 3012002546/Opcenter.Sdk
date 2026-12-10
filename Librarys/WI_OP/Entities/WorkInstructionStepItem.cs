@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.WI_OP.Entities;
 
 /// <summary>
@@ -147,4 +149,11 @@ public class WorkInstructionStepItem : Entity<WorkInstructionStepItem>
     /// The Opcenter Limit field.
     /// </summary>
     public List<WorkInstructionStepItemLimit>? Limit { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkInstructionStep used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? WorkInstructionStep_IsDeleted { get; set; }
 }

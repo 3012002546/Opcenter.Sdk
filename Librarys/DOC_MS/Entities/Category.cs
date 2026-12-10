@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.DOC_MS.Entities;
 
 /// <summary>
@@ -21,4 +23,11 @@ public class Category : Entity<Category>
     /// Identifier of the entity referenced by Document.
     /// </summary>
     public Guid? Document_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related Document used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? Document_IsDeleted { get; set; }
 }

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.CHR_MS.Entities;
 
 /// <summary>
@@ -25,4 +27,11 @@ public class InspectionOperationProcessDefintionLink : Entity<InspectionOperatio
     /// Identifier of the entity referenced by InspectionOperation.
     /// </summary>
     public Guid? InspectionOperation_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related InspectionOperation used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? InspectionOperation_IsDeleted { get; set; }
 }

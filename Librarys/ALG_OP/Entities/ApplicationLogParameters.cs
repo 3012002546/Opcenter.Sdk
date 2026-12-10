@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.ALG_OP.Entities;
 
 /// <summary>
@@ -35,4 +37,11 @@ public class ApplicationLogParameters : Entity<ApplicationLogParameters>
     /// Identifier of the entity referenced by ApplicationLog.
     /// </summary>
     public Guid? ApplicationLog_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related ApplicationLog used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? ApplicationLog_IsDeleted { get; set; }
 }

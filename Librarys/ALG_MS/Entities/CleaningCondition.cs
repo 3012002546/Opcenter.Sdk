@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.ALG_MS.Entities;
 
 /// <summary>
@@ -42,4 +44,11 @@ public class CleaningCondition : Entity<CleaningCondition>
     /// Identifier of the entity referenced by Rule.
     /// </summary>
     public Guid? Rule_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related Rule used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? Rule_IsDeleted { get; set; }
 }

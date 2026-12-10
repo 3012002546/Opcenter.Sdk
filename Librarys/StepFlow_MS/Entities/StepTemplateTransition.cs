@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.StepFlow_MS.Entities;
 
 /// <summary>
@@ -31,4 +33,11 @@ public class StepTemplateTransition : Entity<StepTemplateTransition>
     /// Identifier of the entity referenced by ParentStep.
     /// </summary>
     public Guid? ParentStep_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related StepTemplate used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? ParentStep_IsDeleted { get; set; }
 }

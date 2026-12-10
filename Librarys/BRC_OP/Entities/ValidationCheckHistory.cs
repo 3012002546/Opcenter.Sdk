@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.BRC_OP.Entities;
 
 /// <summary>
@@ -35,4 +37,11 @@ public class ValidationCheckHistory : Entity<ValidationCheckHistory>
     /// Identifier of the entity referenced by BarcodeHistory.
     /// </summary>
     public Guid? BarcodeHistory_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related BarcodeHistory used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? BarcodeHistory_IsDeleted { get; set; }
 }

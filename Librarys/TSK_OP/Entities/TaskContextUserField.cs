@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
 namespace Opcenter.Sdk.Librarys.TSK_OP.Entities;
@@ -33,4 +34,11 @@ public class TaskContextUserField : Entity<TaskContextUserField>
     /// Identifier of the entity referenced by TaskContext.
     /// </summary>
     public Guid? TaskContext_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related TaskContext used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? TaskContext_IsDeleted { get; set; }
 }

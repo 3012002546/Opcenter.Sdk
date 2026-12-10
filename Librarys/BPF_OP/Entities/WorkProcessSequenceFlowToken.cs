@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.BPF_OP.Entities;
 
 /// <summary>
@@ -56,4 +58,11 @@ public class WorkProcessSequenceFlowToken : Entity<WorkProcessSequenceFlowToken>
     /// Identifier of the entity referenced by WorkProcess.
     /// </summary>
     public Guid? WorkProcess_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkProcess used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? WorkProcess_IsDeleted { get; set; }
 }

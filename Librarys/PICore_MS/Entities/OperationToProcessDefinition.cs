@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.PICore_MS.Entities;
 
 /// <summary>
@@ -32,4 +34,11 @@ public class OperationToProcessDefinition : Entity<OperationToProcessDefinition>
     /// Identifier of the entity referenced by Operation.
     /// </summary>
     public Guid? Operation_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related Operation used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? Operation_IsDeleted { get; set; }
 }

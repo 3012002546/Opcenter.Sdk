@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.HNS_MS.Entities;
 
 /// <summary>
@@ -36,4 +38,18 @@ public class HazardAndSafetyStatementsOfConfiguration : Entity<HazardAndSafetySt
     /// Identifier of the entity referenced by Statement.
     /// </summary>
     public Guid? Statement_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related HazardAndSafetyConfiguration used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? Configuration_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related HazardAndSafetyStatement used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? Statement_IsDeleted { get; set; }
 }

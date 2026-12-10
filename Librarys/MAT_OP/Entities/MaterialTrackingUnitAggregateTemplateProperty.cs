@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
 namespace Opcenter.Sdk.Librarys.MAT_OP.Entities;
@@ -39,4 +40,11 @@ public class MaterialTrackingUnitAggregateTemplateProperty : Entity<MaterialTrac
     /// Identifier of the entity referenced by MaterialTrackingUnitAggregateTemplate.
     /// </summary>
     public Guid? MaterialTrackingUnitAggregateTemplate_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related MaterialTrackingUnitAggregateTemplate used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? MaterialTrackingUnitAggregateTemplate_IsDeleted { get; set; }
 }

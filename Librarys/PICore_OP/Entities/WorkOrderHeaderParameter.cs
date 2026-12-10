@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
 namespace Opcenter.Sdk.Librarys.PICore_OP.Entities;
@@ -82,4 +83,11 @@ public class WorkOrderHeaderParameter : Entity<WorkOrderHeaderParameter>
     /// Identifier of the entity referenced by WorkOrder.
     /// </summary>
     public Guid? WorkOrder_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkOrder used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? WorkOrder_IsDeleted { get; set; }
 }

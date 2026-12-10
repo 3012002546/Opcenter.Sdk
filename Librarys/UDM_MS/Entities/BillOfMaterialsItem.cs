@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_MS.Reading;
 using Opcenter.Sdk.Librarys.UDM_RF.Reading;
 
@@ -80,4 +81,11 @@ public class BillOfMaterialsItem : Entity<BillOfMaterialsItem>
     /// Identifier of the entity referenced by BillOfMaterials.
     /// </summary>
     public Guid? BillOfMaterials_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related BillOfMaterials used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? BillOfMaterials_IsDeleted { get; set; }
 }

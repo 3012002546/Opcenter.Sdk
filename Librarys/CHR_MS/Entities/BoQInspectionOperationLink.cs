@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.CHR_MS.Entities;
 
 /// <summary>
@@ -30,4 +32,11 @@ public class BoQInspectionOperationLink : Entity<BoQInspectionOperationLink>
     /// Identifier of the entity referenced by BillOfQuality.
     /// </summary>
     public Guid? BillOfQuality_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related BillOfQuality used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? BillOfQuality_IsDeleted { get; set; }
 }

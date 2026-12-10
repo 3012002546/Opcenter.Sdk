@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.UDM_RF.Entities;
 
 /// <summary>
@@ -43,4 +45,11 @@ public class NumberingPatternEntityInfo : Entity<NumberingPatternEntityInfo>
     /// The natural key identifier of the Numbering Pattern Entity.
     /// </summary>
     public NumberingPatternEntity? NumberingPatternEntityNId { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related NumberingPatternEntity used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? NumberingPatternEntityNId_IsDeleted { get; set; }
 }

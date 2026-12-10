@@ -10,7 +10,7 @@
 | `WorkOrderOperation` | `dbo.WorkOrderOperation__171792286` | `Id` | `(WorkOrder_IsDeleted, WorkOrder_Id)` |
 | `WorkOrderUserField` | `dbo.WorkOrderUserField__677382887` | `Id` | `(WorkOrder_IsDeleted, WorkOrder_Id)` |
 
-使用 `Opcenter.Sdk.SqlSugar`，在创建 SqlSugar 客户端前注册 `new ConfigureExternalServices().AddOpcenterMappings()`。同名标量按属性名映射，SqlSugar 可通过 `Includes` 加载工序、工单自定义字段及反向工单导航。已确认的物理表配置在 `Mappings/UDM_OP/WorkOrderMappings.cs`，核心 SDK 继续负责 OData 和写入 Command。
+使用 `Opcenter.Sdk.SqlSugar`，在创建 SqlSugar 客户端前注册 `new ConfigureExternalServices().AddOpcenterMappings()`。同名标量按属性名映射，SqlSugar 可通过 `Includes` 加载工序、工单自定义字段及反向工单导航。已确认的物理表配置在 `Mappings/UDM_OPMappings.cs`，核心 SDK 继续负责 OData 和写入 Command。
 
 适配包从自身程序集自动发现继承 `OpcenterEntityMappings` 的映射类。基类统一处理主键、同名标量和导航。各功能块映射类声明物理表名及字段映射。
 
@@ -47,7 +47,7 @@ var operations = db.Queryable<WorkOrderOperation>()
 
 ## WorkOrderMappings.cs
 
-`Mappings/UDM_OP/WorkOrderMappings.cs` 是这组实体的映射清单。左边的键使用具体 CLR 类型和属性名，右边的物理表名、列名独立于 SDK 命名。
+`Mappings/UDM_OPMappings.cs` 是这组实体的映射清单。左边的键使用具体 CLR 类型和属性名，右边的物理表名、列名独立于 SDK 命名。
 
 ```csharp
 using System;

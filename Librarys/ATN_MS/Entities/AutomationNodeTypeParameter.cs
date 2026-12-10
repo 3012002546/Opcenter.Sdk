@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.ATN_MS.Entities;
 
 /// <summary>
@@ -84,4 +86,11 @@ public class AutomationNodeTypeParameter : Entity<AutomationNodeTypeParameter>
     /// </summary>
     [PublishedIn(OpcenterApps.ProcessHistorian, OpcenterApps.WIForOPCUA)]
     public int? MaxLength { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related AutomationNodeType used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? AutomationNodeType_IsDeleted { get; set; }
 }

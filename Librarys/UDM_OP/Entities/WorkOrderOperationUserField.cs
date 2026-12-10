@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
 namespace Opcenter.Sdk.Librarys.UDM_OP.Entities;
@@ -33,4 +34,11 @@ public class WorkOrderOperationUserField : Entity<WorkOrderOperationUserField>
     /// Identifier of the entity referenced by WorkOrderOperation.
     /// </summary>
     public Guid? WorkOrderOperation_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkOrderOperation used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? WorkOrderOperation_IsDeleted { get; set; }
 }

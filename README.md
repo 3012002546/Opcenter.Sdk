@@ -39,6 +39,10 @@ List<Material> piMaterials = await Apps.PICoreApp.Materials.Queryable().ToListAs
 
 工单实体使用 `using Opcenter.Sdk.Librarys.UDM_OP.Entities;`，数量参数契约使用 `using Opcenter.Sdk.Librarys.UDM_RF.Contracts;`。升级 SDK 后，调用方需更新引用并重新编译，同时核对反射配置中的类型全名和 ORM 扫描的命名空间。查询 PICore 发布的工单使用 `Apps.PICoreApp.WorkOrders.Queryable()`。
 
+## SQL Server 查询
+
+安装适配包 `Opcenter.Sdk.SqlSugar` 后，在创建 SqlSugar 客户端前使用 `new ConfigureExternalServices().AddOpcenterMappings()` 注册。表、导航、特殊列和同表值对象的覆盖范围见[实体映射清单](docs/Entity.SqlSugar.md)。
+
 ## 配置 OP 地址
 
 应用启动时调用 `OpcenterSdk.Configure`，一次设置 OP 服务器地址和获取令牌用的账号密码。地址可以是 IP 或域名，省略协议时默认使用 HTTPS。SDK 根据可选的 `plantId` 生成 Application 路径。

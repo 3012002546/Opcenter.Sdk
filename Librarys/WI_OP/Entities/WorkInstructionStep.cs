@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.WI_OP.Entities;
 
 /// <summary>
@@ -89,4 +91,11 @@ public class WorkInstructionStep : Entity<WorkInstructionStep>
     /// Identifier of the entity referenced by WorkInstructionSection.
     /// </summary>
     public Guid? WorkInstructionSection_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkInstructionSection used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? WorkInstructionSection_IsDeleted { get; set; }
 }

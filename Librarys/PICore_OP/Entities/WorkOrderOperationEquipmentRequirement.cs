@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.PICore_OP.Entities;
 
 /// <summary>
@@ -61,4 +63,11 @@ public class WorkOrderOperationEquipmentRequirement : Entity<WorkOrderOperationE
     /// Identifier of the entity referenced by WorkOrderOperation.
     /// </summary>
     public Guid? WorkOrderOperation_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkOrderOperation used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? WorkOrderOperation_IsDeleted { get; set; }
 }

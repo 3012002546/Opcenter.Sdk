@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.PRM_MS.Entities;
 
 /// <summary>
@@ -22,4 +24,11 @@ public class PersonGroupSegregationTag : Entity<PersonGroupSegregationTag>
     /// Identifier of the entity referenced by PersonGroup.
     /// </summary>
     public Guid? PersonGroup_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related PersonGroup used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? PersonGroup_IsDeleted { get; set; }
 }

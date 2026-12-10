@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.BPF_OP.Reading;
 
 namespace Opcenter.Sdk.Librarys.BPF_OP.Entities;
@@ -84,4 +85,11 @@ public class WorkProcessElement : Entity<WorkProcessElement>
     /// The Opcenter Incoming field.
     /// </summary>
     public List<WorkProcessLink>? Incoming { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkProcessModel used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? Model_IsDeleted { get; set; }
 }

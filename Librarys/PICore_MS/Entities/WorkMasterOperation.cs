@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.PICore_MS.Entities;
 
 /// <summary>
@@ -115,4 +117,11 @@ public class WorkMasterOperation : Entity<WorkMasterOperation>
     /// The Opcenter OperationMaterialSpecifications field.
     /// </summary>
     public List<OperationMaterialSpecification>? OperationMaterialSpecifications { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkMaster used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? WorkMaster_IsDeleted { get; set; }
 }

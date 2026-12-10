@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.SGN_MS.Entities;
 
 /// <summary>
@@ -31,4 +33,11 @@ public class SignalRuleConfiguration : Entity<SignalRuleConfiguration>
     /// Identifier of the entity referenced by SignalRule.
     /// </summary>
     public Guid? SignalRule_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related SignalRule used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? SignalRule_IsDeleted { get; set; }
 }

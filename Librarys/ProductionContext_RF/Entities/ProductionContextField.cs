@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.ProductionContext_RF.Entities;
 
 /// <summary>
@@ -32,4 +34,11 @@ public class ProductionContextField : Entity<ProductionContextField>
     /// A navigation property to access the related entity.
     /// </summary>
     public ProductionContext? ProductionContext { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related ProductionContext used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? ProductionContext_IsDeleted { get; set; }
 }

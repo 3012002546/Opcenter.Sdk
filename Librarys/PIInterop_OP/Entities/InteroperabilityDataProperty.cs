@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
 namespace Opcenter.Sdk.Librarys.PIInterop_OP.Entities;
@@ -39,4 +40,11 @@ public class InteroperabilityDataProperty : Entity<InteroperabilityDataProperty>
     /// Identifier of the entity referenced by InteroperabilityData.
     /// </summary>
     public Guid? InteroperabilityData_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related InteroperabilityData used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? InteroperabilityData_IsDeleted { get; set; }
 }

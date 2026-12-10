@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
 namespace Opcenter.Sdk.Librarys.PIMaterial_MS.Entities;
@@ -33,4 +34,11 @@ public class PIMaterial_MaterialPropertyAttribute : Entity<PIMaterial_MaterialPr
     /// Identifier of the entity referenced by MaterialProperty.
     /// </summary>
     public Guid? MaterialProperty_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related MaterialProperty used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? MaterialProperty_IsDeleted { get; set; }
 }

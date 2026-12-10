@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.LBM_MS.Entities;
 
 /// <summary>
@@ -88,4 +90,18 @@ public class LabelTemplate : Entity<LabelTemplate>
     /// The Opcenter LabelPrinter field.
     /// </summary>
     public List<LabelPrinter>? LabelPrinter { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related LabelType used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? LabelType_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related LabelPrinter used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? DefaultLabelPrinter_IsDeleted { get; set; }
 }

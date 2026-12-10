@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.LBM_MS.Entities;
 
 /// <summary>
@@ -42,4 +44,11 @@ public class LabelTag : Entity<LabelTag>
     /// Identifier of the entity referenced by LabelType.
     /// </summary>
     public Guid? LabelType_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related LabelType used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? LabelType_IsDeleted { get; set; }
 }

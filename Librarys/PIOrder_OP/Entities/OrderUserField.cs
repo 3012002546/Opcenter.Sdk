@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
 namespace Opcenter.Sdk.Librarys.PIOrder_OP.Entities;
@@ -33,4 +34,11 @@ public class OrderUserField : Entity<OrderUserField>
     /// Identifier of the entity referenced by Order.
     /// </summary>
     public Guid? Order_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related Order used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? Order_IsDeleted { get; set; }
 }

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.PICore_OP.Entities;
 
 /// <summary>
@@ -47,4 +49,11 @@ public class ActualMaterialMTU : Entity<ActualMaterialMTU>
     /// Identifier of the entity referenced by WorkOrderOperationActualMaterial.
     /// </summary>
     public Guid? WorkOrderOperationActualMaterial_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkOrderOperationActualMaterial used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? WorkOrderOperationActualMaterial_IsDeleted { get; set; }
 }

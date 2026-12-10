@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.BRC_MS.Entities;
 
 /// <summary>
@@ -55,4 +57,11 @@ public class BarcodeRulePart : Entity<BarcodeRulePart>
     /// Identifier of the entity referenced by BarcodeRule.
     /// </summary>
     public Guid? BarcodeRule_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related BarcodeRule used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? BarcodeRule_IsDeleted { get; set; }
 }

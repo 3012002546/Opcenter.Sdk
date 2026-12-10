@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
 namespace Opcenter.Sdk.Librarys.MAT_MS.Entities;
@@ -47,4 +48,11 @@ public class MaterialProperty : Entity<MaterialProperty>
     /// Maximum length is 255.
     /// </remarks>
     public string? PropertyUoMNId { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related Material used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? Material_IsDeleted { get; set; }
 }

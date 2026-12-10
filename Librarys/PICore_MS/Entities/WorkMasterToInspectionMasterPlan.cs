@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.PICore_MS.Entities;
 
 /// <summary>
@@ -25,4 +27,11 @@ public class WorkMasterToInspectionMasterPlan : Entity<WorkMasterToInspectionMas
     /// Identifier of the entity referenced by WorkMaster.
     /// </summary>
     public Guid? WorkMaster_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkMaster used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? WorkMaster_IsDeleted { get; set; }
 }

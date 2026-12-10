@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.EQU_MS.Entities;
 
 /// <summary>
@@ -38,4 +40,11 @@ public class EquipmentGraphConfiguration : Entity<EquipmentGraphConfiguration>
     /// Identifier of the entity referenced by Type.
     /// </summary>
     public Guid? Type_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related EquipmentGraphType used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? Type_IsDeleted { get; set; }
 }

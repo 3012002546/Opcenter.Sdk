@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.Foundation;
 
 namespace Opcenter.Sdk.Librarys.ProductionHistory_OP.Entities;
@@ -43,4 +44,11 @@ public class ProductionHistoryRecordUpdateDetails : Entity<ProductionHistoryReco
     /// Identifier of the entity referenced by PHRRecord.
     /// </summary>
     public Guid? PHRRecord_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related ProductionHistoryRecord used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? PHRRecord_IsDeleted { get; set; }
 }

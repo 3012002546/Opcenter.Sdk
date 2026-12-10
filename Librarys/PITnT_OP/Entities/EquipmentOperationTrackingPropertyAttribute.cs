@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
 namespace Opcenter.Sdk.Librarys.PITnT_OP.Entities;
@@ -39,4 +40,11 @@ public class EquipmentOperationTrackingPropertyAttribute : Entity<EquipmentOpera
     /// Identifier of the entity referenced by TrackedProperty.
     /// </summary>
     public Guid? TrackedProperty_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related EquipmentOperationTrackingProperty used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? TrackedProperty_IsDeleted { get; set; }
 }

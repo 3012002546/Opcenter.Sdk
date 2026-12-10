@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
 namespace Opcenter.Sdk.Librarys.TSK_OP.Entities;
@@ -49,4 +50,11 @@ public class TaskParameter : Entity<TaskParameter>
     /// Identifier of the entity referenced by Task.
     /// </summary>
     public Guid? Task_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related Task used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? Task_IsDeleted { get; set; }
 }

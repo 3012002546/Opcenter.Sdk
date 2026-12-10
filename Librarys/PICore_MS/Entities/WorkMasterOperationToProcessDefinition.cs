@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.PICore_MS.Entities;
 
 /// <summary>
@@ -38,4 +40,11 @@ public class WorkMasterOperationToProcessDefinition : Entity<WorkMasterOperation
     /// Identifier of the entity referenced by WorkMasterOperation.
     /// </summary>
     public Guid? WorkMasterOperation_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkMasterOperation used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? WorkMasterOperation_IsDeleted { get; set; }
 }

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
 namespace Opcenter.Sdk.Librarys.BPF_OP.Entities;
@@ -33,4 +34,11 @@ public class WorkProcessContextUserField : Entity<WorkProcessContextUserField>
     /// Identifier of the entity referenced by Context.
     /// </summary>
     public Guid? Context_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkProcessContext used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? Context_IsDeleted { get; set; }
 }

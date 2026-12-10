@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
 namespace Opcenter.Sdk.Librarys.BPF_MS.Entities;
@@ -50,4 +51,11 @@ public class ProcessDefinitionParameter : Entity<ProcessDefinitionParameter>
     /// Identifier of the entity referenced by ProcessDefinition.
     /// </summary>
     public Guid? ProcessDefinition_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related ProcessDefinition used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? ProcessDefinition_IsDeleted { get; set; }
 }

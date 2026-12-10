@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.Configuration_RF.Entities;
 
 /// <summary>
@@ -86,4 +88,11 @@ public class ConfigurationKey : Entity<ConfigurationKey>
     /// Part of the logical key in the Opcenter model.
     /// </remarks>
     public ConfigurationAppDomain? ConfigurationAppDomain { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related ConfigurationAppDomain used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? ConfigurationAppDomain_IsDeleted { get; set; }
 }

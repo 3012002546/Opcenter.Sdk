@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.EQU_MS.Entities;
 
 /// <summary>
@@ -45,4 +47,18 @@ public class EquipmentGraphLinkConfiguration : Entity<EquipmentGraphLinkConfigur
     /// Identifier of the entity referenced by Destination.
     /// </summary>
     public Guid? Destination_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related EquipmentGraphNodeConfiguration used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? Source_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related EquipmentGraphNodeConfiguration used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? Destination_IsDeleted { get; set; }
 }

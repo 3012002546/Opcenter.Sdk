@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
 namespace Opcenter.Sdk.Librarys.BPF_MS.Entities;
@@ -50,4 +51,11 @@ public class ProcessTemplateParameter : Entity<ProcessTemplateParameter>
     /// Identifier of the entity referenced by ProcessTemplate.
     /// </summary>
     public Guid? ProcessTemplate_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related ProcessTemplate used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? ProcessTemplate_IsDeleted { get; set; }
 }

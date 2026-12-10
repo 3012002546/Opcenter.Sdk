@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.UDM_RF.Entities;
 
 /// <summary>
@@ -64,4 +66,18 @@ public class StatusTransition : Entity<StatusTransition>
     /// Part of the logical key in the Opcenter model.
     /// </remarks>
     public Status? SourceStatus { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related Status used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? TargetStatus_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related Status used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? SourceStatus_IsDeleted { get; set; }
 }

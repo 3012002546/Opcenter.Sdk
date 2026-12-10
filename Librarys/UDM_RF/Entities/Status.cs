@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.UDM_RF.Entities;
 
 /// <summary>
@@ -74,4 +76,11 @@ public class Status : Entity<Status>
     /// A navigation property to access the related entity.
     /// </summary>
     public StateMachine? StateMachine { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related StateMachine used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? StateMachine_IsDeleted { get; set; }
 }

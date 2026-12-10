@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.StepFlow_OP.Entities;
 
 /// <summary>
@@ -63,4 +65,11 @@ public class Step : Entity<Step>
     /// Identifier of the entity referenced by StepFlow.
     /// </summary>
     public Guid? StepFlow_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related StepFlow used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? StepFlow_IsDeleted { get; set; }
 }

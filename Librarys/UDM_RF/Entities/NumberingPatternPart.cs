@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.UDM_RF.Entities;
 
 /// <summary>
@@ -77,4 +79,18 @@ public class NumberingPatternPart : Entity<NumberingPatternPart>
     /// A navigation property to access the related entity.
     /// </summary>
     public Counter? Counter { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related NumberingPattern used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? NumberingPattern_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related Counter used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? Counter_IsDeleted { get; set; }
 }

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.PICore_OP.Entities;
 
 /// <summary>
@@ -20,4 +22,11 @@ public class InspectionOrderToWorkOrder : Entity<InspectionOrderToWorkOrder>
     /// Identifier of the entity referenced by WorkOrder.
     /// </summary>
     public Guid? WorkOrder_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkOrder used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? WorkOrder_IsDeleted { get; set; }
 }

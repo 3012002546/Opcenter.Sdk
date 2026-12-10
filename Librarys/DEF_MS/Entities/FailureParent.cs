@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.DEF_MS.Entities;
 
 /// <summary>
@@ -25,4 +27,11 @@ public class FailureParent : Entity<FailureParent>
     /// Identifier of the entity referenced by FailureChild.
     /// </summary>
     public Guid? FailureChild_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related Failure used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? FailureChild_IsDeleted { get; set; }
 }

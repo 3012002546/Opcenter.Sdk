@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.IN_MSG_OP.Entities;
 
 /// <summary>
@@ -26,4 +28,11 @@ public class MsgQueueDictionary : Entity<MsgQueueDictionary>
     /// Identifier of the entity referenced by MsgQueue.
     /// </summary>
     public Guid? MsgQueue_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related MsgQueue used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? MsgQueue_IsDeleted { get; set; }
 }

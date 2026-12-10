@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.UDM_RF.Entities;
 
 /// <summary>
@@ -63,4 +65,18 @@ public class UoM : Entity<UoM>
     /// A navigation property to access the related entity.
     /// </summary>
     public UoM? UoMBase { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related UoMDimension used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? UoMDimension_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related UoM used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? UoMBase_IsDeleted { get; set; }
 }

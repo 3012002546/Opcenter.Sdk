@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.HNS_MS.Entities;
 
 /// <summary>
@@ -36,4 +38,18 @@ public class HazardAndSafetyPictogramsOfConfiguration : Entity<HazardAndSafetyPi
     /// Identifier of the entity referenced by Pictogram.
     /// </summary>
     public Guid? Pictogram_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related HazardAndSafetyConfiguration used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? Configuration_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related HazardAndSafetyPictogram used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? Pictogram_IsDeleted { get; set; }
 }

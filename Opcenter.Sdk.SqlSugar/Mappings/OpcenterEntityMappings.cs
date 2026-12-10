@@ -1,4 +1,6 @@
 using System.Reflection;
+using System.Text.Json;
+using Opcenter.Sdk.SqlSugar.Mappings.Columns;
 using Opcenter.Sdk.SqlSugar.Mappings.ValueObjects;
 using global::SqlSugar;
 
@@ -20,6 +22,8 @@ internal abstract class OpcenterEntityMappings
     protected virtual IReadOnlyDictionary<(Type Entity, string Property), string>? Navigations => null;
 
     protected virtual IReadOnlySet<(Type Entity, string Property)>? OwnedProperties => null;
+
+    protected virtual IReadOnlyDictionary<(Type Entity, string Property), bool>? DatabaseNullability => null;
 
     internal static void ConfigureTable(Type entityType, EntityInfo entity)
     {
@@ -54,7 +58,9 @@ internal abstract class OpcenterEntityMappings
             var insertIndex = entity.Columns.IndexOf(parent);
             foreach (var property in valueType.GetProperties())
             {
-                if (!OwnedColumnNames.TryGetValue(valueType, property.Name, out var columnName))
+                var columnName = ColumnNameOverrides.Find(entity.Type, $"{parent.PropertyName}.{property.Name}")
+                    ?? OwnedColumnNames.Find(valueType, property.Name, parent.PropertyName);
+                if (columnName is null)
                 {
                     continue;
                 }
@@ -62,7 +68,8 @@ internal abstract class OpcenterEntityMappings
                 var column = new EntityColumnInfo
                 {
                     PropertyInfo = property,
-                    PropertyName = property.Name,
+                    // SqlSugar keys column names by the owning entity and this metadata name.
+                    PropertyName = parent.PropertyName + "$" + property.Name,
                     UnderType = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType,
                     EntityName = entity.EntityName,
                     DbTableName = entity.DbTableName,
@@ -82,7 +89,8 @@ internal abstract class OpcenterEntityMappings
             return;
         }
 
-        if (OwnedColumnNames.TryGetValue(entityType, property.Name, out var columnName))
+        var columnName = OwnedColumnNames.Find(entityType, property.Name);
+        if (columnName is not null)
         {
             ConfigureOwnedColumn(property, column, columnName);
             return;
@@ -117,12 +125,32 @@ internal abstract class OpcenterEntityMappings
             return;
         }
 
-        column.DbColumnName = property.Name;
-        column.IsNullable = IsNullable(property);
+        column.DbColumnName = ColumnNameOverrides.Find(entityType, property.Name) ?? property.Name;
+        column.IsNullable = mapping.DatabaseNullability?.TryGetValue((entityType, property.Name), out var isNullable) == true
+            ? isNullable
+            : IsNullable(property);
         if (mapping.ColumnOverrides?.TryGetValue(property.Name, out var configure) == true)
         {
             configure(column);
         }
+    }
+
+    protected static string ToParent(string idProperty, string isDeletedProperty)
+    {
+        return JsonSerializer.Serialize(new[]
+        {
+            new { m = isDeletedProperty, c = nameof(Entity.IsDeleted) },
+            new { m = idProperty, c = nameof(EntityBase.Id) }
+        });
+    }
+
+    protected static string ToChildren(string idProperty, string isDeletedProperty)
+    {
+        return JsonSerializer.Serialize(new[]
+        {
+            new { m = nameof(Entity.IsDeleted), c = isDeletedProperty },
+            new { m = nameof(EntityBase.Id), c = idProperty }
+        });
     }
 
     private static void ConfigureOwnedColumn(PropertyInfo property, EntityColumnInfo column, string columnName)

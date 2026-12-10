@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.EQU_MS.Entities;
 
 /// <summary>
@@ -21,4 +23,11 @@ public class EquipmentConfigurationStateMachine : Entity<EquipmentConfigurationS
     /// Identifier of the entity referenced by EquipmentConfiguration.
     /// </summary>
     public Guid? EquipmentConfiguration_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related EquipmentConfiguration used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? EquipmentConfiguration_IsDeleted { get; set; }
 }

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.UDM_OP.Entities;
 
 /// <summary>
@@ -42,4 +44,11 @@ public class WorkOrderOperationMaterialRequirement : Entity<WorkOrderOperationMa
     /// Identifier of the entity referenced by WorkOrderOperation.
     /// </summary>
     public Guid? WorkOrderOperation_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkOrderOperation used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? WorkOrderOperation_IsDeleted { get; set; }
 }

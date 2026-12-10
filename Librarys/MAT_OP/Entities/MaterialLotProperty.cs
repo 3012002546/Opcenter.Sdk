@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
 namespace Opcenter.Sdk.Librarys.MAT_OP.Entities;
@@ -39,4 +40,11 @@ public class MaterialLotProperty : Entity<MaterialLotProperty>
     /// Identifier of the entity referenced by MaterialLot.
     /// </summary>
     public Guid? MaterialLot_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related MaterialLot used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? MaterialLot_IsDeleted { get; set; }
 }

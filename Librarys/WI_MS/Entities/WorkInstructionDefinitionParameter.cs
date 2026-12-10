@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
 namespace Opcenter.Sdk.Librarys.WI_MS.Entities;
@@ -48,4 +49,11 @@ public class WorkInstructionDefinitionParameter : Entity<WorkInstructionDefiniti
     /// Identifier of the entity referenced by WorkInstructionDefinition.
     /// </summary>
     public Guid? WorkInstructionDefinition_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkInstructionDefinition used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? WorkInstructionDefinition_IsDeleted { get; set; }
 }

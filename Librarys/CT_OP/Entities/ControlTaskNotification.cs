@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.CT_OP.Entities;
 
 /// <summary>
@@ -36,4 +38,11 @@ public class ControlTaskNotification : Entity<ControlTaskNotification>
     /// Identifier of the entity referenced by Task.
     /// </summary>
     public Guid? Task_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related Task used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? Task_IsDeleted { get; set; }
 }

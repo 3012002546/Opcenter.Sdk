@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.CHR_OP.Entities;
 
 /// <summary>
@@ -55,4 +57,11 @@ public class VisualDetectedFailure : Entity<VisualDetectedFailure>
     /// Identifier of the entity referenced by InspectionSample.
     /// </summary>
     public Guid? InspectionSample_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related InspectionSample used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? InspectionSample_IsDeleted { get; set; }
 }

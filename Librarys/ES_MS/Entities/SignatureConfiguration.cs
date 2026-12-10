@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.ES_MS.Reading;
 
 namespace Opcenter.Sdk.Librarys.ES_MS.Entities;
@@ -44,4 +45,11 @@ public class SignatureConfiguration : Entity<SignatureConfiguration>
     /// Identifier of the entity referenced by ScenarioConfiguration.
     /// </summary>
     public Guid? ScenarioConfiguration_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related ScenarioConfiguration used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? ScenarioConfiguration_IsDeleted { get; set; }
 }

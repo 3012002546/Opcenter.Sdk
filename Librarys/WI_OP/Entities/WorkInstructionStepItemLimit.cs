@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.WI_OP.Entities;
 
 /// <summary>
@@ -96,4 +98,11 @@ public class WorkInstructionStepItemLimit : Entity<WorkInstructionStepItemLimit>
     /// Identifier of the entity referenced by WorkInstructionStepItem.
     /// </summary>
     public Guid? WorkInstructionStepItem_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkInstructionStepItem used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? WorkInstructionStepItem_IsDeleted { get; set; }
 }

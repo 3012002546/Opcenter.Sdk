@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.UDM_RF.Entities;
 
 /// <summary>
@@ -83,4 +85,18 @@ public class UoMFactor : Entity<UoMFactor>
     /// Part of the logical key in the Opcenter model.
     /// </remarks>
     public UoM? SourceUoM { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related UoM used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? TargetUoM_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related UoM used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? SourceUoM_IsDeleted { get; set; }
 }

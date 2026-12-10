@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.PITnT_OP.Entities;
 
 /// <summary>
@@ -175,4 +177,25 @@ public class MTUOperationTracking : Entity<MTUOperationTracking>
     /// The Opcenter MTUTrackingInconsistencies field.
     /// </summary>
     public List<MTUTrackingInconsistency>? MTUTrackingInconsistencies { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related MTUOperationMaterial used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? SourceMaterial_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related MTUOperationMaterial used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? DestinationMaterial_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related MTUOperationType used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? OperationType_IsDeleted { get; set; }
 }

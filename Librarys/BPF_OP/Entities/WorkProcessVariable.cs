@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.BPF_OP.Reading;
 using Opcenter.Sdk.Librarys.UDM_RF;
 
@@ -64,4 +65,11 @@ public class WorkProcessVariable : Entity<WorkProcessVariable>
     /// Identifier of the entity referenced by WorkProcess.
     /// </summary>
     public Guid? WorkProcess_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related WorkProcess used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? WorkProcess_IsDeleted { get; set; }
 }

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.ATN_MS.Reading;
 
 namespace Opcenter.Sdk.Librarys.ATN_MS.Entities;
@@ -42,4 +43,18 @@ public class AutomationNodeInstanceParameter : Entity<AutomationNodeInstancePara
     /// Identifier of the entity referenced by AutomationNodeTypeParameter.
     /// </summary>
     public Guid? AutomationNodeTypeParameter_Id { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related AutomationNodeInstance used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? AutomationNodeInstance_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The logical deletion value of the related AutomationNodeTypeParameter used by the database relationship.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public long? AutomationNodeTypeParameter_IsDeleted { get; set; }
 }
