@@ -41,7 +41,36 @@ List<Material> piMaterials = await Apps.PICoreApp.Materials.Queryable().ToListAs
 
 ## SQL Server 查询
 
-安装适配包 `Opcenter.Sdk.SqlSugar` 后，在创建 SqlSugar 客户端前使用 `new ConfigureExternalServices().AddOpcenterMappings()` 注册。表、导航、特殊列和同表值对象的覆盖范围见[实体映射清单](docs/Entity.SqlSugar.md)。
+`Opcenter.Sdk.SqlSugar` 为核心 SDK 的实体提供 SQL Server 读取映射，依赖同版本的 `Opcenter.Sdk` 和 `SqlSugarCore 5.1.4.167`。配置包含两个 SDK 包的 NuGet 源后，在调用项目目录执行以下命令。使用源码时，也可以直接引用 `Opcenter.Sdk.SqlSugar/Opcenter.Sdk.SqlSugar.csproj`。
+
+```powershell
+dotnet add package Opcenter.Sdk.SqlSugar --version 0.1.0-alpha.1
+```
+
+创建 SqlSugar 客户端前，在连接配置的 `ConfigureExternalServices` 上调用 `AddOpcenterMappings()`。已有 SqlSugar 回调时，沿用同一个 `ConfigureExternalServices` 实例追加注册。下面使用应用配置提供的 `connectionString`，按工单编号查询未逻辑删除的工单，并加载工序导航。
+
+```csharp
+using Opcenter.Sdk.Librarys.UDM_OP.Entities;
+using Opcenter.Sdk.SqlSugar;
+using SqlSugar;
+
+using var db = new SqlSugarClient(new ConnectionConfig
+{
+    ConnectionString = connectionString,
+    DbType = DbType.SqlServer,
+    InitKeyType = InitKeyType.Attribute,
+    IsAutoCloseConnection = true,
+    ConfigureExternalServices = new ConfigureExternalServices().AddOpcenterMappings()
+});
+
+var workOrderNId = "WO-001";
+var orders = await db.Queryable<WorkOrder>()
+    .Where(order => order.NId == workOrderNId && order.IsDeleted == 0)
+    .Includes(order => order.WorkOrderOperations)
+    .ToListAsync();
+```
+
+需要少数列时，用 `Select(order => new { order.Id, order.NId })` 投影到匿名对象或独立 DTO。SQL Server 查询使用数据库连接和读取权限，OP 业务写入继续通过对应的 Command。已注册的实体、物理表、导航和同表值对象见[实体映射清单](docs/Entity.SqlSugar.md)。
 
 ## 配置 OP 地址
 
