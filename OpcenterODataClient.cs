@@ -18,7 +18,6 @@ public sealed class OpcenterODataClient
     };
 
     private readonly HttpClient _httpClient;
-    private readonly Uri _applicationRoot;
     private readonly bool _requiresSdkToken;
     private readonly OpcenterTokenProvider? _tokenProvider;
 
@@ -55,10 +54,12 @@ public sealed class OpcenterODataClient
         }
 
         _httpClient = httpClient;
-        _applicationRoot = new Uri(applicationRoot.AbsoluteUri.TrimEnd('/') + "/");
+        ApplicationRoot = new Uri(applicationRoot.AbsoluteUri.TrimEnd('/') + "/");
         _requiresSdkToken = requiresSdkToken;
         _tokenProvider = tokenProvider;
     }
+
+    internal Uri ApplicationRoot { get; }
 
     /// <summary>
     /// Invokes a published Opcenter command and returns its typed result.
@@ -92,7 +93,7 @@ public sealed class OpcenterODataClient
 
         var body = new OpcenterRequest<TRequest>(request);
         var commandPath = $"{endpoint.App}/odata/{endpoint.Name}";
-        var commandUri = new Uri(_applicationRoot, commandPath);
+        var commandUri = new Uri(ApplicationRoot, commandPath);
         using var message = new HttpRequestMessage(HttpMethod.Post, commandUri)
         {
             Content = JsonContent.Create(body, options: ODataJson)
@@ -212,7 +213,7 @@ public sealed class OpcenterODataClient
 
     private Uri BuildReadAddress(string app, string resourcePath, string? query)
     {
-        return new UriBuilder(new Uri(_applicationRoot, $"{app}/odata/{resourcePath}"))
+        return new UriBuilder(new Uri(ApplicationRoot, $"{app}/odata/{resourcePath}"))
         {
             Query = query ?? string.Empty
         }.Uri;

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Sockets;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
@@ -18,6 +19,7 @@ using Opcenter.Sdk.Librarys.UDM_OP.Entities;
 using Opcenter.Sdk.Librarys.UDM_RF;
 using Opcenter.Sdk.Librarys.UDM_RF.Reading;
 using Opcenter.Sdk.SqlSugar;
+using Opcenter.Sdk.Umc;
 using global::SqlSugar;
 using Xunit;
 
@@ -841,6 +843,135 @@ public sealed class OpcenterSdkTests
         Assert.Throws<NotSupportedException>(() => WorkOrderUserField.Queryable().Select(row => row.WorkOrder_IsDeleted));
         Assert.DoesNotContain("WorkOrder_IsDeleted", JsonSerializer.Serialize(new WorkOrderOperation { WorkOrder_IsDeleted = 0 }));
         Assert.DoesNotContain("WorkOrder_IsDeleted", JsonSerializer.Serialize(new WorkOrderUserField { WorkOrder_IsDeleted = 0 }));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("plant-01")]
+    public async Task UmcUsesTheConfiguredOpcenterAddressAndAnIndependentSession(string? plantId)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        using var listenSocket = listener.Server;
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        OpcenterSdk.Configure($"http://127.0.0.1:{port}", plantId: plantId);
+        (string Path, int Status, string Body, string? Cookie)[] responses =
+        {
+            ("login", 200, "{\"result\":0}", "first"),
+            ("login", 200, "{\"result\":0}", "second"),
+            ("identity", 200, "{\"result\":0,\"user\":{\"username\":\"plant\\\\reader\",\"fullname\":\"Directory Reader\"}}", null),
+            ("identity", 200, "{\"result\":0,\"user\":{\"username\":\"reader2\"}}", null),
+            ("users", 200, "{\"result\":0,\"users\":[{\"id\":1073741852,\"name\":\"reader\"}]}", null),
+            ("users/1073741852", 200, "{\"result\":0,\"users\":{\"id\":1073741852,\"name\":\"reader\",\"firstname\":\"Directory\"}}", null),
+            ("groups", 200, "{\"result\":0,\"groups\":[{\"id\":628,\"name\":\"Operators\"}]}", null),
+            ("groups/628", 200, "{\"result\":0,\"group\":{\"id\":628,\"name\":\"Operators\",\"users\":[{\"id\":1073741852,\"name\":\"reader\"}]}}", null),
+            ("groups", 200, "{\"result\":48}", null),
+            ("groups", 403, "<html>Forbidden</html>", null)
+        };
+        var server = RespondToUmcRequestsAsync(listener, responses, timeout.Token);
+
+        using var umc = await UmcClient.ConnectAsync(@"plant\reader", "p+&=", timeout.Token);
+        using var otherUmc = await UmcClient.ConnectAsync("reader2", "p+&=", timeout.Token);
+        Assert.Equal(@"plant\reader", (await umc.GetIdentityAsync(timeout.Token)).UserName);
+        Assert.Equal("reader2", (await otherUmc.GetIdentityAsync(timeout.Token)).UserName);
+
+        var reader = Assert.Single(await umc.GetUsersAsync(timeout.Token));
+        Assert.Equal(1073741852, reader.Id);
+        Assert.Equal("Directory", (await umc.GetUserAsync(reader.Id, timeout.Token)).FirstName);
+
+        var group = Assert.Single(await umc.GetGroupsAsync(timeout.Token));
+        Assert.Null(group.Members);
+        var details = await umc.GetGroupAsync(group.Id, timeout.Token);
+        Assert.Equal(reader.Id, Assert.Single(details.Members!).Id);
+
+        var expired = await Assert.ThrowsAsync<UmcRequestException>(() => umc.GetGroupsAsync(timeout.Token));
+        Assert.Equal(HttpStatusCode.OK, expired.StatusCode);
+        Assert.Equal(48, expired.ResultCode);
+        var forbidden = await Assert.ThrowsAsync<UmcRequestException>(() => umc.GetGroupsAsync(timeout.Token));
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+        Assert.Null(forbidden.ResultCode);
+        await server;
+    }
+
+    [Theory]
+    [InlineData(401, 2, "account is locked")]
+    [InlineData(200, 3, "account is disabled")]
+    [InlineData(401, 4, "user name or password is incorrect")]
+    [InlineData(200, 6, "password must be changed")]
+    [InlineData(401, 7, "password has expired")]
+    [InlineData(401, 39, "account has expired")]
+    [InlineData(401, 358, "login token is invalid")]
+    [InlineData(401, 359, "does not allow this authentication method")]
+    [InlineData(400, 999, "result code 999")]
+    [InlineData(502, null, "BadGateway")]
+    public async Task UmcLoginFailureReportsTheReturnedReason(int status, int? resultCode, string reason)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        using var listenSocket = listener.Server;
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        OpcenterSdk.Configure($"http://127.0.0.1:{port}");
+        var body = resultCode.HasValue
+            ? $"{{\"operation\":\"loginresult\",\"result\":{resultCode}}}"
+            : "<html>Bad Gateway</html>";
+        var server = RespondToUmcRequestsAsync(listener,
+            new[] { ("login", status, body, (string?)null) }, timeout.Token);
+
+        var error = await Assert.ThrowsAsync<UmcRequestException>(() =>
+            UmcClient.ConnectAsync(@"plant\reader", "p+&=", timeout.Token));
+        Assert.Equal((HttpStatusCode)status, error.StatusCode);
+        Assert.Equal(resultCode, error.ResultCode);
+        Assert.Contains(reason, error.Message, StringComparison.Ordinal);
+        await server;
+    }
+
+    private static async Task RespondToUmcRequestsAsync(
+        TcpListener listener,
+        IEnumerable<(string Path, int Status, string Body, string? Cookie)> responses,
+        CancellationToken cancellationToken)
+    {
+        const string basePath = "/UMC/slwapi/";
+        var requestIndex = 0;
+        foreach (var response in responses)
+        {
+            using var connection = await listener.AcceptTcpClientAsync(cancellationToken);
+            using var stream = connection.GetStream();
+            using var reader = new StreamReader(stream, Encoding.ASCII, leaveOpen: true);
+            var requestLine = await reader.ReadLineAsync().WaitAsync(cancellationToken);
+            Assert.Equal($"POST {basePath}{response.Path} HTTP/1.1", requestLine);
+
+            var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            while (await reader.ReadLineAsync().WaitAsync(cancellationToken) is { Length: > 0 } header)
+            {
+                var separator = header.IndexOf(':');
+                headers[header[..separator]] = header[(separator + 1)..].Trim();
+            }
+
+            Assert.False(headers.ContainsKey("Authorization"));
+            if (response.Path == "login")
+            {
+                Assert.False(headers.ContainsKey("Cookie"));
+                Assert.Equal("application/x-www-form-urlencoded", headers["Content-Type"]);
+                var buffer = new char[int.Parse(headers["Content-Length"])];
+                Assert.Equal(buffer.Length, await reader.ReadBlockAsync(buffer.AsMemory(), cancellationToken));
+                var formValues = new string(buffer).Split('&').Select(WebUtility.UrlDecode);
+                Assert.Contains(requestIndex == 0 ? @"user=plant\reader" : "user=reader2", formValues);
+                Assert.Contains("password=p+&=", formValues);
+            }
+            else
+            {
+                Assert.Equal(requestIndex == 3 ? "umc=second" : "umc=first", headers["Cookie"]);
+            }
+
+            var cookie = response.Cookie is null ? "" : $"Set-Cookie: umc={response.Cookie}; Path={basePath}; HttpOnly\r\n";
+            var mediaType = response.Body.StartsWith('<') ? "text/html" : "application/json";
+            var rawResponse = $"HTTP/1.1 {response.Status} UMC\r\nConnection: close\r\nContent-Type: {mediaType}\r\n"
+                + $"Content-Length: {Encoding.UTF8.GetByteCount(response.Body)}\r\n{cookie}\r\n{response.Body}";
+            await stream.WriteAsync(Encoding.UTF8.GetBytes(rawResponse), cancellationToken);
+            requestIndex++;
+        }
     }
 
     private static SqlSugarClient CreateMappingClient(ConfigureExternalServices services)

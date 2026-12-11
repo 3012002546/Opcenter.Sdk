@@ -160,6 +160,8 @@ public static class OpcenterSdk
         return GetClient().QueryEntitiesAsync<T>(app, entitySet, query, cancellationToken);
     }
 
+    internal static Uri ApplicationRoot => GetClient().ApplicationRoot;
+
     private static OpcenterODataClient GetClient()
     {
         return Volatile.Read(ref _client)

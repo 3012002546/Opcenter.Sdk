@@ -88,6 +88,43 @@ OP 授权服务器需要 OAuth 客户端 Basic 认证时，可在部署环境提
 
 已有统一认证处理的应用可通过 `httpClient` 传入已配置认证的客户端。
 
+## 查询 UMC 目录
+
+`UmcClient` 随 `Opcenter.Sdk` 提供，只读访问 UMC 目录。应用启动时调用一次 `OpcenterSdk.Configure`。UMC 使用该地址的协议、主机和端口，服务路径固定为 `/UMC/slwapi/`。省略协议时默认使用 HTTPS。使用反向代理时，将该路径发布在同一对外地址下。
+
+`ConnectAsync` 使用调用方提供的 UMC 凭据建立 Cookie 会话。后续查询复用同一个 `UmcClient`，用完后由 `using` 释放客户端。OP 的 Bearer Token 用于 OData 和 Command。读取目录的账号应具备 `UM_VIEW` 权限，例如分配 UMC Viewer 角色。示例使用显式 HTTP 地址。现场若把会话 Cookie 标记为 `Secure`，应使用 HTTPS 地址。
+
+```csharp
+using System.Linq;
+using Opcenter.Sdk;
+using Opcenter.Sdk.Umc;
+
+OpcenterSdk.Configure("http://opcenter.example:8080");
+using var umc = await UmcClient.ConnectAsync(username, password, cancellationToken);
+var identity = await umc.GetIdentityAsync(cancellationToken);
+var users = await umc.GetUsersAsync(cancellationToken);
+var groups = await umc.GetGroupsAsync(cancellationToken);
+
+var selectedUser = users.FirstOrDefault(user => user.Name == identity.UserName);
+if (selectedUser is not null)
+{
+    var userDetails = await umc.GetUserAsync(selectedUser.Id, cancellationToken);
+}
+
+var selectedGroup = groups.FirstOrDefault(group => group.Name == "Operators");
+if (selectedGroup is not null)
+{
+    var groupDetails = await umc.GetGroupAsync(selectedGroup.Id, cancellationToken);
+    var members = groupDetails.Members;
+}
+```
+
+`username`、`password` 和 `cancellationToken` 由调用方提供。把 `Operators` 换成现场的目标组名。用户详情和组详情使用 UMC 列表返回的数字 `Id`。组列表提供组的基本信息，成员从组详情的 `Members` 读取。`Members` 为 `null` 表示响应未提供成员数据，空集合表示返回了空的成员列表。
+
+`UmcRequestException` 保留 HTTP `StatusCode` 和服务返回的 `ResultCode`。登录失败时，`Message` 包含手册定义的原因，例如账号锁定（`2`）、账号禁用（`3`）、用户名或密码错误（`4`）、必须修改密码（`6`）、密码过期（`7`）或账号过期（`39`）。目录权限不足可检查 `336` 或 `338`。会话过期（`48`）后，重新调用 `ConnectAsync` 建立会话。
+
+**项目事实：** 请求与响应依据 OP2307.0001 安装介质中的 UMC 2.9 SP3《UMC Service Layer API Developer Manual》“Common Response Information”“Authentication”“Users”“Groups”“UMC APIs Error Codes”。组详情路径与随附 UMC Web UI 的 `get_group` 调用一致。**当前证据限制：** SDK 的请求和 Cookie 行为通过本地 HTTP 测试确认，目标部署仍需联调。
+
 ## OData 查询
 
 `QueryableEntity<TEntity>` 继承 `EntityBase`，查询目标也须继承 `EntityBase` 并声明所属 App。`ConfigurationKey` 通过 `Entity<ConfigurationKey>` 保留完整的实体系统字段，仍可直接用 `ConfigurationKey.Queryable()`。所有调用共用 `OpcenterSdk.Configure` 设置的连接和 Token。
