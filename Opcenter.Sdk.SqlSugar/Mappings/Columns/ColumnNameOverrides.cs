@@ -52,6 +52,13 @@ using WorkInstructionDefinitionParameter = Opcenter.Sdk.Librarys.WI_MS.Entities.
 using WorkInstructionStep = Opcenter.Sdk.Librarys.WI_OP.Entities.WorkInstructionStep;
 using WorkInstructionStepItemLimit = Opcenter.Sdk.Librarys.WI_OP.Entities.WorkInstructionStepItemLimit;
 using WorkInstructionTemplateParameter = Opcenter.Sdk.Librarys.WI_MS.Entities.WorkInstructionTemplateParameter;
+using CandidateSerialContainerLink = Opcenter.Sdk.SqlSugar.Mappings.CHR_OPMappings.CandidateSerialContainerLink;
+using EquipmentConfigurationGroupLink = Opcenter.Sdk.SqlSugar.Mappings.EQU_MSMappings.EquipmentConfigurationGroupLink;
+using InspectionEngineContainerLink = Opcenter.Sdk.SqlSugar.Mappings.CHR_OPMappings.InspectionEngineContainerLink;
+using ProcessDefinitionContextLink = Opcenter.Sdk.SqlSugar.Mappings.BPF_MSMappings.ProcessDefinitionContextLink;
+using StatusBehaviorStatusLink = Opcenter.Sdk.SqlSugar.Mappings.UDM_RFMappings.StatusBehaviorStatusLink;
+using TaskDefinitionContextLink = Opcenter.Sdk.SqlSugar.Mappings.TSK_MSMappings.TaskDefinitionContextLink;
+using TimeBasedInspectionContainerLink = Opcenter.Sdk.SqlSugar.Mappings.CHR_OPMappings.TimeBasedInspectionContainerLink;
 
 namespace Opcenter.Sdk.SqlSugar.Mappings.Columns;
 
@@ -87,6 +94,8 @@ internal static class ColumnNameOverrides
             [(typeof(AutomationNodeInstanceParameter), nameof(AutomationNodeInstanceParameter.AutomationNodeTypeParameter_IsDeleted))] = "AutomationNodeType_1811755781",
 
             // BPF_MS
+            [(typeof(ProcessDefinitionContextLink), nameof(ProcessDefinitionContextLink.ProcessContextDefinition_IsDeleted))] =
+                "ProcessContextDefin_156915182",
             [(typeof(ProcessContextDefinitionUserField), nameof(ProcessContextDefinitionUserField.ProcessContextDefinition_IsDeleted))] = "ProcessContextDefin_156915182",
 
             // CHR_MS
@@ -99,6 +108,18 @@ internal static class ColumnNameOverrides
             [(typeof(CharacteristicRepresentationReferencedMaterial), nameof(CharacteristicRepresentationReferencedMaterial.CharacteristicRepresentation_Id))] = "CharacteristicRepr_1228014160",
 
             // CHR_OP
+            [(typeof(CandidateSerialContainerLink), nameof(CandidateSerialContainerLink.PartBasedChrReprContainer_IsDeleted))] =
+                "PartBasedChrReprCo_1360481504",
+            [(typeof(InspectionEngineContainerLink), nameof(InspectionEngineContainerLink.InspectionExecutionEngine_IsDeleted))] =
+                "InspectionExecutio_1234704094",
+            [(typeof(InspectionEngineContainerLink), nameof(InspectionEngineContainerLink.PartBasedChrReprContainer_IsDeleted))] =
+                "PartBasedChrReprCo_1360481504",
+            [(typeof(TimeBasedInspectionContainerLink), nameof(TimeBasedInspectionContainerLink.PartBasedChrReprContainer_IsDeleted))] =
+                "PartBasedChrReprCo_1360481504",
+            [(typeof(TimeBasedInspectionContainerLink), nameof(TimeBasedInspectionContainerLink.TimeBasedInspectionExecutionEngine_Id))] =
+                "TimeBasedInspectio_1593511973",
+            [(typeof(TimeBasedInspectionContainerLink), nameof(TimeBasedInspectionContainerLink.TimeBasedInspectionExecutionEngine_IsDeleted))] =
+                "TimeBasedInspection_464652308",
             [(typeof(InspectionAcquisitionContext), nameof(InspectionAcquisitionContext.CharacteristicRepresentationNId))] = "CharacteristicRepre_139989535",
             [(typeof(InspectionAcquisitionContext), nameof(InspectionAcquisitionContext.RuntimeCharacteristicRepresentationNId))] = "RuntimeCharacterist_749354995",
             [(typeof(InspectionExecutionEngine), nameof(InspectionExecutionEngine.CharacteristicRepresentationFrequency))] = "CharacteristicRepr_1445971094",
@@ -136,6 +157,12 @@ internal static class ColumnNameOverrides
             [(typeof(Document), nameof(Document.LocalFile_Id_Id))] = "Id.LocalFile",
 
             // EQU_MS
+            [(typeof(EquipmentConfigurationGroupLink), nameof(EquipmentConfigurationGroupLink.EquipmentConfiguration_IsDeleted))] =
+                "EquipmentConfigura_1094855428",
+            [(typeof(EquipmentConfigurationGroupLink), nameof(EquipmentConfigurationGroupLink.EquipmentGroupConfiguration_Id))] =
+                "EquipmentGroupConf_1118171532",
+            [(typeof(EquipmentConfigurationGroupLink), nameof(EquipmentConfigurationGroupLink.EquipmentGroupConfiguration_IsDeleted))] =
+                "EquipmentGroupConf_1004021465",
             [(typeof(EquipmentConfigurationProperty), nameof(EquipmentConfigurationProperty.EquipmentConfiguration_IsDeleted))] = "EquipmentConfigura_1094855428",
             [(typeof(EquipmentConfigurationPropertyAttribute), nameof(EquipmentConfigurationPropertyAttribute.EquipmentConfigurationProperty_Id))] = "EquipmentConfigura_1040664026",
             [(typeof(EquipmentConfigurationPropertyAttribute), nameof(EquipmentConfigurationPropertyAttribute.EquipmentConfigurationProperty_IsDeleted))] = "EquipmentConfigurat_712015186",
@@ -200,12 +227,16 @@ internal static class ColumnNameOverrides
             [(typeof(Person), nameof(Person.Image_Id_Id))] = "Id.Image",
 
             // TSK_MS
+            [(typeof(TaskDefinitionContextLink), nameof(TaskDefinitionContextLink.TaskContextDefinition_IsDeleted))] =
+                "TaskContextDefinit_1921968790",
             [(typeof(TaskContextDefinitionUserField), nameof(TaskContextDefinitionUserField.TaskContextDefinition_IsDeleted))] = "TaskContextDefinit_1921968790",
 
             // UDM_OP
             [(typeof(OperationalDataTemplateUserField), nameof(OperationalDataTemplateUserField.OperationalDataTemplate_IsDeleted))] = "OperationalDataTemp_180163150",
 
             // UDM_RF
+            [(typeof(StatusBehaviorStatusLink), nameof(StatusBehaviorStatusLink.StatusBehaviorDefinition_IsDeleted))] =
+                "StatusBehaviorDefin_368585573",
             [(typeof(NumberingPatternEntityInfo), nameof(NumberingPatternEntityInfo.NumberingPatternEntityNId_IsDeleted))] = "NumberingPatternEnt_603366691",
             [(typeof(NumberingPatternParameter), nameof(NumberingPatternParameter.NumberingPatternEntity_IsDeleted))] = "NumberingPatternEn_1617846645",
 

@@ -30,6 +30,9 @@ internal sealed class SGN_MSMappings : StandardEntityMappings
     protected override IReadOnlyDictionary<(Type Entity, string Property), string> Navigations { get; } =
         new Dictionary<(Type, string), string>
         {
+            [(typeof(SignalRule), nameof(SignalRule.HostSignalRuleRuntimeStatuses))] = ToChildren(
+                nameof(HostSignalRuleRuntimeStatus.SignalRule_Id),
+                nameof(HostSignalRuleRuntimeStatus.SignalRule_IsDeleted)),
             [(typeof(HostSignalRuleRuntimeStatus), nameof(HostSignalRuleRuntimeStatus.SignalRule))] = ToParent(
                 nameof(HostSignalRuleRuntimeStatus.SignalRule_Id), nameof(HostSignalRuleRuntimeStatus.SignalRule_IsDeleted)),
             [(typeof(SignalRule), nameof(SignalRule.SignalRuleConfigurations))] = ToChildren(

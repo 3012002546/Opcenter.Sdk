@@ -21,6 +21,8 @@ internal abstract class OpcenterEntityMappings
 
     protected virtual IReadOnlyDictionary<(Type Entity, string Property), string>? Navigations => null;
 
+    protected virtual IReadOnlyDictionary<(Type Entity, string Property), Func<Navigate>>? AssociationNavigations => null;
+
     protected virtual IReadOnlySet<(Type Entity, string Property)>? OwnedProperties => null;
 
     protected virtual IReadOnlyDictionary<(Type Entity, string Property), bool>? DatabaseNullability => null;
@@ -76,6 +78,7 @@ internal abstract class OpcenterEntityMappings
                     ForOwnsOnePropertyInfo = parent.PropertyInfo
                 };
                 ConfigureOwnedColumn(property, column, columnName);
+                NavigationProjection.Register(entity.DbTableName, columnName, column.PropertyName);
                 entity.Columns.Insert(insertIndex++, column);
             }
         }
@@ -111,9 +114,9 @@ internal abstract class OpcenterEntityMappings
             return;
         }
 
-        if (mapping.Navigations?.TryGetValue((entityType, property.Name), out var navigation) == true)
+        if (mapping.CreateNavigation(entityType, property.Name) is { } navigation)
         {
-            column.Navigat = new Navigate(NavigateType.Dynamic, navigation);
+            column.Navigat = navigation;
             column.IsIgnore = true;
             return;
         }
@@ -126,6 +129,7 @@ internal abstract class OpcenterEntityMappings
         }
 
         column.DbColumnName = ColumnNameOverrides.Find(entityType, property.Name) ?? property.Name;
+        NavigationProjection.Register(mapping.Tables[entityType], column.DbColumnName, property.Name);
         column.IsNullable = mapping.DatabaseNullability?.TryGetValue((entityType, property.Name), out var isNullable) == true
             ? isNullable
             : IsNullable(property);
@@ -133,6 +137,18 @@ internal abstract class OpcenterEntityMappings
         {
             configure(column);
         }
+    }
+
+    private Navigate? CreateNavigation(Type entityType, string propertyName)
+    {
+        if (AssociationNavigations?.TryGetValue((entityType, propertyName), out var create) == true)
+        {
+            return create();
+        }
+
+        return Navigations?.TryGetValue((entityType, propertyName), out var keys) == true
+            ? new Navigate(NavigateType.Dynamic, keys)
+            : null;
     }
 
     protected static string ToParent(string idProperty, string isDeletedProperty)

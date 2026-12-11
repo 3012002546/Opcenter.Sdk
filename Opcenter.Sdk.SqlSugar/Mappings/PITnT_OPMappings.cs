@@ -34,6 +34,24 @@ internal sealed class PITnT_OPMappings : StandardEntityMappings
     protected override IReadOnlyDictionary<(Type Entity, string Property), string> Navigations { get; } =
         new Dictionary<(Type, string), string>
         {
+            [(typeof(EquipmentOperationTracking), nameof(EquipmentOperationTracking.Properties))] = ToChildren(
+                nameof(EquipmentOperationTrackingProperty.TrackedEquipment_Id),
+                nameof(EquipmentOperationTrackingProperty.TrackedEquipment_IsDeleted)),
+            [(typeof(EquipmentOperationTrackingProperty), nameof(EquipmentOperationTrackingProperty.Attributes))] = ToChildren(
+                nameof(EquipmentOperationTrackingPropertyAttribute.TrackedProperty_Id),
+                nameof(EquipmentOperationTrackingPropertyAttribute.TrackedProperty_IsDeleted)),
+            [(typeof(MTUOperationMaterial), nameof(MTUOperationMaterial.MTUOperationsSource))] = ToChildren(
+                nameof(MTUOperationTracking.SourceMaterial_Id),
+                nameof(MTUOperationTracking.SourceMaterial_IsDeleted)),
+            [(typeof(MTUOperationMaterial), nameof(MTUOperationMaterial.MTUOperationsDestination))] = ToChildren(
+                nameof(MTUOperationTracking.DestinationMaterial_Id),
+                nameof(MTUOperationTracking.DestinationMaterial_IsDeleted)),
+            [(typeof(MTUOperationTracking), nameof(MTUOperationTracking.Properties))] = ToChildren(
+                nameof(MTUOperationTrackingProperty.MTUOperationTracking_Id),
+                nameof(MTUOperationTrackingProperty.MTUOperationTracking_IsDeleted)),
+            [(typeof(MTUOperationTracking), nameof(MTUOperationTracking.MTUTrackingInconsistencies))] = ToChildren(
+                nameof(MTUTrackingInconsistency.MTUOperationTracking_Id),
+                nameof(MTUTrackingInconsistency.MTUOperationTracking_IsDeleted)),
             [(typeof(EquipmentOperationTrackingProperty), nameof(EquipmentOperationTrackingProperty.TrackedEquipment))] = ToParent(
                 nameof(EquipmentOperationTrackingProperty.TrackedEquipment_Id), nameof(EquipmentOperationTrackingProperty.TrackedEquipment_IsDeleted)),
             [(typeof(EquipmentOperationTrackingPropertyAttribute), nameof(EquipmentOperationTrackingPropertyAttribute.TrackedProperty))] = ToParent(

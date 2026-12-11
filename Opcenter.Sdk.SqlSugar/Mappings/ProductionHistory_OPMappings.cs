@@ -22,6 +22,12 @@ internal sealed class ProductionHistory_OPMappings : StandardEntityMappings
     protected override IReadOnlyDictionary<(Type Entity, string Property), string> Navigations { get; } =
         new Dictionary<(Type, string), string>
         {
+            [(typeof(ProductionHistoryRecord), nameof(ProductionHistoryRecord.PHRUpdates))] = ToChildren(
+                nameof(ProductionHistoryRecordUpdateDetails.PHRRecord_Id),
+                nameof(ProductionHistoryRecordUpdateDetails.PHRRecord_IsDeleted)),
+            [(typeof(ProductionHistoryRecord), nameof(ProductionHistoryRecord.ContextFields))] = ToChildren(
+                nameof(ContextFields.PHRRecord_Id),
+                nameof(ContextFields.PHRRecord_IsDeleted)),
             [(typeof(ContextFields), nameof(ContextFields.PHRRecord))] = ToParent(
                 nameof(ContextFields.PHRRecord_Id), nameof(ContextFields.PHRRecord_IsDeleted)),
             [(typeof(ProductionHistoryRecordUpdateDetails), nameof(ProductionHistoryRecordUpdateDetails.PHRRecord))] = ToParent(

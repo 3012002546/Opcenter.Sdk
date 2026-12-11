@@ -1,11 +1,26 @@
 using Opcenter.Sdk.Librarys.UDM_RF.Entities;
+using global::SqlSugar;
 
 namespace Opcenter.Sdk.SqlSugar.Mappings;
 
 internal sealed class UDM_RFMappings : StandardEntityMappings
 {
+    private const string StatusBehaviorDefinitionTable = "dbo.StatusBehaviorDefi_1505517750";
+    private const string StatusTable = "dbo.Status_Siemens_Sim_2045546455";
+
+    private static readonly AssociationTable BehaviorStatuses = new(
+        typeof(StatusBehaviorStatusLink),
+        "dbo.StatusBehaviorDefi_1235314484",
+        new(StatusBehaviorDefinitionTable,
+            nameof(StatusBehaviorStatusLink.StatusBehaviorDefinition_Id),
+            nameof(StatusBehaviorStatusLink.StatusBehaviorDefinition_IsDeleted)),
+        new(StatusTable,
+            nameof(StatusBehaviorStatusLink.Status_Id),
+            nameof(StatusBehaviorStatusLink.Status_IsDeleted)));
+
     protected override IReadOnlyDictionary<Type, string> Tables { get; } = new Dictionary<Type, string>
     {
+        [typeof(StatusBehaviorStatusLink)] = BehaviorStatuses.Table,
         [typeof(Counter)] = "dbo.Counter_Siemens_Si_1221226412",
         [typeof(CustomPart)] = "dbo.CustomPart_Siemens__826787275",
         [typeof(NumberingPattern)] = "dbo.NumberingPattern_Si_787526314",
@@ -15,8 +30,8 @@ internal sealed class UDM_RFMappings : StandardEntityMappings
         [typeof(NumberingPatternPart)] = "dbo.NumberingPatternPar_971705477",
         [typeof(PrefilledRegularExpression)] = "dbo.PrefilledRegularEx_2079796100",
         [typeof(StateMachine)] = "dbo.StateMachine_Sieme_1041717748",
-        [typeof(Status)] = "dbo.Status_Siemens_Sim_2045546455",
-        [typeof(StatusBehaviorDefinition)] = "dbo.StatusBehaviorDefi_1505517750",
+        [typeof(Status)] = StatusTable,
+        [typeof(StatusBehaviorDefinition)] = StatusBehaviorDefinitionTable,
         [typeof(StatusDefinition)] = "dbo.StatusDefinition_S_1570320917",
         [typeof(StatusTransition)] = "dbo.StatusTransition_S_1553768029",
         [typeof(StatusTransitionDefinition)] = "dbo.StatusTransitionDe_1804470625",
@@ -100,4 +115,21 @@ internal sealed class UDM_RFMappings : StandardEntityMappings
             [(typeof(UoMFactor), nameof(UoMFactor.TargetUoM))] = ToParent(
                 nameof(UoMFactor.TargetUoM_Id), nameof(UoMFactor.TargetUoM_IsDeleted))
         };
+
+    protected override IReadOnlyDictionary<(Type Entity, string Property), Func<Navigate>> AssociationNavigations { get; } =
+        new Dictionary<(Type, string), Func<Navigate>>
+        {
+            [(typeof(StatusBehaviorDefinition), nameof(StatusBehaviorDefinition.Statuses))] = BehaviorStatuses.FromLeft
+        };
+
+    internal sealed class StatusBehaviorStatusLink
+    {
+        public Guid StatusBehaviorDefinition_Id { get; set; }
+
+        public long? StatusBehaviorDefinition_IsDeleted { get; set; }
+
+        public Guid Status_Id { get; set; }
+
+        public long? Status_IsDeleted { get; set; }
+    }
 }

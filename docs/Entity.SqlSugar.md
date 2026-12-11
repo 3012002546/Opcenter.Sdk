@@ -14,6 +14,17 @@ var keys = db.Queryable<WorkOrder>()
     .ToList();
 ```
 
+**项目事实：** `MaterialGroup.Materials` 和 `Material.MaterialGroups` 支持通过 `Includes` 加载。适配层使用关联表 `dbo.Material-To-Materia_299161986`，分别核对物料端和物料组端的 `Id` 与 `IsDeleted`。依据为《对照表.xlsx》Sheet3 第 10733–10748 行和 Sheet4 第 1656–1659 行。
+
+```csharp
+var groups = db.Queryable<MaterialGroup>()
+    .Includes(group => group.Materials)
+    .Where(group => group.NId == "CylinderMaterialGroup")
+    .ToList();
+```
+
+**项目事实：** `Material.Properties` 支持通过 `Includes` 加载。物料的 `Id` 和 `IsDeleted` 分别匹配 `dbo.MaterialProperty_S_1277555573` 的 `Material_Id` 和 `Material_IsDeleted`。依据为《对照表.xlsx》Sheet4 第 1588–1589 行。
+
 ## 已登记实体
 
 下面的行号对应《对照表.xlsx》。Sheet3 标出实体表的列记录，Sheet1 标出有实体全名关联的行。表均在 `dbo` 下。
@@ -288,6 +299,24 @@ var keys = db.Queryable<WorkOrder>()
 
 **当前证据限制：** `VariableCharacteristicSpecification`、`VisualCharacteristicSpecification`、`GeneralQualityAction` 的共有表及字段已核对，目标库的派生类型判别值仍待确认。三者的独立 SqlSugar 查询入口暂未登记。此次确认的功能块 Facet 在这 48 项中没有可直接注册的 SDK 实体。
 
+## 已补齐的导航
+
+**项目事实：** 本轮增加 55 条直接外键导航和 23 条关联表导航。直接关系保留 `Id` 和 `IsDeleted` 两个分量。关联表对两端分别核对复合外键。外键依据为《对照表.xlsx》Sheet4。流程元素的 `Outgoing` 和 `Incoming` 分别对应 `FromElement` 和 `ToElement`，追溯物料的 `MTUOperationsSource` 和 `MTUOperationsDestination` 分别对应 `SourceMaterial` 和 `DestinationMaterial`，依据为 OP2307 的 `BPF_OP.OPModel`、`PITnT_OP.OPModel` 关系定义和 Sheet4 第 3598–3601、1812–1815 行。
+
+| 功能块 | 新增导航使用的关联表 | Sheet4 行 |
+| --- | --- | --- |
+| BPF_MS | `ProcessDefinition-T_814320492` | 2338–2341 |
+| CHR_OP | `CandidateSerial-To_1786704890`、`InspectionExecutio_1604663079`、`TimeBasedInspectio_1883287830` | 340–343、1224–1227、3062–3065 |
+| DEF_MS | `Attachment-To-Failu_673408799`、`Failure-To-Quality_1866271857` | 156–159、1030–1033 |
+| EQU_MS | `EquipmentGroupConf_1916788568` | 786–789 |
+| EQU_OP | `EquipmentGroup-To-_1926046055` | 808–811 |
+| LBM_MS | `LabelPrinter-To-La_1567089912` | 1390–1393 |
+| PRM_MS | `Person-To-PersonGro_695832532` | 2202–2205 |
+| TSK_MS | `TaskDefinition-To-_1465469215` | 3022–3025 |
+| UDM_RF | `StatusBehaviorDefi_1235314484` | 2802–2805 |
+
+**项目事实：** `AddOpcenterMappings()` 也处理 SqlSugarCore 5.1.4.167 在导航投影中的列名引用，例如把 `Model.Design` 作为单个物理列读取。通过 `Includes` 可以直接读出流程定义的 `Design.Model`。
+
 ## 尚未登记的公开类型
 
 **当前证据限制：** 以下类型的实体全名、独立表归属、共享表判别条件或字段映射无法通过现有结构确认。应用契约类型也列在下面，便于区分范围。
@@ -325,71 +354,26 @@ var keys = db.Queryable<WorkOrder>()
 | WI_MS.Entities.WI_ESScenario | ScenarioConfiguration |
 | WI_OP.Entities.WorkInstructionStep | ScenarioConfiguration |
 
-以下为新增映射中没有可验证关系配置的实体导航。需要目标表、桥表或外键的进一步证据。原有的 PICore 和工单映射证据另见对应文档。
+**当前证据限制：** 其余 24 个属性分别缺少物理方向或目标模型依据。文件引用的同表 ID 已有列映射。
 
-| 实体 | 待核实导航 |
-| --- | --- |
-| ALG_OP.Entities.ApplicationLog | ApplicationLogParameters |
-| ATN_MS.Entities.AutomationNodeInstance | Parameters |
-| ATN_MS.Entities.AutomationNodeType | Parameters |
-| BPF_MS.Entities.ProcessContextDefinition | ProcessDefinitions, UserFields |
-| BPF_MS.Entities.ProcessDefinition | ProcessContextDefinitions, Parameters |
-| BPF_OP.Entities.WorkProcess | Variables, Contexts, WorkProcesses |
-| BPF_OP.Entities.WorkProcessContext | UserFields |
-| BPF_OP.Entities.WorkProcessElement | Outgoing, Incoming |
-| BPF_OP.Entities.WorkProcessModel | Elements |
-| CHR_MS.Entities.CharacteristicRepresentationFrequency | CharacteristicRepresentation |
-| CHR_MS.Entities.CharacteristicRepresentationReferencedEquipment | CharacteristicRepresentation |
-| CHR_MS.Entities.CharacteristicRepresentationReferencedMaterial | CharacteristicRepresentation |
-| CHR_MS.Entities.InspectionOperation | CharacteristicRepresentations |
-| CHR_OP.Entities.InspectionSample | Sketch_Id, MasterSketch_Id |
-| DEF_MS.Entities.DCDQualityAction | SubAction, Failures |
-| DEF_MS.Entities.Failure | QualityActions, Attachments, FailureChildren |
-| DOC_MS.Entities.Document | Icon_Id, LocalFile_Id |
-| EQU_MS.Entities.EquipmentConfiguration | StateMachines, EquipmentGroupConfigurations, EquipmentConfigurationProperties |
-| EQU_MS.Entities.EquipmentGroupConfiguration | EquipmentConfigurations, EquipmentGroupConfigurationParents, EquipmentGroupConfigurationChildren |
-| EQU_MS.Entities.EquipmentType | StateMachines, EquipmentTypeProperties |
-| EQU_OP.Entities.Equipment | StateMachines, EquipmentGroups, EquipmentProperties |
-| EQU_OP.Entities.EquipmentGroup | Equipment |
-| HNS_MS.Entities.HazardAndSafetyConfiguration | StatementsOfConfiguration, PictogramsOfConfiguration |
-| HNS_MS.Entities.HazardAndSafetyPictogram | Icon_Id, PictogramsOfConfiguration |
-| HNS_MS.Entities.HazardAndSafetyStatement | StatementsOfConfiguration |
-| IN_MSG_OP.Entities.MsgQueue | Dictionaries |
-| LBM_MS.Entities.LabelTemplate | SourceFile_Id, LabelPrinter |
-| LBM_OP.Entities.LabelPrintHistory | LabelTemplateSourceFile_Id |
-| MAT_MS.Entities.Material | MaterialGroups, Properties |
-| MAT_MS.Entities.MaterialGroup | MaterialGroupParents, Materials, MaterialGroupChildren |
-| MAT_MS.Entities.MaterialTemplate | Properties |
-| MAT_OP.Entities.MaterialLot | Properties |
-| MAT_OP.Entities.MaterialLotTemplate | Properties |
-| MAT_OP.Entities.MaterialTrackingUnit | Properties |
-| MAT_OP.Entities.MaterialTrackingUnitAggregate | Properties |
-| MAT_OP.Entities.MaterialTrackingUnitAggregateTemplate | Properties |
-| MAT_OP.Entities.MaterialTrackingUnitTemplate | Properties |
-| PICore_MS.Entities.OperationMaterialSpecification | InspectionDefinitions |
-| PICore_MS.Entities.WorkMaster | HeaderParameters |
-| PIInterop_OP.Entities.InteroperabilityData | Properties |
-| PIOrder_OP.Entities.Order | Operations, UserFields |
-| PIOrder_OP.Entities.OrderOperationEquipmentRequirement | OrderOperation |
-| PIOrder_OP.Entities.OrderOperationMaterialRequirement | OrderOperation |
-| PIOrder_OP.Entities.OrderOperationParameterRequirement | OrderOperation |
-| PITnT_OP.Entities.EquipmentOperationTracking | Properties |
-| PITnT_OP.Entities.EquipmentOperationTrackingProperty | Attributes |
-| PITnT_OP.Entities.MTUOperationMaterial | MTUOperationsSource, MTUOperationsDestination |
-| PITnT_OP.Entities.MTUOperationTracking | Properties, MTUTrackingInconsistencies |
-| PRM_MS.Entities.Person | PersonGroups, Image_Id |
-| PRM_MS.Entities.PersonGroup | Persons |
-| ProductionHistory_OP.Entities.ProductionHistoryRecord | PHRUpdates, ContextFields |
-| SGN_MS.Entities.SignalRule | HostSignalRuleRuntimeStatuses |
-| StepFlow_MS.Entities.StepTemplate | Transitions |
-| TSK_MS.Entities.TaskContextDefinition | UserFields, TaskDefinitions |
-| TSK_MS.Entities.TaskDefinition | TaskContextDefinitions |
-| TSK_OP.Entities.Task | Contexts |
-| TSK_OP.Entities.TaskContext | UserFields |
-| UDM_MS.Entities.Operation | ProcessParameters |
-| UDM_RF.Entities.StatusBehaviorDefinition | Statuses |
-| WI_MS.Entities.WorkInstructionDefinition | Parameters |
-| WI_OP.Entities.WorkInstruction | Parameters, Sections |
-| WI_OP.Entities.WorkInstructionSection | Steps |
-| WI_OP.Entities.WorkInstructionStep | Items |
-| WI_OP.Entities.WorkInstructionStepItem | Limit |
+| 实体 | 待核实导航 | 待核实事项 |
+| --- | --- | --- |
+| CHR_MS.Entities.CharacteristicRepresentationFrequency | CharacteristicRepresentation | 目标映射 |
+| CHR_MS.Entities.CharacteristicRepresentationReferencedEquipment | CharacteristicRepresentation | 目标映射 |
+| CHR_MS.Entities.CharacteristicRepresentationReferencedMaterial | CharacteristicRepresentation | 目标映射 |
+| CHR_MS.Entities.CharacteristicSpecification | CharacteristicRepresentations | 目标映射 |
+| CHR_MS.Entities.InspectionOperation | CharacteristicRepresentations | 目标映射 |
+| CHR_OP.Entities.InspectionSample | Sketch_Id, MasterSketch_Id | 文件对象映射 |
+| DEF_MS.Entities.Attachment | FileAttachment_Id, IconAttachment_Id | 文件对象映射 |
+| DOC_MS.Entities.Document | Icon_Id, LocalFile_Id | 文件对象映射 |
+| EQU_MS.Entities.EquipmentGroupConfiguration | EquipmentGroupConfigurationParents, EquipmentGroupConfigurationChildren | 父子对应的关联表左右键 |
+| HNS_MS.Entities.HazardAndSafetyPictogram | Icon_Id | 文件对象映射 |
+| LBM_MS.Entities.LabelTemplate | SourceFile_Id | 文件对象映射 |
+| LBM_OP.Entities.LabelPrintHistory | LabelTemplateSourceFile_Id | 文件对象映射 |
+| MAT_MS.Entities.MaterialGroup | MaterialGroupParents, MaterialGroupChildren | 父子对应的关联表左右键 |
+| PICore_MS.Entities.OperationMaterialSpecification | InspectionDefinitions | 目标映射 |
+| PIOrder_OP.Entities.Order | Operations | 目标映射 |
+| PIOrder_OP.Entities.OrderOperationEquipmentRequirement | OrderOperation | 目标映射 |
+| PIOrder_OP.Entities.OrderOperationMaterialRequirement | OrderOperation | 目标映射 |
+| PIOrder_OP.Entities.OrderOperationParameterRequirement | OrderOperation | 目标映射 |
+| PRM_MS.Entities.Person | Image_Id | 文件对象映射 |

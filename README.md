@@ -82,9 +82,9 @@ using Opcenter.Sdk;
 OpcenterSdk.Configure("192.0.2.10", username: username, password: password);
 ```
 
-Command POST 和 OData GET 发送前检查令牌，并随请求发送 `Authorization: Bearer`。缓存缺失或即将过期时，SDK 复用 `Configure` 的服务器地址向 `/OAuth/Token` 重新取令牌。有效期优先使用服务端的 `expires_in`，缺省时按 10 分钟计算。收到 HTTP 401 后，下一次调用会获取新令牌。
+Command POST 和 OData GET 发送前检查令牌，并随请求发送 `Authorization: Bearer`。缓存缺失或即将过期时，SDK 复用 `Configure` 的服务器地址向 `/sit-auth/OAuth/Token` 重新取令牌。有效期优先使用服务端的 `expires_in`，缺省时按 500 秒计算。收到 HTTP 401 后，下一次调用会获取新令牌。
 
-OP 授权服务器需要 OAuth 客户端 Basic 认证时，可在部署环境提供 `OPCENTER_OAUTH_CLIENT_ID` 和 `OPCENTER_OAUTH_CLIENT_SECRET`，也可以使用传入的 `HttpClient` 提供 Basic 请求头。
+Token 请求的表单包含 `grant_type=password`、`scope=global`、`username` 和 `password`。SDK 优先使用传入 `HttpClient` 上的 Basic 请求头，其次使用 `OPCENTER_OAUTH_CLIENT_ID` 和 `OPCENTER_OAUTH_CLIENT_SECRET`。默认使用 `Configure` 的用户名、密码，将 `用户名:密码` 的 UTF-8 字节进行 Base64 编码后放入 Basic 请求头。已配置独立 OAuth 客户端的流程见 OP2307《Development and Configuration Guide》§4.6.1。
 
 已有统一认证处理的应用可通过 `httpClient` 传入已配置认证的客户端。
 
@@ -149,9 +149,10 @@ var query = ConfigurationKey.Queryable().Where(key => key.NId.Contains("UNNeeded
 var byExpression = query.ToList();
 var byExpressionAsync = await query.ToListAsync(cancellationToken);
 var queryString = query.ToUrl();
+var requestUrl = query.ToUrl(absolute: true);
 ```
 
-原始字符串可以直接使用 `$filter`、`$select`、`$top` 等选项，调用方负责对选项值进行必要的 URL 编码。字典的键可省略 `$`，值由 SDK 编码。`ToUrl()` 返回已编码的查询字符串，可以直接传给 `GetRemoteEntities`。
+原始字符串可以直接使用 `$filter`、`$select`、`$top` 等选项，调用方负责对选项值进行必要的 URL 编码。字典的键可省略 `$`，值由 SDK 编码。`ToUrl()` 返回已编码的查询字符串，可以直接传给 `GetRemoteEntities`。`ToUrl(absolute: true)` 使用 `OpcenterSdk.Configure` 中的地址和工厂配置，返回含 App、EntitySet 和查询参数的完整请求地址。生成地址时无需向服务器发送请求。
 
 ```csharp
 var keyIds = new[] { "UNNeededWI", "TaskPromptBaseUrl" };
@@ -340,6 +341,38 @@ var result = await OpcenterSdk.InvokeAsync(
 - **当前证据限制：** ReferenceData 的 79 个 Command 来自 OP2307 App 公开清单。SDK 测试使用模拟 HTTP 响应，实际可用接口与调用权限以目标工厂的 `$openapi` 和现场授权为准。
 
 自定义 App 的公开 Command 可使用 `new CommandEndpoint<TRequest, TResponse>(app, name)` 定义端点，再通过同一个 `InvokeAsync` 调用。请求和响应类型按该 App 的 `$openapi` 定义。
+
+## 记录 OData 请求日志
+
+在应用启动时订阅 `OpcenterSdk.RequestSending` 和 `OpcenterSdk.RequestCompleted`。下面使用调用项目已有的 `ILogger` 记录日志。
+
+```csharp
+using Microsoft.Extensions.Logging;
+using Opcenter.Sdk;
+
+OpcenterSdk.RequestSending += (_, request) =>
+{
+    logger.LogInformation(
+        "OData 发送 {RequestId} {Method} {Url} 请求体 {RequestBody}",
+        request.RequestId, request.Method, request.RequestUri.AbsoluteUri, request.RequestBody);
+};
+
+OpcenterSdk.RequestCompleted += (_, outcome) =>
+{
+    var request = outcome.Request;
+    logger.LogInformation(
+        outcome.Exception,
+        "OData 完成 {RequestId} {Method} {Url} 状态码 {StatusCode} 耗时 {ElapsedMs} 毫秒 请求体 {RequestBody} 响应体 {ResponseBody}",
+        request.RequestId, request.Method, request.RequestUri.AbsoluteUri, (int?)outcome.StatusCode,
+        outcome.Elapsed.TotalMilliseconds, request.RequestBody, outcome.ResponseBody);
+};
+```
+
+事件覆盖实体查询、Reading Function 和 Command 的同步及异步调用。自动翻页时每页独立记录，同一次 HTTP 请求的两个事件共用 `RequestId`。GET 的参数在 URL 中，`RequestBody` 为 `null`。Command 请求体包含实际发送的 `command` 包装。
+
+`RequestCompleted` 在反序列化和 HTTP 状态检查前触发，所以能记录 HTTP 错误响应。传输失败或取消时可通过 `Exception` 查看原异常，未获得响应时状态码和响应体为 `null`。耗时包含发送和接收响应体，排除 Token 获取、反序列化和日志回调。Token 和 UMC 请求不会触发这两个事件。
+
+事件回调同步执行，不同请求的回调可能并发。订阅方抛出的同步异常不会影响接口结果或其他订阅方。事件不含认证头，调用方可以按项目的日志配置对 URL 和正文脱敏。
 
 ## 运行测试
 

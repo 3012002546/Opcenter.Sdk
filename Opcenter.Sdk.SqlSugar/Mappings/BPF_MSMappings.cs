@@ -1,14 +1,29 @@
 using Opcenter.Sdk.Librarys.BPF_MS.Entities;
+using global::SqlSugar;
 
 namespace Opcenter.Sdk.SqlSugar.Mappings;
 
 internal sealed class BPF_MSMappings : StandardEntityMappings
 {
+    private const string ProcessContextDefinitionTable = "dbo.ProcessContextDefin_744805288";
+    private const string ProcessDefinitionTable = "dbo.ProcessDefinition__1680138349";
+
+    private static readonly AssociationTable DefinitionContexts = new(
+        typeof(ProcessDefinitionContextLink),
+        "dbo.ProcessDefinition-T_814320492",
+        new(ProcessContextDefinitionTable,
+            nameof(ProcessDefinitionContextLink.ProcessContextDefinition_Id),
+            nameof(ProcessDefinitionContextLink.ProcessContextDefinition_IsDeleted)),
+        new(ProcessDefinitionTable,
+            nameof(ProcessDefinitionContextLink.ProcessDefinition_Id),
+            nameof(ProcessDefinitionContextLink.ProcessDefinition_IsDeleted)));
+
     protected override IReadOnlyDictionary<Type, string> Tables { get; } = new Dictionary<Type, string>
     {
-        [typeof(ProcessContextDefinition)] = "dbo.ProcessContextDefin_744805288",
+        [typeof(ProcessDefinitionContextLink)] = DefinitionContexts.Table,
+        [typeof(ProcessContextDefinition)] = ProcessContextDefinitionTable,
         [typeof(ProcessContextDefinitionUserField)] = "dbo.ProcessContextDefini_97885851",
-        [typeof(ProcessDefinition)] = "dbo.ProcessDefinition__1680138349",
+        [typeof(ProcessDefinition)] = ProcessDefinitionTable,
         [typeof(ProcessDefinitionParameter)] = "dbo.ProcessDefinitionP_2065629592",
         [typeof(ProcessTemplate)] = "dbo.ProcessTemplate_Sie_808422097",
         [typeof(ProcessTemplateParameter)] = "dbo.ProcessTemplatePar_1449413655"
@@ -45,6 +60,12 @@ internal sealed class BPF_MSMappings : StandardEntityMappings
     protected override IReadOnlyDictionary<(Type Entity, string Property), string> Navigations { get; } =
         new Dictionary<(Type, string), string>
         {
+            [(typeof(ProcessContextDefinition), nameof(ProcessContextDefinition.UserFields))] = ToChildren(
+                nameof(ProcessContextDefinitionUserField.ProcessContextDefinition_Id),
+                nameof(ProcessContextDefinitionUserField.ProcessContextDefinition_IsDeleted)),
+            [(typeof(ProcessDefinition), nameof(ProcessDefinition.Parameters))] = ToChildren(
+                nameof(ProcessDefinitionParameter.ProcessDefinition_Id),
+                nameof(ProcessDefinitionParameter.ProcessDefinition_IsDeleted)),
             [(typeof(ProcessContextDefinitionUserField), nameof(ProcessContextDefinitionUserField.ProcessContextDefinition))] = ToParent(
                 nameof(ProcessContextDefinitionUserField.ProcessContextDefinition_Id), nameof(ProcessContextDefinitionUserField.ProcessContextDefinition_IsDeleted)),
             [(typeof(ProcessDefinitionParameter), nameof(ProcessDefinitionParameter.ProcessDefinition))] = ToParent(
@@ -54,4 +75,22 @@ internal sealed class BPF_MSMappings : StandardEntityMappings
             [(typeof(ProcessTemplateParameter), nameof(ProcessTemplateParameter.ProcessTemplate))] = ToParent(
                 nameof(ProcessTemplateParameter.ProcessTemplate_Id), nameof(ProcessTemplateParameter.ProcessTemplate_IsDeleted))
         };
+
+    protected override IReadOnlyDictionary<(Type Entity, string Property), Func<Navigate>> AssociationNavigations { get; } =
+        new Dictionary<(Type, string), Func<Navigate>>
+        {
+            [(typeof(ProcessContextDefinition), nameof(ProcessContextDefinition.ProcessDefinitions))] = DefinitionContexts.FromLeft,
+            [(typeof(ProcessDefinition), nameof(ProcessDefinition.ProcessContextDefinitions))] = DefinitionContexts.FromRight
+        };
+
+    internal sealed class ProcessDefinitionContextLink
+    {
+        public Guid ProcessContextDefinition_Id { get; set; }
+
+        public long? ProcessContextDefinition_IsDeleted { get; set; }
+
+        public Guid ProcessDefinition_Id { get; set; }
+
+        public long? ProcessDefinition_IsDeleted { get; set; }
+    }
 }

@@ -20,6 +20,9 @@ internal sealed class PIInterop_OPMappings : StandardEntityMappings
     protected override IReadOnlyDictionary<(Type Entity, string Property), string> Navigations { get; } =
         new Dictionary<(Type, string), string>
         {
+            [(typeof(InteroperabilityData), nameof(InteroperabilityData.Properties))] = ToChildren(
+                nameof(InteroperabilityDataProperty.InteroperabilityData_Id),
+                nameof(InteroperabilityDataProperty.InteroperabilityData_IsDeleted)),
             [(typeof(InteroperabilityDataProperty), nameof(InteroperabilityDataProperty.InteroperabilityData))] = ToParent(
                 nameof(InteroperabilityDataProperty.InteroperabilityData_Id), nameof(InteroperabilityDataProperty.InteroperabilityData_IsDeleted))
         };

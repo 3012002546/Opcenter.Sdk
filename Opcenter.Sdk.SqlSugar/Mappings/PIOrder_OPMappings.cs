@@ -31,6 +31,9 @@ internal sealed class PIOrder_OPMappings : StandardEntityMappings
     protected override IReadOnlyDictionary<(Type Entity, string Property), string> Navigations { get; } =
         new Dictionary<(Type, string), string>
         {
+            [(typeof(Order), nameof(Order.UserFields))] = ToChildren(
+                nameof(OrderUserField.Order_Id),
+                nameof(OrderUserField.Order_IsDeleted)),
             [(typeof(OrderUserField), nameof(OrderUserField.Order))] = ToParent(
                 nameof(OrderUserField.Order_Id), nameof(OrderUserField.Order_IsDeleted))
         };

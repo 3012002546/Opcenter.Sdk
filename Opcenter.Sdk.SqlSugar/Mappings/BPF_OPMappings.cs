@@ -56,6 +56,27 @@ internal sealed class BPF_OPMappings : StandardEntityMappings
     protected override IReadOnlyDictionary<(Type Entity, string Property), string> Navigations { get; } =
         new Dictionary<(Type, string), string>
         {
+            [(typeof(WorkProcess), nameof(WorkProcess.Variables))] = ToChildren(
+                nameof(WorkProcessVariable.WorkProcess_Id),
+                nameof(WorkProcessVariable.WorkProcess_IsDeleted)),
+            [(typeof(WorkProcess), nameof(WorkProcess.Contexts))] = ToChildren(
+                nameof(WorkProcessContext.WorkProcess_Id),
+                nameof(WorkProcessContext.WorkProcess_IsDeleted)),
+            [(typeof(WorkProcess), nameof(WorkProcess.WorkProcesses))] = ToChildren(
+                nameof(WorkProcess.ParentWorkProcess_Id),
+                nameof(WorkProcess.ParentWorkProcess_IsDeleted)),
+            [(typeof(WorkProcessContext), nameof(WorkProcessContext.UserFields))] = ToChildren(
+                nameof(WorkProcessContextUserField.Context_Id),
+                nameof(WorkProcessContextUserField.Context_IsDeleted)),
+            [(typeof(WorkProcessElement), nameof(WorkProcessElement.Outgoing))] = ToChildren(
+                nameof(WorkProcessLink.FromElement_Id),
+                nameof(WorkProcessLink.FromElement_IsDeleted)),
+            [(typeof(WorkProcessElement), nameof(WorkProcessElement.Incoming))] = ToChildren(
+                nameof(WorkProcessLink.ToElement_Id),
+                nameof(WorkProcessLink.ToElement_IsDeleted)),
+            [(typeof(WorkProcessModel), nameof(WorkProcessModel.Elements))] = ToChildren(
+                nameof(WorkProcessElement.Model_Id),
+                nameof(WorkProcessElement.Model_IsDeleted)),
             [(typeof(WorkProcess), nameof(WorkProcess.ParentWorkProcess))] = ToParent(
                 nameof(WorkProcess.ParentWorkProcess_Id), nameof(WorkProcess.ParentWorkProcess_IsDeleted)),
             [(typeof(WorkProcessContext), nameof(WorkProcessContext.WorkProcess))] = ToParent(

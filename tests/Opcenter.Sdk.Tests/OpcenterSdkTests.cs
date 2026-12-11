@@ -7,12 +7,16 @@ using System.Text.Json;
 using Opcenter.Sdk.Apps.Configuration.Commands;
 using Opcenter.Sdk.Apps.Configuration.ReadingFunctions;
 using Opcenter.Sdk.Librarys.ATN_MS.Entities;
+using Opcenter.Sdk.Librarys.BPF_MS.Entities;
+using Opcenter.Sdk.Librarys.BPF_OP.Entities;
 using Opcenter.Sdk.Librarys.CHR_MS.Entities;
 using Opcenter.Sdk.Librarys.CHR_OP.Entities;
 using Opcenter.Sdk.Librarys.Configuration_RF.Entities;
 using Opcenter.Sdk.Librarys.DEF_MS.Entities;
+using Opcenter.Sdk.Librarys.EQU_MS.Entities;
 using Opcenter.Sdk.Librarys.MAT_MS.Entities;
 using Opcenter.Sdk.Librarys.PICore_OP.Entities;
+using Opcenter.Sdk.Librarys.PITnT_OP.Entities;
 using Opcenter.Sdk.Librarys.Read_Chn.Entities;
 using Opcenter.Sdk.Librarys.UDM_MS.Entities;
 using Opcenter.Sdk.Librarys.UDM_OP.Entities;
@@ -28,6 +32,9 @@ namespace Opcenter.Sdk.Tests;
 public sealed class OpcenterSdkTests
 {
     private const string Id = "92a859fb-6cf8-4924-9e08-fccd8421824c";
+    private const string SqliteEntityColumns = "Id TEXT PRIMARY KEY, AId TEXT, IsFrozen INTEGER, EntityType TEXT,"
+        + " CreatedOn TEXT, LastUpdatedOn TEXT, OptimisticVersion BLOB, ConcurrencyVersion INTEGER,"
+        + " IsDeleted INTEGER, ToBeCleaned INTEGER, NId TEXT";
 
     [Fact]
     public async Task CommandBindsAnonymousObjectsAndProjectsEntityFields()
@@ -85,6 +92,285 @@ public sealed class OpcenterSdkTests
             .ToList();
 
         Assert.Equal("Base", Assert.Single(keys).ConfigurationAppDomain?.NId);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OpcenterRequestsTheBearerTokenFromTheAuthorizationService(bool useExplicitBasic)
+    {
+        const string username = @"LAB\operator";
+        const string password = "p+ss@word:测试%";
+        const string explicitCredential = "test-client:test-secret";
+        const string clientIdVariable = "OPCENTER_OAUTH_CLIENT_ID";
+        const string clientSecretVariable = "OPCENTER_OAUTH_CLIENT_SECRET";
+        var requestCount = 0;
+        using var client = new HttpClient(new StubHandler(async request =>
+        {
+            requestCount++;
+            if (requestCount == 1)
+            {
+                Assert.Equal(HttpMethod.Post, request.Method);
+                Assert.Equal("http://opcenter.test:8080/sit-auth/OAuth/Token", request.RequestUri!.AbsoluteUri);
+                var basic = Assert.IsType<AuthenticationHeaderValue>(request.Headers.Authorization);
+                Assert.Equal("Basic", basic.Scheme);
+                Assert.Equal(useExplicitBasic ? explicitCredential : $"{username}:{password}",
+                    Encoding.UTF8.GetString(Convert.FromBase64String(basic.Parameter!)));
+
+                Assert.Equal("application/x-www-form-urlencoded", request.Content!.Headers.ContentType?.MediaType);
+                var fields = (await request.Content.ReadAsStringAsync()).Split('&').Select(WebUtility.UrlDecode).ToArray();
+                Assert.Equal(4, fields.Length);
+                Assert.Contains("grant_type=password", fields);
+                Assert.Contains("scope=global", fields);
+                Assert.Contains($"username={username}", fields);
+                Assert.Contains($"password={password}", fields);
+                return "{\"access_token\":\"server-token\",\"expires_in\":600}";
+            }
+
+            Assert.Equal(HttpMethod.Get, request.Method);
+            Assert.Equal("/sit-svc/TestPlant/Application/Configuration/odata/ConfigurationKey", request.RequestUri!.AbsolutePath);
+            Assert.Equal("Bearer server-token", request.Headers.Authorization?.ToString());
+            return "{\"value\":[]}";
+        }));
+        if (useExplicitBasic)
+        {
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+                "Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(explicitCredential)));
+        }
+
+        var oldClientId = Environment.GetEnvironmentVariable(clientIdVariable);
+        var oldClientSecret = Environment.GetEnvironmentVariable(clientSecretVariable);
+        try
+        {
+            Environment.SetEnvironmentVariable(clientIdVariable, null);
+            Environment.SetEnvironmentVariable(clientSecretVariable, null);
+            OpcenterSdk.Configure("http://opcenter.test:8080", plantId: "TestPlant", httpClient: client,
+                username: username, password: password);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(clientIdVariable, oldClientId);
+            Environment.SetEnvironmentVariable(clientSecretVariable, oldClientSecret);
+        }
+
+        var requests = new List<ODataRequestEventArgs>();
+        EventHandler<ODataRequestEventArgs> onSending = (_, request) => requests.Add(request);
+        OpcenterSdk.RequestSending += onSending;
+        try
+        {
+            Assert.Empty(await ConfigurationKey.Queryable().ToListAsync());
+        }
+        finally
+        {
+            OpcenterSdk.RequestSending -= onSending;
+        }
+
+        Assert.Equal(2, requestCount);
+        Assert.EndsWith("/odata/ConfigurationKey", Assert.Single(requests).RequestUri.AbsolutePath);
+    }
+
+    [Fact]
+    public async Task ODataCommandEventsExposeTheSentJsonAndBusinessError()
+    {
+        const string responseBody = "{\"Succeeded\":false,\"Error\":{\"ErrorCode\":42,\"ErrorMessage\":\"Rejected\"}}";
+        var events = new List<string>();
+        var started = new List<ODataRequestEventArgs>();
+        var completed = new List<ODataRequestCompletedEventArgs>();
+        string? sentBody = null;
+        Uri? sentUri = null;
+        using var client = Configure(async request =>
+        {
+            events.Add("HTTP");
+            sentUri = request.RequestUri;
+            sentBody = await request.Content!.ReadAsStringAsync();
+            return responseBody;
+        });
+        EventHandler<ODataRequestEventArgs> brokenSending = (_, _) => throw new InvalidOperationException("Logger failed");
+        EventHandler<ODataRequestCompletedEventArgs> brokenCompletion = (_, _) => throw new InvalidOperationException("Logger failed");
+        EventHandler<ODataRequestEventArgs> onSending = (_, request) =>
+        {
+            events.Add("Sending");
+            started.Add(request);
+        };
+        EventHandler<ODataRequestCompletedEventArgs> onCompleted = (_, outcome) =>
+        {
+            events.Add("Completed");
+            completed.Add(outcome);
+        };
+
+        OpcenterSdk.RequestSending += brokenSending;
+        OpcenterSdk.RequestSending += onSending;
+        OpcenterSdk.RequestCompleted += brokenCompletion;
+        OpcenterSdk.RequestCompleted += onCompleted;
+        try
+        {
+            var result = await AddConfigurationAppDomain.SendCommand(new { NId = "IntegrationSettings" });
+            Assert.False(result.Succeeded);
+            Assert.Equal("Rejected", result.Error?.ErrorMessage);
+        }
+        finally
+        {
+            OpcenterSdk.RequestSending -= brokenSending;
+            OpcenterSdk.RequestSending -= onSending;
+            OpcenterSdk.RequestCompleted -= brokenCompletion;
+            OpcenterSdk.RequestCompleted -= onCompleted;
+        }
+
+        Assert.Equal(new[] { "Sending", "HTTP", "Completed" }, events);
+        var request = Assert.Single(started);
+        Assert.NotEqual(Guid.Empty, request.RequestId);
+        Assert.Equal(HttpMethod.Post, request.Method);
+        Assert.Equal(sentUri, request.RequestUri);
+        Assert.Equal(sentBody, request.RequestBody);
+        using var body = JsonDocument.Parse(request.RequestBody!);
+        Assert.Equal("IntegrationSettings", body.RootElement.GetProperty("command").GetProperty("NId").GetString());
+        var outcome = Assert.Single(completed);
+        Assert.Same(request, outcome.Request);
+        Assert.Equal(HttpStatusCode.OK, outcome.StatusCode);
+        Assert.Equal(responseBody, outcome.ResponseBody);
+        Assert.True(outcome.Elapsed >= TimeSpan.Zero);
+        Assert.Null(outcome.Exception);
+    }
+
+    [Fact]
+    public async Task ODataQueryEventsCorrelateEachPage()
+    {
+        const string entityPath = "/sit-svc/Application/Configuration/odata/ConfigurationKey";
+        var started = new List<ODataRequestEventArgs>();
+        var completed = new List<ODataRequestCompletedEventArgs>();
+        using var client = Configure(request => Task.FromResult(
+            request.RequestUri!.Query.Contains("$skiptoken", StringComparison.Ordinal)
+                ? "{\"value\":[{\"NId\":\"Second\"}]}"
+                : $"{{\"value\":[{{\"NId\":\"First\"}}],\"@odata.nextLink\":\"{entityPath}?$skiptoken=page2\"}}"));
+        EventHandler<ODataRequestEventArgs> onSending = (_, request) => started.Add(request);
+        EventHandler<ODataRequestCompletedEventArgs> onCompleted = (_, outcome) => completed.Add(outcome);
+
+        OpcenterSdk.RequestSending += onSending;
+        OpcenterSdk.RequestCompleted += onCompleted;
+        try
+        {
+            var query = ConfigurationKey.Queryable().Where(key => key.NId != "Other");
+            var url = query.ToUrl(absolute: true);
+            Assert.Empty(started);
+            Assert.Empty(completed);
+
+            var values = await query.ToListAsync();
+            Assert.Equal(new[] { "First", "Second" }, values.Select(value => value.NId));
+            Assert.Collection(started,
+                request => Assert.Equal(url, request.RequestUri.AbsoluteUri),
+                request => Assert.Equal($"https://opcenter.test{entityPath}?$skiptoken=page2", request.RequestUri.AbsoluteUri));
+        }
+        finally
+        {
+            OpcenterSdk.RequestSending -= onSending;
+            OpcenterSdk.RequestCompleted -= onCompleted;
+        }
+
+        Assert.All(started, request =>
+        {
+            Assert.Equal(HttpMethod.Get, request.Method);
+            Assert.Null(request.RequestBody);
+        });
+        Assert.Equal(started, completed.Select(outcome => outcome.Request));
+        Assert.NotEqual(started[0].RequestId, started[1].RequestId);
+    }
+
+    [Fact]
+    public async Task ODataCompletionEventExposesTheHttpErrorBodyBeforeThrowing()
+    {
+        const string responseBody = "{\"error\":{\"message\":\"Service unavailable\"}}";
+        using var client = new HttpClient(new StubHandler((_, _) => Task.FromResult(
+            new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+            {
+                Content = new StringContent(responseBody, Encoding.UTF8, "application/json")
+            })));
+        OpcenterSdk.Configure("opcenter.test", httpClient: client);
+        var completed = new List<ODataRequestCompletedEventArgs>();
+        EventHandler<ODataRequestCompletedEventArgs> onCompleted = (_, outcome) => completed.Add(outcome);
+
+        OpcenterSdk.RequestCompleted += onCompleted;
+        try
+        {
+            var exception = await Assert.ThrowsAsync<HttpRequestException>(() => ConfigurationKey.Queryable().ToListAsync());
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, exception.StatusCode);
+        }
+        finally
+        {
+            OpcenterSdk.RequestCompleted -= onCompleted;
+        }
+
+        var outcome = Assert.Single(completed);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, outcome.StatusCode);
+        Assert.Equal(responseBody, outcome.ResponseBody);
+        Assert.Null(outcome.Exception);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ODataCompletionEventReportsTransportFailureOrCancellation(bool cancel)
+    {
+        using var cancellation = new CancellationTokenSource();
+        var transportError = new HttpRequestException("Connection lost");
+        using var client = new HttpClient(new StubHandler((_, token) =>
+        {
+            if (cancel)
+            {
+                cancellation.Cancel();
+                return Task.FromCanceled<HttpResponseMessage>(token);
+            }
+
+            return Task.FromException<HttpResponseMessage>(transportError);
+        }));
+        OpcenterSdk.Configure("opcenter.test", httpClient: client);
+        var completed = new List<ODataRequestCompletedEventArgs>();
+        EventHandler<ODataRequestCompletedEventArgs> onCompleted = (_, outcome) => completed.Add(outcome);
+        Exception exception;
+
+        OpcenterSdk.RequestCompleted += onCompleted;
+        try
+        {
+            var operation = ConfigurationKey.Queryable().ToListAsync(cancellation.Token);
+            exception = cancel
+                ? await Assert.ThrowsAnyAsync<OperationCanceledException>(() => operation)
+                : await Assert.ThrowsAsync<HttpRequestException>(() => operation);
+        }
+        finally
+        {
+            OpcenterSdk.RequestCompleted -= onCompleted;
+        }
+
+        var outcome = Assert.Single(completed);
+        Assert.Null(outcome.StatusCode);
+        Assert.Null(outcome.ResponseBody);
+        Assert.Same(exception, outcome.Exception);
+    }
+
+    [Theory]
+    [InlineData(null, "/sit-svc/Application/PICore/odata/MAT_Material")]
+    [InlineData("Test Plant", "/sit-svc/Test%20Plant/Application/PICore/odata/MAT_Material")]
+    public async Task AbsoluteQueryUrlMatchesTheRequestAddress(string? plantId, string entityPath)
+    {
+        string? sentUrl = null;
+        using var client = new HttpClient(new StubHandler(request =>
+        {
+            sentUrl = request.RequestUri!.AbsoluteUri;
+            return Task.FromResult("{\"value\":[]}");
+        }));
+        OpcenterSdk.Configure("http://opcenter.test:8080", plantId: plantId, httpClient: client);
+
+        var materials = Apps.PICoreApp.Materials.Queryable();
+        var query = materials.Where(material => material.Name!.Contains("HRB2000"));
+        const string encoded = "$filter=contains%28Name%2C%27HRB2000%27%29";
+        Assert.Equal(encoded, query.ToUrl());
+        Assert.Equal(encoded, query.ToUrl(absolute: false));
+        Assert.Equal("http://opcenter.test:8080" + entityPath, materials.ToUrl(absolute: true));
+        var absoluteUrl = query.ToUrl(absolute: true);
+        Assert.Equal($"http://opcenter.test:8080{entityPath}?{encoded}", absoluteUrl);
+        Assert.Null(sentUrl);
+
+        await query.ToListAsync();
+        Assert.Equal(absoluteUrl, sentUrl);
     }
 
     [Fact]
@@ -815,6 +1101,171 @@ public sealed class OpcenterSdkTests
     }
 
     [Fact]
+    public void SqlSugarIncludesMaterialsAndMaterialGroupsUsingBothForeignKeyComponents()
+    {
+        using var db = CreateMaterialMappingClient();
+        db.Ado.ExecuteCommand($"CREATE TABLE dbo.MaterialGroup_Siem_2035655829 ({SqliteEntityColumns},"
+            + " Name TEXT, Description TEXT)");
+        db.Ado.ExecuteCommand("CREATE TABLE dbo.[Material-To-Materia_299161986] ("
+            + "Material_Id TEXT, Material_IsDeleted INTEGER, MaterialGroup_Id TEXT, MaterialGroup_IsDeleted INTEGER,"
+            + " PRIMARY KEY (Material_Id, MaterialGroup_Id))");
+
+        var groupId = Guid.NewGuid();
+        var otherGroupId = Guid.NewGuid();
+        var materialId = Guid.NewGuid();
+        var otherMaterialId = Guid.NewGuid();
+        var nullFlagMaterialId = Guid.NewGuid();
+        db.Ado.ExecuteCommand(
+            "INSERT INTO dbo.MaterialGroup_Siem_2035655829 (Id, NId, IsDeleted)"
+            + " VALUES (@groupId, 'CylinderMaterialGroup', 0), (@otherGroupId, 'OtherGroup', 7)",
+            new { groupId, otherGroupId });
+        db.Ado.ExecuteCommand(
+            "INSERT INTO dbo.Material_Siemens_Si_170253665 (Id, NId, IsDeleted)"
+            + " VALUES (@materialId, 'Cylinder', 0), (@otherMaterialId, 'OtherMaterial', 9), (@nullFlagMaterialId, 'NullFlag', 0)",
+            new { materialId, otherMaterialId, nullFlagMaterialId });
+        db.Ado.ExecuteCommand(
+            "INSERT INTO dbo.[Material-To-Materia_299161986]"
+            + " (Material_Id, Material_IsDeleted, MaterialGroup_Id, MaterialGroup_IsDeleted)"
+            + " VALUES (@materialId, 0, @groupId, 0), (@otherMaterialId, 0, @groupId, 0),"
+            + " (@materialId, 0, @otherGroupId, 0), (@nullFlagMaterialId, NULL, @groupId, 0)",
+            new { materialId, groupId, otherMaterialId, otherGroupId, nullFlagMaterialId });
+
+        var groups = db.Queryable<MaterialGroup>()
+            .Includes(group => group.Materials)
+            .Where(group => group.NId == "CylinderMaterialGroup")
+            .ToList();
+        Assert.Equal(materialId, Assert.Single(Assert.Single(groups).Materials!).Id);
+
+        var materials = db.Queryable<Material>()
+            .Includes(material => material.MaterialGroups)
+            .Where(material => material.Id == materialId)
+            .ToList();
+        Assert.Equal(groupId, Assert.Single(Assert.Single(materials).MaterialGroups!).Id);
+    }
+
+    [Fact]
+    public void SqlSugarIncludesMaterialPropertiesUsingBothForeignKeyComponents()
+    {
+        using var db = CreateMaterialMappingClient();
+        db.Ado.ExecuteCommand($"CREATE TABLE dbo.MaterialProperty_S_1277555573 ({SqliteEntityColumns},"
+            + " Material_Id TEXT, Material_IsDeleted INTEGER, PropertyValue TEXT, PropertyType INTEGER, PropertyUoMNId TEXT)");
+
+        var materialId = Guid.NewGuid();
+        var otherMaterialId = Guid.NewGuid();
+        db.Ado.ExecuteCommand(
+            "INSERT INTO dbo.Material_Siemens_Si_170253665 (Id, Name, IsDeleted)"
+            + " VALUES (@materialId, 'Cylinder HRB2000', 0), (@otherMaterialId, 'Other material', 0)",
+            new { materialId, otherMaterialId });
+        db.Ado.ExecuteCommand(
+            "INSERT INTO dbo.MaterialProperty_S_1277555573 (Id, NId, Material_Id, Material_IsDeleted, PropertyValue)"
+            + " VALUES (@propertyId, 'Diameter', @materialId, 0, '20'),"
+            + " (@stalePropertyId, 'Stale', @materialId, 9, '99'),"
+            + " (@otherPropertyId, 'Other', @otherMaterialId, 0, '10')",
+            new { materialId, otherMaterialId, propertyId = Guid.NewGuid(),
+                stalePropertyId = Guid.NewGuid(), otherPropertyId = Guid.NewGuid() });
+
+        var materials = db.Queryable<Material>()
+            .Includes(material => material.Properties)
+            .Where(material => material.Name!.Contains("HRB2000"))
+            .ToList();
+
+        var material = Assert.Single(materials);
+        Assert.Equal(materialId, material.Id);
+        var property = Assert.Single(material.Properties!);
+        Assert.Equal("Diameter", property.NId);
+        Assert.Equal("20", property.PropertyValue);
+    }
+
+    [Fact]
+    public void SqlSugarIncludesProcessDefinitionsWithTheirSameTableDesign()
+    {
+        using var db = CreateSqliteMappingClient();
+        db.Ado.ExecuteCommand($"CREATE TABLE dbo.ProcessContextDefin_744805288 ({SqliteEntityColumns},"
+            + " Name TEXT, Description TEXT, ContextEntityType TEXT)");
+        db.Ado.ExecuteCommand($"CREATE TABLE dbo.ProcessDefinition__1680138349 ({SqliteEntityColumns},"
+            + " Name TEXT, Description TEXT, Revision TEXT, SourceRevision TEXT, IsCurrent INTEGER, TemplateNId TEXT,"
+            + " [Model.Design] TEXT, IsExecutable INTEGER)");
+        db.Ado.ExecuteCommand("CREATE TABLE dbo.[ProcessDefinition-T_814320492] ("
+            + "ProcessContextDefinition_Id TEXT, ProcessContextDefin_156915182 INTEGER,"
+            + " ProcessDefinition_Id TEXT, ProcessDefinition_IsDeleted INTEGER)");
+        var contextId = Guid.NewGuid();
+        var definitionId = Guid.NewGuid();
+        db.Ado.ExecuteCommand("INSERT INTO dbo.ProcessContextDefin_744805288 (Id, IsDeleted) VALUES (@contextId, 0)",
+            new { contextId });
+        db.Ado.ExecuteCommand("INSERT INTO dbo.ProcessDefinition__1680138349 (Id, IsDeleted, [Model.Design])"
+            + " VALUES (@definitionId, 0, 'workflow-model')", new { definitionId });
+        db.Ado.ExecuteCommand("INSERT INTO dbo.[ProcessDefinition-T_814320492] VALUES (@contextId, 0, @definitionId, 0)",
+            new { contextId, definitionId });
+
+        var projectedSql = new List<string>();
+        db.Aop.OnExecutingChangeSql = (sql, parameters) =>
+        {
+            projectedSql.Add(sql);
+            return new KeyValuePair<string, SugarParameter[]>(sql, parameters);
+        };
+        var context = Assert.Single(db.Queryable<ProcessContextDefinition>()
+            .Includes(row => row.ProcessDefinitions)
+            .ToList());
+        var definition = Assert.Single(context.ProcessDefinitions!);
+
+        Assert.Equal(definitionId, definition.Id);
+        Assert.Equal("workflow-model", definition.Design?.Model);
+        Assert.Contains(projectedSql, sql => sql.Contains("ProcessDefinition__1680138349", StringComparison.Ordinal)
+            && (sql.Contains("[Model.Design]", StringComparison.Ordinal) || sql.Contains("`Model.Design`", StringComparison.Ordinal)));
+        Assert.Equal("workflow-model", Assert.Single(db.Queryable<ProcessDefinition>().ToList()).Design?.Model);
+    }
+
+    [Fact]
+    public void SqlSugarResolvesShortenedAssociationColumnsInBothEquipmentConfigurationDirections()
+    {
+        using var db = CreateMappingClient(new ConfigureExternalServices().AddOpcenterMappings());
+        var toGroups = db.EntityMaintenance.GetEntityInfo<EquipmentConfiguration>()
+            .Columns.Single(column => column.PropertyName == nameof(EquipmentConfiguration.EquipmentGroupConfigurations)).Navigat;
+        var toConfigurations = db.EntityMaintenance.GetEntityInfo<EquipmentGroupConfiguration>()
+            .Columns.Single(column => column.PropertyName == nameof(EquipmentGroupConfiguration.EquipmentConfigurations)).Navigat;
+
+        Assert.Equal(NavigateType.ManyToMany, toGroups.GetNavigateType());
+        Assert.Equal(NavigateType.ManyToMany, toConfigurations.GetNavigateType());
+        Assert.Equal(toGroups.GetMappingType(), toConfigurations.GetMappingType());
+        Assert.Equal(toGroups.GetMappingAId(), toConfigurations.GetMappingBId());
+        Assert.Equal(toGroups.GetMappingBId(), toConfigurations.GetMappingAId());
+
+        var link = db.EntityMaintenance.GetEntityInfo(toGroups.GetMappingType());
+        Assert.Equal("dbo.EquipmentGroupConf_1916788568", link.DbTableName);
+        var groupId = link.Columns.Single(column => column.PropertyName == toGroups.GetMappingBId());
+        Assert.Equal("EquipmentGroupConf_1118171532", groupId.DbColumnName);
+        Assert.Equal(toGroups.GetWhereSql(), toConfigurations.GetWhereSql());
+        Assert.Contains("[related].[Id] = [EquipmentGroupConf_1916788568].[EquipmentGroupConf_1118171532]", toGroups.GetWhereSql());
+        Assert.Contains("[related].[IsDeleted] = [EquipmentGroupConf_1916788568].[EquipmentGroupConf_1004021465]", toGroups.GetWhereSql());
+        Assert.Contains("[related].[IsDeleted] = [EquipmentGroupConf_1916788568].[EquipmentConfigura_1094855428]", toGroups.GetWhereSql());
+    }
+
+    [Theory]
+    [InlineData(typeof(WorkProcessElement), nameof(WorkProcessElement.Outgoing),
+        nameof(WorkProcessLink.FromElement_Id), nameof(WorkProcessLink.FromElement_IsDeleted))]
+    [InlineData(typeof(WorkProcessElement), nameof(WorkProcessElement.Incoming),
+        nameof(WorkProcessLink.ToElement_Id), nameof(WorkProcessLink.ToElement_IsDeleted))]
+    [InlineData(typeof(MTUOperationMaterial), nameof(MTUOperationMaterial.MTUOperationsSource),
+        nameof(MTUOperationTracking.SourceMaterial_Id), nameof(MTUOperationTracking.SourceMaterial_IsDeleted))]
+    [InlineData(typeof(MTUOperationMaterial), nameof(MTUOperationMaterial.MTUOperationsDestination),
+        nameof(MTUOperationTracking.DestinationMaterial_Id), nameof(MTUOperationTracking.DestinationMaterial_IsDeleted))]
+    public void SqlSugarUsesTheConfirmedDirectionOfEachCompositeNavigation(
+        Type entityType, string property, string foreignId, string foreignIsDeleted)
+    {
+        using var db = CreateMappingClient(new ConfigureExternalServices().AddOpcenterMappings());
+        var navigation = db.EntityMaintenance.GetEntityInfo(entityType).Columns
+            .Single(column => column.PropertyName == property).Navigat;
+
+        Assert.Equal(NavigateType.Dynamic, navigation.GetNavigateType());
+        using var keys = JsonDocument.Parse(navigation.GetName());
+        var childProperties = keys.RootElement.EnumerateArray().ToDictionary(
+            key => key.GetProperty("m").GetString()!, key => key.GetProperty("c").GetString());
+        Assert.Equal(2, childProperties.Count);
+        Assert.Equal(foreignId, childProperties[nameof(EntityBase.Id)]);
+        Assert.Equal(foreignIsDeleted, childProperties[nameof(Entity.IsDeleted)]);
+    }
+
+    [Fact]
     public void SqlSugarForeignKeyDeletionFlagsStayOutsideODataContracts()
     {
         var flags = typeof(EntityBase).Assembly.GetExportedTypes()
@@ -985,9 +1436,35 @@ public sealed class OpcenterSdkTests
         });
     }
 
+    private static SqlSugarClient CreateMaterialMappingClient()
+    {
+        var db = CreateSqliteMappingClient();
+        db.Ado.ExecuteCommand($"CREATE TABLE dbo.Material_Siemens_Si_170253665 ({SqliteEntityColumns},"
+            + " Name TEXT, Description TEXT, UId TEXT, Revision TEXT, SourceRevision TEXT, IsCurrent INTEGER,"
+            + " UoMNId TEXT, TemplateNId TEXT)");
+        return db;
+    }
+
+    private static SqlSugarClient CreateSqliteMappingClient()
+    {
+        var db = new SqlSugarClient(new ConnectionConfig
+        {
+            DbType = DbType.Sqlite,
+            ConnectionString = "Data Source=:memory:",
+            ConfigureExternalServices = new ConfigureExternalServices().AddOpcenterMappings()
+        });
+        db.Ado.Open();
+        db.Ado.ExecuteCommand("ATTACH DATABASE ':memory:' AS dbo");
+        return db;
+    }
+
     private static HttpClient Configure(Func<HttpRequestMessage, Task<string>> response)
     {
-        var client = new HttpClient(new StubHandler(response));
+        var client = new HttpClient(new StubHandler(request =>
+        {
+            Assert.Equal("Bearer", request.Headers.Authorization?.Scheme);
+            return response(request);
+        }));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "test-token");
         OpcenterSdk.Configure("opcenter.test", httpClient: client);
         return client;
@@ -1000,23 +1477,30 @@ public sealed class OpcenterSdkTests
 
     private sealed class StubHandler : HttpMessageHandler
     {
-        private readonly Func<HttpRequestMessage, Task<string>> _response;
+        private readonly Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> _response;
 
         internal StubHandler(Func<HttpRequestMessage, Task<string>> response)
+            : this(async (request, _) =>
+            {
+                var json = await response(request).ConfigureAwait(false);
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(json, Encoding.UTF8, "application/json")
+                };
+            })
+        {
+        }
+
+        internal StubHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> response)
         {
             _response = response;
         }
 
-        protected override async Task<HttpResponseMessage> SendAsync(
+        protected override Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
-            Assert.Equal("Bearer", request.Headers.Authorization?.Scheme);
-            var json = await _response(request).ConfigureAwait(false);
-            return new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new StringContent(json, Encoding.UTF8, "application/json")
-            };
+            return _response(request, cancellationToken);
         }
     }
 }

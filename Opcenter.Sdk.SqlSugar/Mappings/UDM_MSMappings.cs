@@ -45,6 +45,9 @@ internal sealed class UDM_MSMappings : StandardEntityMappings
     protected override IReadOnlyDictionary<(Type Entity, string Property), string> Navigations { get; } =
         new Dictionary<(Type, string), string>
         {
+            [(typeof(Operation), nameof(Operation.ProcessParameters))] = ToChildren(
+                nameof(OperationUserField.Operation_Id),
+                nameof(OperationUserField.Operation_IsDeleted)),
             [(typeof(BillOfMaterials), nameof(BillOfMaterials.BillOfMaterialsItems))] = ToChildren(
                 nameof(BillOfMaterialsItem.BillOfMaterials_Id), nameof(BillOfMaterialsItem.BillOfMaterials_IsDeleted)),
             [(typeof(BillOfMaterials), nameof(BillOfMaterials.BillOfMaterialsUserFields))] = ToChildren(

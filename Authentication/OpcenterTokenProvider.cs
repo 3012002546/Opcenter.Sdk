@@ -9,13 +9,13 @@ namespace Opcenter.Sdk;
 
 internal sealed class OpcenterTokenProvider
 {
-    private const int DefaultTokenLifetimeSeconds = 600;
+    private const int DefaultTokenLifetimeSeconds = 500;
 
     private readonly HttpClient _httpClient;
     private readonly Uri _endpoint;
     private readonly string _username;
     private readonly string _password;
-    private readonly AuthenticationHeaderValue? _clientAuthorization;
+    private readonly AuthenticationHeaderValue _tokenAuthorization;
     private readonly SemaphoreSlim _tokenLock = new(1, 1);
     private AccessToken? _current;
 
@@ -35,10 +35,10 @@ internal sealed class OpcenterTokenProvider
         }
 
         _httpClient = httpClient;
-        _endpoint = new Uri(applicationRoot, "/OAuth/Token");
+        _endpoint = new Uri(applicationRoot, "/sit-auth/OAuth/Token");
         _username = username;
         _password = password;
-        _clientAuthorization = ReadClientAuthorization(httpClient);
+        _tokenAuthorization = ReadClientAuthorization(httpClient) ?? CreateBasicAuthorization($"{username}:{password}");
     }
 
     internal async Task<AccessToken> GetTokenAsync(CancellationToken cancellationToken)
@@ -85,7 +85,7 @@ internal sealed class OpcenterTokenProvider
                 ["password"] = _password
             })
         };
-        request.Headers.Authorization = _clientAuthorization;
+        request.Headers.Authorization = _tokenAuthorization;
 
         var requestedAt = DateTimeOffset.UtcNow;
         using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
@@ -130,6 +130,11 @@ internal sealed class OpcenterTokenProvider
         }
 
         var credential = $"{WebUtility.UrlEncode(clientId)}:{WebUtility.UrlEncode(clientSecret)}";
+        return CreateBasicAuthorization(credential);
+    }
+
+    private static AuthenticationHeaderValue CreateBasicAuthorization(string credential)
+    {
         return new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(credential)));
     }
 

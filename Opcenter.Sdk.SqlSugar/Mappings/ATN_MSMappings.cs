@@ -56,6 +56,12 @@ internal sealed class ATN_MSMappings : StandardEntityMappings
     protected override IReadOnlyDictionary<(Type Entity, string Property), string> Navigations { get; } =
         new Dictionary<(Type, string), string>
         {
+            [(typeof(AutomationNodeInstance), nameof(AutomationNodeInstance.Parameters))] = ToChildren(
+                nameof(AutomationNodeInstanceParameter.AutomationNodeInstance_Id),
+                nameof(AutomationNodeInstanceParameter.AutomationNodeInstance_IsDeleted)),
+            [(typeof(AutomationNodeType), nameof(AutomationNodeType.Parameters))] = ToChildren(
+                nameof(AutomationNodeTypeParameter.AutomationNodeType_Id),
+                nameof(AutomationNodeTypeParameter.AutomationNodeType_IsDeleted)),
             [(typeof(AutomationNodeInstance), nameof(AutomationNodeInstance.AutomationNodeType))] = ToParent(
                 nameof(AutomationNodeInstance.AutomationNodeType_Id), nameof(AutomationNodeInstance.AutomationNodeType_IsDeleted)),
             [(typeof(AutomationNodeInstanceParameter), nameof(AutomationNodeInstanceParameter.AutomationNodeInstance))] = ToParent(

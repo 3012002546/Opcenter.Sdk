@@ -17,6 +17,16 @@ public static class OpcenterSdk
     private static OpcenterODataClient? _client;
 
     /// <summary>
+    /// Raised immediately before an OData HTTP request is sent.
+    /// </summary>
+    public static event EventHandler<ODataRequestEventArgs>? RequestSending;
+
+    /// <summary>
+    /// Raised after an OData HTTP response is received or the HTTP operation fails.
+    /// </summary>
+    public static event EventHandler<ODataRequestCompletedEventArgs>? RequestCompleted;
+
+    /// <summary>
     /// Configures the Opcenter server, optional plant, and authentication for the current process.
     /// </summary>
     /// <param name="serverAddress">
@@ -161,6 +171,18 @@ public static class OpcenterSdk
     }
 
     internal static Uri ApplicationRoot => GetClient().ApplicationRoot;
+
+    internal static Uri GetQueryAddress(string app, string entitySet, string query)
+    {
+        return GetClient().GetQueryAddress(app, entitySet, query);
+    }
+
+    internal static (
+        EventHandler<ODataRequestEventArgs>? Sending,
+        EventHandler<ODataRequestCompletedEventArgs>? Completed) GetRequestHandlers()
+    {
+        return (RequestSending, RequestCompleted);
+    }
 
     private static OpcenterODataClient GetClient()
     {

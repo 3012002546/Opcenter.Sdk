@@ -23,6 +23,9 @@ internal sealed class ALG_OPMappings : StandardEntityMappings
     protected override IReadOnlyDictionary<(Type Entity, string Property), string> Navigations { get; } =
         new Dictionary<(Type, string), string>
         {
+            [(typeof(ApplicationLog), nameof(ApplicationLog.ApplicationLogParameters))] = ToChildren(
+                nameof(ApplicationLogParameters.ApplicationLog_Id),
+                nameof(ApplicationLogParameters.ApplicationLog_IsDeleted)),
             [(typeof(ApplicationLogParameters), nameof(ApplicationLogParameters.ApplicationLog))] = ToParent(
                 nameof(ApplicationLogParameters.ApplicationLog_Id), nameof(ApplicationLogParameters.ApplicationLog_IsDeleted))
         };

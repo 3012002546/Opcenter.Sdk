@@ -250,6 +250,24 @@ public sealed class ODataEntityQuery<TEntity> where TEntity : EntityBase
     }
 
     /// <summary>
+    /// Returns the encoded query options or the absolute OData request URL.
+    /// </summary>
+    /// <param name="absolute">
+    /// True to include the configured Opcenter address and entity set path.
+    /// </param>
+    public string ToUrl(bool absolute)
+    {
+        var query = ToUrl();
+        if (!absolute)
+        {
+            return query;
+        }
+
+        var entitySet = EntitySet;
+        return OpcenterSdk.GetQueryAddress(entitySet.App, entitySet.Name, query).AbsoluteUri;
+    }
+
+    /// <summary>
     /// Reads all pages of matching entities from Opcenter.
     /// </summary>
     /// <param name="cancellationToken">

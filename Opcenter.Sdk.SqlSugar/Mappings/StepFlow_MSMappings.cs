@@ -29,6 +29,9 @@ internal sealed class StepFlow_MSMappings : StandardEntityMappings
     protected override IReadOnlyDictionary<(Type Entity, string Property), string> Navigations { get; } =
         new Dictionary<(Type, string), string>
         {
+            [(typeof(StepTemplate), nameof(StepTemplate.Transitions))] = ToChildren(
+                nameof(StepTemplateTransition.ParentStep_Id),
+                nameof(StepTemplateTransition.ParentStep_IsDeleted)),
             [(typeof(StepDefinition), nameof(StepDefinition.StepFlowDefinition))] = ToParent(
                 nameof(StepDefinition.StepFlowDefinition_Id), nameof(StepDefinition.StepFlowDefinition_IsDeleted)),
             [(typeof(StepDefinition), nameof(StepDefinition.StepDefinitionTransitions))] = ToChildren(

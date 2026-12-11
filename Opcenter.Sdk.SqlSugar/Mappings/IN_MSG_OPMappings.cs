@@ -24,6 +24,9 @@ internal sealed class IN_MSG_OPMappings : StandardEntityMappings
     protected override IReadOnlyDictionary<(Type Entity, string Property), string> Navigations { get; } =
         new Dictionary<(Type, string), string>
         {
+            [(typeof(MsgQueue), nameof(MsgQueue.Dictionaries))] = ToChildren(
+                nameof(MsgQueueDictionary.MsgQueue_Id),
+                nameof(MsgQueueDictionary.MsgQueue_IsDeleted)),
             [(typeof(MsgQueueDictionary), nameof(MsgQueueDictionary.MsgQueue))] = ToParent(
                 nameof(MsgQueueDictionary.MsgQueue_Id), nameof(MsgQueueDictionary.MsgQueue_IsDeleted))
         };

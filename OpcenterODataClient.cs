@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -204,7 +205,7 @@ public sealed class OpcenterODataClient
         }
     }
 
-    private Uri GetQueryAddress(string app, string entitySet, string? query)
+    internal Uri GetQueryAddress(string app, string entitySet, string? query)
     {
         ODataRoute.ValidateSegment(app, nameof(app));
         ODataRoute.ValidateSegment(entitySet, nameof(entitySet));
@@ -231,25 +232,92 @@ public sealed class OpcenterODataClient
 
     private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage message, CancellationToken cancellationToken)
     {
-        if (_tokenProvider is null)
+        var token = _tokenProvider is null
+            ? null
+            : await _tokenProvider.GetTokenAsync(cancellationToken).ConfigureAwait(false);
+        if (token is not null)
         {
-            if (_requiresSdkToken)
-            {
-                throw new InvalidOperationException("Supply the Opcenter username and password or an authenticated HttpClient to OpcenterSdk.Configure.");
-            }
-
-            return await _httpClient.SendAsync(message, cancellationToken).ConfigureAwait(false);
+            message.Headers.Authorization = token.Header;
+        }
+        else if (_requiresSdkToken)
+        {
+            throw new InvalidOperationException("Supply the Opcenter username and password or an authenticated HttpClient to OpcenterSdk.Configure.");
         }
 
-        var token = await _tokenProvider.GetTokenAsync(cancellationToken).ConfigureAwait(false);
-        message.Headers.Authorization = token.Header;
-
-        var result = await _httpClient.SendAsync(message, cancellationToken).ConfigureAwait(false);
-        if (result.StatusCode == HttpStatusCode.Unauthorized)
+        var (sending, completed) = OpcenterSdk.GetRequestHandlers();
+        ODataRequestEventArgs? request = null;
+        if (sending is not null || completed is not null)
         {
-            _tokenProvider.Invalidate(token);
+            var body = message.Content is null
+                ? null
+                : await message.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            request = new ODataRequestEventArgs(message.Method, message.RequestUri!, body);
+            Notify(sending, request);
+        }
+
+        // The default HTTP completion mode also buffers the response body within the request timeout.
+        var timer = completed is null ? null : Stopwatch.StartNew();
+        HttpResponseMessage result;
+        try
+        {
+            result = await _httpClient.SendAsync(message, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            timer?.Stop();
+            if (request is not null && timer is not null)
+            {
+                Notify(completed, new ODataRequestCompletedEventArgs(request, null, null, timer.Elapsed, exception));
+            }
+
+            throw;
+        }
+
+        timer?.Stop();
+        if (token is not null && result.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            _tokenProvider?.Invalidate(token);
+        }
+
+        if (request is not null && timer is not null)
+        {
+            var body = await CaptureResponseBodyAsync(result.Content).ConfigureAwait(false);
+            Notify(completed, new ODataRequestCompletedEventArgs(request, result.StatusCode, body, timer.Elapsed, null));
         }
 
         return result;
+    }
+
+    private static async Task<string?> CaptureResponseBodyAsync(HttpContent content)
+    {
+        try
+        {
+            return await content.ReadAsStringAsync().ConfigureAwait(false);
+        }
+        catch (InvalidOperationException)
+        {
+            // An invalid response charset must not change normal response handling.
+            return null;
+        }
+    }
+
+    private void Notify<TEventArgs>(EventHandler<TEventArgs>? handlers, TEventArgs args) where TEventArgs : EventArgs
+    {
+        if (handlers is null)
+        {
+            return;
+        }
+
+        foreach (EventHandler<TEventArgs> handler in handlers.GetInvocationList())
+        {
+            try
+            {
+                handler(this, args);
+            }
+            catch (Exception)
+            {
+                // Keep logging failures from affecting the request or other subscribers.
+            }
+        }
     }
 }

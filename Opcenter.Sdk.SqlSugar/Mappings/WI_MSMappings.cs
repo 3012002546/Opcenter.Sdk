@@ -40,6 +40,9 @@ internal sealed class WI_MSMappings : StandardEntityMappings
     protected override IReadOnlyDictionary<(Type Entity, string Property), string> Navigations { get; } =
         new Dictionary<(Type, string), string>
         {
+            [(typeof(WorkInstructionDefinition), nameof(WorkInstructionDefinition.Parameters))] = ToChildren(
+                nameof(WorkInstructionDefinitionParameter.WorkInstructionDefinition_Id),
+                nameof(WorkInstructionDefinitionParameter.WorkInstructionDefinition_IsDeleted)),
             [(typeof(WorkInstructionDefinitionParameter), nameof(WorkInstructionDefinitionParameter.WorkInstructionDefinition))] = ToParent(
                 nameof(WorkInstructionDefinitionParameter.WorkInstructionDefinition_Id), nameof(WorkInstructionDefinitionParameter.WorkInstructionDefinition_IsDeleted)),
             [(typeof(WorkInstructionTemplate), nameof(WorkInstructionTemplate.WorkInstructionTemplateParameters))] = ToChildren(

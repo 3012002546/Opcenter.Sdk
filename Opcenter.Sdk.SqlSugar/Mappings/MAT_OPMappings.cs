@@ -60,6 +60,24 @@ internal sealed class MAT_OPMappings : StandardEntityMappings
     protected override IReadOnlyDictionary<(Type Entity, string Property), string> Navigations { get; } =
         new Dictionary<(Type, string), string>
         {
+            [(typeof(MaterialLot), nameof(MaterialLot.Properties))] = ToChildren(
+                nameof(MaterialLotProperty.MaterialLot_Id),
+                nameof(MaterialLotProperty.MaterialLot_IsDeleted)),
+            [(typeof(MaterialLotTemplate), nameof(MaterialLotTemplate.Properties))] = ToChildren(
+                nameof(MaterialLotTemplateProperty.MaterialLotTemplate_Id),
+                nameof(MaterialLotTemplateProperty.MaterialLotTemplate_IsDeleted)),
+            [(typeof(MaterialTrackingUnit), nameof(MaterialTrackingUnit.Properties))] = ToChildren(
+                nameof(MaterialTrackingUnitProperty.MaterialTrackingUnit_Id),
+                nameof(MaterialTrackingUnitProperty.MaterialTrackingUnit_IsDeleted)),
+            [(typeof(MaterialTrackingUnitAggregate), nameof(MaterialTrackingUnitAggregate.Properties))] = ToChildren(
+                nameof(MaterialTrackingUnitAggregateProperty.MaterialTrackingUnitAggregate_Id),
+                nameof(MaterialTrackingUnitAggregateProperty.MaterialTrackingUnitAggregate_IsDeleted)),
+            [(typeof(MaterialTrackingUnitAggregateTemplate), nameof(MaterialTrackingUnitAggregateTemplate.Properties))] = ToChildren(
+                nameof(MaterialTrackingUnitAggregateTemplateProperty.MaterialTrackingUnitAggregateTemplate_Id),
+                nameof(MaterialTrackingUnitAggregateTemplateProperty.MaterialTrackingUnitAggregateTemplate_IsDeleted)),
+            [(typeof(MaterialTrackingUnitTemplate), nameof(MaterialTrackingUnitTemplate.Properties))] = ToChildren(
+                nameof(MaterialTrackingUnitTemplateProperty.MaterialTrackingUnitTemplate_Id),
+                nameof(MaterialTrackingUnitTemplateProperty.MaterialTrackingUnitTemplate_IsDeleted)),
             [(typeof(MaterialLot), nameof(MaterialLot.MaterialTrackingUnits))] = ToChildren(
                 nameof(MaterialTrackingUnit.MaterialLot_Id), nameof(MaterialTrackingUnit.MaterialLot_IsDeleted)),
             [(typeof(MaterialLotProperty), nameof(MaterialLotProperty.MaterialLot))] = ToParent(

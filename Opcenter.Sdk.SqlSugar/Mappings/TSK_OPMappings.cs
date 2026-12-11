@@ -43,6 +43,12 @@ internal sealed class TSK_OPMappings : StandardEntityMappings
     protected override IReadOnlyDictionary<(Type Entity, string Property), string> Navigations { get; } =
         new Dictionary<(Type, string), string>
         {
+            [(typeof(Task), nameof(Task.Contexts))] = ToChildren(
+                nameof(TaskContext.Task_Id),
+                nameof(TaskContext.Task_IsDeleted)),
+            [(typeof(TaskContext), nameof(TaskContext.UserFields))] = ToChildren(
+                nameof(TaskContextUserField.TaskContext_Id),
+                nameof(TaskContextUserField.TaskContext_IsDeleted)),
             [(typeof(Task), nameof(Task.TaskParameters))] = ToChildren(
                 nameof(TaskParameter.Task_Id), nameof(TaskParameter.Task_IsDeleted)),
             [(typeof(TaskContext), nameof(TaskContext.Task))] = ToParent(

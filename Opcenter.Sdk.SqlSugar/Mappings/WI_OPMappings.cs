@@ -45,6 +45,21 @@ internal sealed class WI_OPMappings : StandardEntityMappings
     protected override IReadOnlyDictionary<(Type Entity, string Property), string> Navigations { get; } =
         new Dictionary<(Type, string), string>
         {
+            [(typeof(WorkInstruction), nameof(WorkInstruction.Parameters))] = ToChildren(
+                nameof(WorkInstructionParameter.WorkInstruction_Id),
+                nameof(WorkInstructionParameter.WorkInstruction_IsDeleted)),
+            [(typeof(WorkInstruction), nameof(WorkInstruction.Sections))] = ToChildren(
+                nameof(WorkInstructionSection.WorkInstruction_Id),
+                nameof(WorkInstructionSection.WorkInstruction_IsDeleted)),
+            [(typeof(WorkInstructionSection), nameof(WorkInstructionSection.Steps))] = ToChildren(
+                nameof(WorkInstructionStep.WorkInstructionSection_Id),
+                nameof(WorkInstructionStep.WorkInstructionSection_IsDeleted)),
+            [(typeof(WorkInstructionStep), nameof(WorkInstructionStep.Items))] = ToChildren(
+                nameof(WorkInstructionStepItem.WorkInstructionStep_Id),
+                nameof(WorkInstructionStepItem.WorkInstructionStep_IsDeleted)),
+            [(typeof(WorkInstructionStepItem), nameof(WorkInstructionStepItem.Limit))] = ToChildren(
+                nameof(WorkInstructionStepItemLimit.WorkInstructionStepItem_Id),
+                nameof(WorkInstructionStepItemLimit.WorkInstructionStepItem_IsDeleted)),
             [(typeof(WorkInstructionParameter), nameof(WorkInstructionParameter.WorkInstruction))] = ToParent(
                 nameof(WorkInstructionParameter.WorkInstruction_Id), nameof(WorkInstructionParameter.WorkInstruction_IsDeleted)),
             [(typeof(WorkInstructionSection), nameof(WorkInstructionSection.WorkInstruction))] = ToParent(

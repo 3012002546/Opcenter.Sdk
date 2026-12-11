@@ -1,11 +1,50 @@
 using Opcenter.Sdk.Librarys.CHR_OP.Entities;
+using global::SqlSugar;
 
 namespace Opcenter.Sdk.SqlSugar.Mappings;
 
 internal sealed class CHR_OPMappings : StandardEntityMappings
 {
+    private const string CandidateSerialTable = "dbo.CandidateSerial_Si_1322327770";
+    private const string PartBasedChrReprContainerTable = "dbo.PartBasedChrReprCon_649761839";
+    private const string InspectionExecutionEngineTable = "dbo.InspectionExecutio_1268541852";
+    private const string TimeBasedInspectionExecutionEngineTable = "dbo.TimeBasedInspection_505718701";
+
+    private static readonly AssociationTable SerialContainers = new(
+        typeof(CandidateSerialContainerLink),
+        "dbo.CandidateSerial-To_1786704890",
+        new(CandidateSerialTable,
+            nameof(CandidateSerialContainerLink.CandidateSerial_Id),
+            nameof(CandidateSerialContainerLink.CandidateSerial_IsDeleted)),
+        new(PartBasedChrReprContainerTable,
+            nameof(CandidateSerialContainerLink.PartBasedChrReprContainer_Id),
+            nameof(CandidateSerialContainerLink.PartBasedChrReprContainer_IsDeleted)));
+
+    private static readonly AssociationTable EngineContainers = new(
+        typeof(InspectionEngineContainerLink),
+        "dbo.InspectionExecutio_1604663079",
+        new(InspectionExecutionEngineTable,
+            nameof(InspectionEngineContainerLink.InspectionExecutionEngine_Id),
+            nameof(InspectionEngineContainerLink.InspectionExecutionEngine_IsDeleted)),
+        new(PartBasedChrReprContainerTable,
+            nameof(InspectionEngineContainerLink.PartBasedChrReprContainer_Id),
+            nameof(InspectionEngineContainerLink.PartBasedChrReprContainer_IsDeleted)));
+
+    private static readonly AssociationTable TimedEngineContainers = new(
+        typeof(TimeBasedInspectionContainerLink),
+        "dbo.TimeBasedInspectio_1883287830",
+        new(PartBasedChrReprContainerTable,
+            nameof(TimeBasedInspectionContainerLink.PartBasedChrReprContainer_Id),
+            nameof(TimeBasedInspectionContainerLink.PartBasedChrReprContainer_IsDeleted)),
+        new(TimeBasedInspectionExecutionEngineTable,
+            nameof(TimeBasedInspectionContainerLink.TimeBasedInspectionExecutionEngine_Id),
+            nameof(TimeBasedInspectionContainerLink.TimeBasedInspectionExecutionEngine_IsDeleted)));
+
     protected override IReadOnlyDictionary<Type, string> Tables { get; } = new Dictionary<Type, string>
     {
+        [typeof(CandidateSerialContainerLink)] = SerialContainers.Table,
+        [typeof(InspectionEngineContainerLink)] = EngineContainers.Table,
+        [typeof(TimeBasedInspectionContainerLink)] = TimedEngineContainers.Table,
         [typeof(InspectionOrder)] = "dbo.InspectionOrder_Si_2142042601",
         [typeof(InspectionOrderOperation)] = "dbo.InspectionOrderOpe_1945494355",
         [typeof(InspectionOrderOperationWorkProcess)] = "dbo.InspectionOrderOper_393142955",
@@ -16,10 +55,10 @@ internal sealed class CHR_OPMappings : StandardEntityMappings
         [typeof(VisualDetectedFailure)] = "dbo.VisualDetectedFailu_686437194",
         [typeof(RuntimeCharacteristicRepresentationContainer)] = "dbo.RuntimeCharacteristi_58800709",
         [typeof(InspectionAcquisitionContext)] = "dbo.InspectionAcquisiti_557646680",
-        [typeof(InspectionExecutionEngine)] = "dbo.InspectionExecutio_1268541852",
-        [typeof(TimeBasedInspectionExecutionEngine)] = "dbo.TimeBasedInspection_505718701",
-        [typeof(PartBasedChrReprContainer)] = "dbo.PartBasedChrReprCon_649761839",
-        [typeof(CandidateSerial)] = "dbo.CandidateSerial_Si_1322327770"
+        [typeof(InspectionExecutionEngine)] = InspectionExecutionEngineTable,
+        [typeof(TimeBasedInspectionExecutionEngine)] = TimeBasedInspectionExecutionEngineTable,
+        [typeof(PartBasedChrReprContainer)] = PartBasedChrReprContainerTable,
+        [typeof(CandidateSerial)] = CandidateSerialTable
     };
 
     protected override IReadOnlyDictionary<(Type Entity, string Property), bool> DatabaseNullability { get; } =
@@ -90,4 +129,48 @@ internal sealed class CHR_OPMappings : StandardEntityMappings
             [(typeof(RuntimeCharacteristicRepresentationContainer), nameof(RuntimeCharacteristicRepresentationContainer.RuntimeChrRepresentations))] = ToChildren(
                 nameof(RuntimeCharacteristicRepresentation.RuntimeChrReprContainer_Id), nameof(RuntimeCharacteristicRepresentation.RuntimeChrReprContainer_IsDeleted))
         };
+
+    protected override IReadOnlyDictionary<(Type Entity, string Property), Func<Navigate>> AssociationNavigations { get; } =
+        new Dictionary<(Type, string), Func<Navigate>>
+        {
+            [(typeof(CandidateSerial), nameof(CandidateSerial.Containers))] = SerialContainers.FromLeft,
+            [(typeof(InspectionExecutionEngine), nameof(InspectionExecutionEngine.Containers))] = EngineContainers.FromLeft,
+            [(typeof(PartBasedChrReprContainer), nameof(PartBasedChrReprContainer.TimeBasedInspectionExecutionEngine))] = TimedEngineContainers.FromLeft,
+            [(typeof(PartBasedChrReprContainer), nameof(PartBasedChrReprContainer.Serials))] = SerialContainers.FromRight,
+            [(typeof(PartBasedChrReprContainer), nameof(PartBasedChrReprContainer.InspectionExecutionEngines))] = EngineContainers.FromRight,
+            [(typeof(TimeBasedInspectionExecutionEngine), nameof(TimeBasedInspectionExecutionEngine.Containers))] = TimedEngineContainers.FromRight
+        };
+
+    internal sealed class CandidateSerialContainerLink
+    {
+        public Guid CandidateSerial_Id { get; set; }
+
+        public long? CandidateSerial_IsDeleted { get; set; }
+
+        public Guid PartBasedChrReprContainer_Id { get; set; }
+
+        public long? PartBasedChrReprContainer_IsDeleted { get; set; }
+    }
+
+    internal sealed class InspectionEngineContainerLink
+    {
+        public Guid InspectionExecutionEngine_Id { get; set; }
+
+        public long? InspectionExecutionEngine_IsDeleted { get; set; }
+
+        public Guid PartBasedChrReprContainer_Id { get; set; }
+
+        public long? PartBasedChrReprContainer_IsDeleted { get; set; }
+    }
+
+    internal sealed class TimeBasedInspectionContainerLink
+    {
+        public Guid PartBasedChrReprContainer_Id { get; set; }
+
+        public long? PartBasedChrReprContainer_IsDeleted { get; set; }
+
+        public Guid TimeBasedInspectionExecutionEngine_Id { get; set; }
+
+        public long? TimeBasedInspectionExecutionEngine_IsDeleted { get; set; }
+    }
 }

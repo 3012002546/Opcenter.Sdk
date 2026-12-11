@@ -30,6 +30,18 @@ internal sealed class HNS_MSMappings : StandardEntityMappings
     protected override IReadOnlyDictionary<(Type Entity, string Property), string> Navigations { get; } =
         new Dictionary<(Type, string), string>
         {
+            [(typeof(HazardAndSafetyConfiguration), nameof(HazardAndSafetyConfiguration.StatementsOfConfiguration))] = ToChildren(
+                nameof(HazardAndSafetyStatementsOfConfiguration.Configuration_Id),
+                nameof(HazardAndSafetyStatementsOfConfiguration.Configuration_IsDeleted)),
+            [(typeof(HazardAndSafetyConfiguration), nameof(HazardAndSafetyConfiguration.PictogramsOfConfiguration))] = ToChildren(
+                nameof(HazardAndSafetyPictogramsOfConfiguration.Configuration_Id),
+                nameof(HazardAndSafetyPictogramsOfConfiguration.Configuration_IsDeleted)),
+            [(typeof(HazardAndSafetyPictogram), nameof(HazardAndSafetyPictogram.PictogramsOfConfiguration))] = ToChildren(
+                nameof(HazardAndSafetyPictogramsOfConfiguration.Pictogram_Id),
+                nameof(HazardAndSafetyPictogramsOfConfiguration.Pictogram_IsDeleted)),
+            [(typeof(HazardAndSafetyStatement), nameof(HazardAndSafetyStatement.StatementsOfConfiguration))] = ToChildren(
+                nameof(HazardAndSafetyStatementsOfConfiguration.Statement_Id),
+                nameof(HazardAndSafetyStatementsOfConfiguration.Statement_IsDeleted)),
             [(typeof(HazardAndSafetyPictogramsOfConfiguration), nameof(HazardAndSafetyPictogramsOfConfiguration.Configuration))] = ToParent(
                 nameof(HazardAndSafetyPictogramsOfConfiguration.Configuration_Id), nameof(HazardAndSafetyPictogramsOfConfiguration.Configuration_IsDeleted)),
             [(typeof(HazardAndSafetyPictogramsOfConfiguration), nameof(HazardAndSafetyPictogramsOfConfiguration.Pictogram))] = ToParent(

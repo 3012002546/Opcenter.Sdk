@@ -31,6 +31,7 @@ public static class OpcenterSqlSugarExtensions
             services.ReflectionInoCacheService = new OwnedEntityMetadataCache(services.ReflectionInoCacheService);
         }
 
+        NavigationProjection.RegisterQueryableHook();
         return services;
     }
 }

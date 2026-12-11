@@ -54,6 +54,9 @@ internal sealed class PICore_MSMappings : StandardEntityMappings
     protected override IReadOnlyDictionary<(Type Entity, string Property), string> Navigations { get; } =
         new Dictionary<(Type, string), string>
         {
+            [(typeof(WorkMaster), nameof(WorkMaster.HeaderParameters))] = ToChildren(
+                nameof(WorkMasterHeaderParameter.WorkMaster_Id),
+                nameof(WorkMasterHeaderParameter.WorkMaster_IsDeleted)),
             [(typeof(OperationEquipmentSpecification), nameof(OperationEquipmentSpecification.WorkMasterOperation))] = ToParent(
                 nameof(OperationEquipmentSpecification.WorkMasterOperation_Id), nameof(OperationEquipmentSpecification.WorkMasterOperation_IsDeleted)),
             [(typeof(OperationMaterialSpecification), nameof(OperationMaterialSpecification.Direction))] = ToParent(
