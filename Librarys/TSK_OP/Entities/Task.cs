@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.TSK_OP.Reading;
 using Opcenter.Sdk.Librarys.UDM_RF.Reading;
 
@@ -9,6 +10,8 @@ namespace Opcenter.Sdk.Librarys.TSK_OP.Entities;
 [OpcenterApp(OpcenterApps.Task)]
 public class Task : Entity<Task>
 {
+    private List<TaskFacet>? _facets;
+
     /// <summary>
     /// The natural key identifier of the Task. Maximum length: 255 Part of the logical key in the Opcenter
     /// model.
@@ -96,4 +99,15 @@ public class Task : Entity<Task>
     /// </summary>
     [PublishedIn(OpcenterApps.OPCTasks, OpcenterApps.PICore, OpcenterApps.SBTask, OpcenterApps.Task, OpcenterApps.UDM, OpcenterApps.WITask)]
     public List<TaskParameter>? TaskParameters { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this Task. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<TaskFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<Task>.Attach(this, value);
+    }
 }

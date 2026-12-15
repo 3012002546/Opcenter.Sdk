@@ -8,6 +8,8 @@ namespace Opcenter.Sdk.Librarys.CHR_OP.Entities;
 [OpcenterApp(OpcenterApps.WorkInstruction)]
 public class InspectionOrderOperation : Entity<InspectionOrderOperation>
 {
+    private List<InspectionOrderOperationFacet>? _facets;
+
     /// <summary>
     /// Natural Identifier of Inspection Order Operation. Maximum length: 255
     /// </summary>
@@ -74,4 +76,15 @@ public class InspectionOrderOperation : Entity<InspectionOrderOperation>
     [JsonIgnore]
     [PublishedIn]
     public long? InspectionOrder_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this InspectionOrderOperation. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<InspectionOrderOperationFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<InspectionOrderOperation>.Attach(this, value);
+    }
 }

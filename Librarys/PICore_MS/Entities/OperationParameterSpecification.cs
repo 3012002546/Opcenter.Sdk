@@ -10,6 +10,8 @@ namespace Opcenter.Sdk.Librarys.PICore_MS.Entities;
 [OpcenterApp(OpcenterApps.PICore)]
 public class OperationParameterSpecification : Entity<OperationParameterSpecification>
 {
+    private List<OperationParameterSpecificationFacet>? _facets;
+
     /// <summary>
     /// The natural identifier of the operation parameter. Maximum length: 255
     /// </summary>
@@ -133,4 +135,15 @@ public class OperationParameterSpecification : Entity<OperationParameterSpecific
     [JsonIgnore]
     [PublishedIn]
     public long? WorkMasterOperation_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this OperationParameterSpecification. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<OperationParameterSpecificationFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<OperationParameterSpecification>.Attach(this, value);
+    }
 }

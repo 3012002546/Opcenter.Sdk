@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.IN_MSG_OP.Entities;
 
 /// <summary>
@@ -6,6 +8,8 @@ namespace Opcenter.Sdk.Librarys.IN_MSG_OP.Entities;
 [OpcenterApp(OpcenterApps.OPCUAHandshakeForPR)]
 public class OutMsgQueue : Entity<OutMsgQueue>
 {
+    private List<OutMsgQueueFacet>? _facets;
+
     /// <summary>
     /// Timestamp of the message.
     /// </summary>
@@ -32,4 +36,15 @@ public class OutMsgQueue : Entity<OutMsgQueue>
     /// model.
     /// </summary>
     public long MessageId { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this OutMsgQueue. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<OutMsgQueueFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<OutMsgQueue>.Attach(this, value);
+    }
 }

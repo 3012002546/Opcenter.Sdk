@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.MAT_OP.Entities;
 
 /// <summary>
@@ -6,6 +8,8 @@ namespace Opcenter.Sdk.Librarys.MAT_OP.Entities;
 [OpcenterApp(OpcenterApps.Material)]
 public class MaterialTrackingUnitAggregateTemplate : Entity<MaterialTrackingUnitAggregateTemplate>
 {
+    private List<MaterialTrackingUnitAggregateTemplateFacet>? _facets;
+
     /// <summary>
     /// The natural key identifier of the Material Tracking Unit Aggregate Template. Maximum length: 255 Part
     /// of the logical key in the Opcenter model.
@@ -38,4 +42,15 @@ public class MaterialTrackingUnitAggregateTemplate : Entity<MaterialTrackingUnit
     /// The Opcenter Properties field.
     /// </summary>
     public List<MaterialTrackingUnitAggregateTemplateProperty>? Properties { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this MaterialTrackingUnitAggregateTemplate. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<MaterialTrackingUnitAggregateTemplateFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<MaterialTrackingUnitAggregateTemplate>.Attach(this, value);
+    }
 }

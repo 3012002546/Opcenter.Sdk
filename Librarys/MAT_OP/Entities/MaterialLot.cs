@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF.Reading;
 
 namespace Opcenter.Sdk.Librarys.MAT_OP.Entities;
@@ -8,6 +9,8 @@ namespace Opcenter.Sdk.Librarys.MAT_OP.Entities;
 [OpcenterApp(OpcenterApps.Material)]
 public class MaterialLot : Entity<MaterialLot>
 {
+    private List<MaterialLotFacet>? _facets;
+
     /// <summary>
     /// The name assigned to the Material Lot.
     /// </summary>
@@ -66,4 +69,15 @@ public class MaterialLot : Entity<MaterialLot>
     /// </summary>
     [PublishedIn(OpcenterApps.Material)]
     public List<MaterialLotProperty>? Properties { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this MaterialLot. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<MaterialLotFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<MaterialLot>.Attach(this, value);
+    }
 }

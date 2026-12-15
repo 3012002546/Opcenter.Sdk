@@ -9,6 +9,8 @@ namespace Opcenter.Sdk.Librarys.MAT_OP.Entities;
 [OpcenterApp(OpcenterApps.Material)]
 public class MaterialTrackingUnitAggregate : Entity<MaterialTrackingUnitAggregate>
 {
+    private List<MaterialTrackingUnitAggregateFacet>? _facets;
+
     /// <summary>
     /// The natural identifier of the Material Tracking Unit Aggregate. Maximum length: 255 Part of the
     /// logical key in the Opcenter model.
@@ -111,4 +113,15 @@ public class MaterialTrackingUnitAggregate : Entity<MaterialTrackingUnitAggregat
     [JsonIgnore]
     [PublishedIn]
     public long? MaterialTrackingUnitAggregatePosition_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this MaterialTrackingUnitAggregate. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<MaterialTrackingUnitAggregateFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<MaterialTrackingUnitAggregate>.Attach(this, value);
+    }
 }

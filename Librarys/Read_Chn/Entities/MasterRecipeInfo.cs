@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.Read_Chn.Reading;
 
 namespace Opcenter.Sdk.Librarys.Read_Chn.Entities;
@@ -8,6 +9,8 @@ namespace Opcenter.Sdk.Librarys.Read_Chn.Entities;
 [OpcenterApp(OpcenterApps.SBTask)]
 public class MasterRecipeInfo : Entity<MasterRecipeInfo>
 {
+    private List<MasterRecipeInfoFacet>? _facets;
+
     /// <summary>
     /// The Master Recipe content. The data can be retrieved by calling the commands provided by Read_Chn
     /// Functional Block. Maximum length: 2147483647
@@ -19,4 +22,15 @@ public class MasterRecipeInfo : Entity<MasterRecipeInfo>
     /// model.
     /// </summary>
     public BatchHeaderInfo_Siemens_SimaticIT_UAPI_MasterData_Read_Chn_MSModel_Types? Header { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this MasterRecipeInfo. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<MasterRecipeInfoFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<MasterRecipeInfo>.Attach(this, value);
+    }
 }

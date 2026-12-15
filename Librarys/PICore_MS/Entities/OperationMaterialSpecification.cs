@@ -11,6 +11,8 @@ namespace Opcenter.Sdk.Librarys.PICore_MS.Entities;
 [OpcenterApp(OpcenterApps.PICore)]
 public class OperationMaterialSpecification : Entity<OperationMaterialSpecification>
 {
+    private List<OperationMaterialSpecificationFacet>? _facets;
+
     /// <summary>
     /// The natural identifier of the BOM. Maximum length: 255
     /// </summary>
@@ -126,4 +128,15 @@ public class OperationMaterialSpecification : Entity<OperationMaterialSpecificat
     [JsonIgnore]
     [PublishedIn]
     public long? WorkMasterOperation_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this OperationMaterialSpecification. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<OperationMaterialSpecificationFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<OperationMaterialSpecification>.Attach(this, value);
+    }
 }

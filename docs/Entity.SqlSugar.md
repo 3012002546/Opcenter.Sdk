@@ -297,7 +297,45 @@ var groups = db.Queryable<MaterialGroup>()
 
 **项目事实：** [OP 模型对照](OP模型对照.md#本次复核来源)的 48 项表级确认中，19 项已有 SDK 类型。本次登记 16 项。主数据模板、运行数据模板、质量特性规格和质量措施按基类字段读取已确认的共享表。电子签名场景及批处理抬头是同表值对象。检验采集上下文、特性规格和模板用户字段等已核对的直接导航使用成对的 ID 和逻辑删除外键。
 
-**当前证据限制：** `VariableCharacteristicSpecification`、`VisualCharacteristicSpecification`、`GeneralQualityAction` 的共有表及字段已核对，目标库的派生类型判别值仍待确认。三者的独立 SqlSugar 查询入口暂未登记。此次确认的功能块 Facet 在这 48 项中没有可直接注册的 SDK 实体。
+**当前证据限制：** `VariableCharacteristicSpecification`、`VisualCharacteristicSpecification`、`GeneralQualityAction` 的共有表及字段已核对，目标库的派生类型判别值仍待确认。三者的独立 SqlSugar 查询入口暂未登记。
+
+## Facet 表与标准扩展
+
+**项目事实：** 依据 OP2307 功能块参考中各 `DataModel` 的 Facet 定义、《对照表.xlsx》Sheet3 列定义、Sheet4 外键及 EXPR 实际表结构，以下 27 个根实体支持 `Includes(x => x.Facets)`。32 种标准扩展共用各自根实体的扩展表，不计入上表的独立查询入口。所有列出的根实体都支持[现场注册](../README.md#注册现场-facet-扩展)。
+
+[FacetTables.Columns.cs](../Opcenter.Sdk.SqlSugar/Mappings/Facets/FacetTables.Columns.cs) 记录每张表指向根实体的两列，分别对应 `Id` 和 `IsDeleted`。[StandardFacets.cs](../Opcenter.Sdk.SqlSugar/Mappings/Facets/StandardFacets.cs) 按根实体的 Facet 基类和完整 `EntityType` 选择读取逻辑，保留原始 `Discriminator`。标准类型的命名空间为 `Opcenter.Sdk.Librarys.<功能块>.Facets`。
+
+| 根实体 | 扩展表（dbo） | 标准扩展（功能块.类型） |
+| --- | --- | --- |
+| ActualMaterialMTU | ActualMaterialMTUFa_856721504 | 按现场注册 |
+| ApplicationLog | ApplicationLogFacet_820101544 | ApplicationLogExt.ApplicationLogExtension |
+| BillOfMaterials | BillOfMaterialsFac_1346149460 | PICore_MS.BillOfMaterialsExtended |
+| BillOfMaterialsItem | BillOfMaterialsIte_1111824710 | 按现场注册 |
+| Equipment | EquipmentFacet_Siem_712325194 | EquipmentLabeling_OP.EquipLabeling、EquipAllocation_OP.EquipmentAllocationProperties、Scale_OP.ScaleProperties、PIEquipment_OP.MaterialBehavior、PIEquipment_OP.ProcessAdditionalProperties |
+| EquipmentConfiguration | EquipmentConfigurat_705532013 | EquipmentLabeling_MS.EquipConfigLabeling、EquipAllocation_MS.EquipmentAllocationPropertiesConfiguration、Scale_MS.ScaleConfigurationProperties、PIEquipment_MS.MaterialBehaviorConfiguration、PIEquipment_MS.ProcessAdditionalPropertiesConfiguration |
+| FormulaInfo | FormulaInfoFacet_S_1654345263 | Read_Chn.FormulaParameterInfo |
+| InspectionOrderOperation | InspectionOrderOper_943803250 | Sampling_OP.RecurringTimer |
+| InspectionSample | InspectionSampleFa_1591458715 | Sampling_OP.InspectionSampleWithEXPRSample |
+| MasterRecipeInfo | MasterRecipeInfoFa_1809196833 | Read_Chn.MasterRecipeParameterInfo |
+| Material | MaterialFacet_Siem_2004883028 | MaterialLabeling_MS.MaterialLabeling、PIMaterial_MS.ProcessAdditionalProperties |
+| MaterialLot | MaterialLotFacet_S_1543842550 | PIMaterial_OP.MaterialLotProcessAdditionalProperties |
+| MaterialProperty | MaterialPropertyFac_210832078 | PIMaterial_MS.MaterialPropertyExt |
+| MaterialTrackingUnitAggregate | MaterialTrackingUnit_70954699 | MaterialLabeling_OP.MaterialTrackingUnitAggregateLabeling |
+| MaterialTrackingUnitAggregateTemplate | MaterialTrackingUnit_50004390 | MaterialLabeling_OP.MaterialTrackingUnitAggregateTemplateLabeling |
+| OperationMaterialSpecification | OperationMaterialSp_703383387 | 按现场注册 |
+| OperationParameterSpecification | OperationParameter_2018126084 | PICore_MS.ProcessDefinitionParametersMapping |
+| OutMsgQueue | OutMsgQueueFacet_Si_377075913 | OPCUAHandshake_OP.OutMsgQueueExtended |
+| Task | TaskFacet_Siemens__1701992305 | SearchTask_OP.SearchTask、EquipAllocation_OP.EquipmentAllocationTask |
+| TaskDefinition | TaskDefinitionFace_1176040152 | SearchTask_MS.SearchTaskDefinition、EquipAllocation_MS.EquipmentAllocationTaskDefinition |
+| TaskDefinitionParameter | TaskDefinitionParam_702596564 | 按现场注册 |
+| TaskParameter | TaskParameterFacet_1677296121 | 按现场注册 |
+| WorkMasterOperation | WorkMasterOperatio_1232694174 | 按现场注册 |
+| WorkOrder | WorkOrderFacet_Siem_649674359 | PICore_OP.WorkOrderExtended |
+| WorkOrderOperation | WorkOrderOperation_1396136903 | PICore_OP.WorkOrderOperationExtended |
+| WorkOrderOperationMaterialRequirement | WorkOrderOperation_1711901002 | PICore_OP.WorkOrderOperationMaterialRequirementExtended |
+| WorkOrderOperationParameterSpecification | WorkOrderOperationP_667639651 | PICore_OP.WorkProcessParametersMapping |
+
+**当前证据限制：** 未在此列出的预留表不自动生成导航。表中标为“按现场注册”的项已核对复合外键，未内置具体扩展类型。现场新增列或更改列名后需核对注册回调。称量设备的 `ConnectChannelSource` 和 `ConnectChannelSourcePort` 在配置表和运行表中均使用截短列名，按 OP 字段顺序和 EXPR 中来源文本、端口数字的分布对应，缺少原始长列名与短列名的直接对照。
 
 ## 已补齐的导航
 
@@ -315,7 +353,7 @@ var groups = db.Queryable<MaterialGroup>()
 | TSK_MS | `TaskDefinition-To-_1465469215` | 3022–3025 |
 | UDM_RF | `StatusBehaviorDefi_1235314484` | 2802–2805 |
 
-**项目事实：** `AddOpcenterMappings()` 也处理 SqlSugarCore 5.1.4.167 在导航投影中的列名引用，例如把 `Model.Design` 作为单个物理列读取。通过 `Includes` 可以直接读出流程定义的 `Design.Model`。
+**项目事实：** 查询 `ProcessDefinition` 时，`Design.Model` 由同表列 `Model.Design` 填充。通过 `Includes` 加载 `ProcessContextDefinition.ProcessDefinitions` 时，导航只负责加载关联的流程定义。该查询同时选出流程定义的同表值对象列，`AddOpcenterMappings()` 会把 `Model.Design` 作为一个完整的物理列名处理。
 
 ## 尚未登记的公开类型
 

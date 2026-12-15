@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF.Reading;
 
 namespace Opcenter.Sdk.Librarys.UDM_MS.Entities;
@@ -8,6 +9,8 @@ namespace Opcenter.Sdk.Librarys.UDM_MS.Entities;
 [OpcenterApp(OpcenterApps.UDM)]
 public class BillOfMaterials : Entity<BillOfMaterials>
 {
+    private List<BillOfMaterialsFacet>? _facets;
+
     /// <summary>
     /// The Opcenter Revision field.
     /// </summary>
@@ -59,4 +62,15 @@ public class BillOfMaterials : Entity<BillOfMaterials>
     /// </summary>
     [PublishedIn(OpcenterApps.UDM)]
     public List<BillOfMaterialsUserField>? BillOfMaterialsUserFields { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this BillOfMaterials. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<BillOfMaterialsFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<BillOfMaterials>.Attach(this, value);
+    }
 }

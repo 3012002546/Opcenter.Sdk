@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.UDM_RF.Reading;
 
 namespace Opcenter.Sdk.Librarys.UDM_OP.Entities;
@@ -8,6 +9,8 @@ namespace Opcenter.Sdk.Librarys.UDM_OP.Entities;
 [OpcenterApp(OpcenterApps.UDM)]
 public class WorkOrder : Entity<WorkOrder>
 {
+    private List<WorkOrderFacet>? _facets;
+
     /// <summary>
     /// The natural key identifier of the Work Order. Maximum length: 255 Part of the logical key in the
     /// Opcenter model.
@@ -81,4 +84,15 @@ public class WorkOrder : Entity<WorkOrder>
     /// </summary>
     [PublishedIn(OpcenterApps.MaterialIssuing, OpcenterApps.OPCUAHandshakeForPR, OpcenterApps.PICore, OpcenterApps.SBTask, OpcenterApps.Sampling, OpcenterApps.UDM)]
     public List<WorkOrderOperation>? WorkOrderOperations { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this WorkOrder. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<WorkOrderFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<WorkOrder>.Attach(this, value);
+    }
 }

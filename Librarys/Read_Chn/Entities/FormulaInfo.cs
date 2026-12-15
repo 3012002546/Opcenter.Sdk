@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Opcenter.Sdk.Librarys.Read_Chn.Contracts;
 
 namespace Opcenter.Sdk.Librarys.Read_Chn.Entities;
@@ -9,6 +10,8 @@ namespace Opcenter.Sdk.Librarys.Read_Chn.Entities;
 /// </summary>
 public class FormulaInfo : Entity
 {
+    private List<FormulaInfoFacet>? _facets;
+
     /// <summary>
     /// The Formula content. Maximum length: 2147483647
     /// </summary>
@@ -23,4 +26,15 @@ public class FormulaInfo : Entity
     /// Identifier of the entity referenced by MasterRecipeInfo.
     /// </summary>
     public Guid? MasterRecipeInfo_Id { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this FormulaInfo. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<FormulaInfoFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<FormulaInfo>.Attach(this, value);
+    }
 }

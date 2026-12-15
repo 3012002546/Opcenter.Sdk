@@ -10,6 +10,8 @@ namespace Opcenter.Sdk.Librarys.UDM_MS.Entities;
 [OpcenterApp(OpcenterApps.UDM)]
 public class BillOfMaterialsItem : Entity<BillOfMaterialsItem>
 {
+    private List<BillOfMaterialsItemFacet>? _facets;
+
     /// <summary>
     /// The natural key identifier of the Bill of Materials Item. Maximum length: 255 Part of the logical key
     /// in the Opcenter model.
@@ -88,4 +90,15 @@ public class BillOfMaterialsItem : Entity<BillOfMaterialsItem>
     [JsonIgnore]
     [PublishedIn]
     public long? BillOfMaterials_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this BillOfMaterialsItem. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<BillOfMaterialsItemFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<BillOfMaterialsItem>.Attach(this, value);
+    }
 }

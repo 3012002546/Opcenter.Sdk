@@ -9,6 +9,8 @@ namespace Opcenter.Sdk.Librarys.PICore_OP.Entities;
 [OpcenterApp(OpcenterApps.PICore)]
 public class WorkOrderOperationParameterSpecification : Entity<WorkOrderOperationParameterSpecification>
 {
+    private List<WorkOrderOperationParameterSpecificationFacet>? _facets;
+
     /// <summary>
     /// The natural identifier of the Operation Parameter. Maximum length: 255
     /// </summary>
@@ -125,4 +127,15 @@ public class WorkOrderOperationParameterSpecification : Entity<WorkOrderOperatio
     [JsonIgnore]
     [PublishedIn]
     public long? WorkOrderOperation_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this WorkOrderOperationParameterSpecification. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<WorkOrderOperationParameterSpecificationFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<WorkOrderOperationParameterSpecification>.Attach(this, value);
+    }
 }

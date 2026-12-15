@@ -10,6 +10,8 @@ namespace Opcenter.Sdk.Librarys.PICore_OP.Entities;
 [OpcenterApp(OpcenterApps.PICore)]
 public class ActualMaterialMTU : Entity<ActualMaterialMTU>
 {
+    private List<ActualMaterialMTUFacet>? _facets;
+
     /// <summary>
     /// The MTU or Lot that is associated to the Actual Material.
     /// </summary>
@@ -56,4 +58,15 @@ public class ActualMaterialMTU : Entity<ActualMaterialMTU>
     [JsonIgnore]
     [PublishedIn]
     public long? WorkOrderOperationActualMaterial_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this ActualMaterialMTU. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<ActualMaterialMTUFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<ActualMaterialMTU>.Attach(this, value);
+    }
 }

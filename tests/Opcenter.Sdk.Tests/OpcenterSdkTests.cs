@@ -1,3 +1,4 @@
+using System.Data;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
@@ -15,7 +16,9 @@ using Opcenter.Sdk.Librarys.Configuration_RF.Entities;
 using Opcenter.Sdk.Librarys.DEF_MS.Entities;
 using Opcenter.Sdk.Librarys.EQU_MS.Entities;
 using Opcenter.Sdk.Librarys.MAT_MS.Entities;
+using Opcenter.Sdk.Librarys.MaterialLabeling_MS.Facets;
 using Opcenter.Sdk.Librarys.PICore_OP.Entities;
+using Opcenter.Sdk.Librarys.PICore_OP.Facets;
 using Opcenter.Sdk.Librarys.PITnT_OP.Entities;
 using Opcenter.Sdk.Librarys.Read_Chn.Entities;
 using Opcenter.Sdk.Librarys.UDM_MS.Entities;
@@ -26,15 +29,16 @@ using Opcenter.Sdk.SqlSugar;
 using Opcenter.Sdk.Umc;
 using global::SqlSugar;
 using Xunit;
+using DbType = global::SqlSugar.DbType;
 
 namespace Opcenter.Sdk.Tests;
 
 public sealed class OpcenterSdkTests
 {
     private const string Id = "92a859fb-6cf8-4924-9e08-fccd8421824c";
-    private const string SqliteEntityColumns = "Id TEXT PRIMARY KEY, AId TEXT, IsFrozen INTEGER, EntityType TEXT,"
-        + " CreatedOn TEXT, LastUpdatedOn TEXT, OptimisticVersion BLOB, ConcurrencyVersion INTEGER,"
-        + " IsDeleted INTEGER, ToBeCleaned INTEGER, NId TEXT";
+    private const string DatabaseSection = "DBConnectConfigs";
+    private const string OpcenterSection = "OPCenterAPI";
+    private static readonly Lazy<JsonElement> TestSettings = new(LoadTestSettings);
 
     [Fact]
     public async Task CommandBindsAnonymousObjectsAndProjectsEntityFields()
@@ -493,6 +497,33 @@ public sealed class OpcenterSdkTests
 
         await query.ToListAsync();
         Assert.Equal(absoluteUrl, sentUrl);
+    }
+
+    [OpcenterFact]
+    public async Task OpcenterAuthenticatesAndReadsMaterialPropertiesThroughOData()
+    {
+        ConfigureTestOpcenter();
+        try
+        {
+            var sample = await Material.Queryable().Select(m => m.Id).FirstOrDefaultAsync();
+            Assert.NotNull(sample);
+            Assert.NotEqual(Guid.Empty, sample.Id);
+
+            var material = await Material.Queryable()
+                .Where(m => m.Id == sample.Id)
+                .Includes(m => m.Properties)
+                .FirstOrDefaultAsync();
+
+            Assert.NotNull(material);
+            Assert.Equal(sample.Id, material.Id);
+            Assert.NotNull(material.Properties);
+            Assert.All(material.Properties, property => Assert.Equal(material.Id, property.Material_Id));
+        }
+        finally
+        {
+            // Other tests must never inherit the live endpoint or credentials.
+            OpcenterSdk.Configure("opcenter.test");
+        }
     }
 
     [Fact]
@@ -969,7 +1000,7 @@ public sealed class OpcenterSdkTests
     }
 
     [Fact]
-    public async Task SqlSugarReadsWorkOrderValueObjectsFromColumnsOnTheSameTable()
+    public void SqlSugarReadsWorkOrderValueObjectsFromColumnsOnTheSameTable()
     {
         var services = new ConfigureExternalServices().AddOpcenterMappings();
         using var sqlServer = CreateMappingClient(services);
@@ -988,26 +1019,9 @@ public sealed class OpcenterSdkTests
         Assert.DoesNotContain("JOIN", orderSql, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("JOIN", operationSql, StringComparison.OrdinalIgnoreCase);
 
-        using var db = new SqlSugarClient(new ConnectionConfig
-        {
-            DbType = DbType.Sqlite,
-            ConnectionString = "Data Source=:memory:",
-            ConfigureExternalServices = services
-        });
-        db.Ado.Open();
-        db.Ado.ExecuteCommand("ATTACH DATABASE ':memory:' AS dbo");
-        db.Ado.ExecuteCommand(
-            "CREATE TABLE dbo.WorkOrderOperation__171792286 ([StateMachineNId.Status] TEXT, [StatusNId.Status] TEXT)");
-        db.Ado.ExecuteCommand("INSERT INTO dbo.WorkOrderOperation__171792286 VALUES (NULL, 'Ready')");
-
-        var operation = await db.Queryable<WorkOrderOperation>()
-            .Where("[StatusNId.Status] = @status", new { status = "Ready" })
-            .Select("[StateMachineNId.Status], [StatusNId.Status]")
-            .SingleAsync();
-
-        // SQL Server provides Decimal for decimal(28,14). SQLite provides Double for NUMERIC values.
+        // Keep the maximum decimal precision covered even when the database contains only whole quantities.
         const decimal quantity = 12345678901234.12345678901234m;
-        using var result = new System.Data.DataTable();
+        using var result = new DataTable();
         result.Columns.Add("StateMachineNId.Status", typeof(string));
         result.Columns.Add("StatusNId.Status", typeof(string));
         result.Columns.Add("UoMNId.Quantity", typeof(string));
@@ -1015,17 +1029,35 @@ public sealed class OpcenterSdkTests
         result.Rows.Add("Order", "Released", "kg", quantity);
 
         var binder = new SqlServerDbBind { Context = sqlServer.Context };
-        var order = Assert.Single(binder.DataReaderToList<WorkOrder>(typeof(WorkOrder), result.CreateDataReader()));
+        using var reader = result.CreateDataReader();
+        var order = Assert.Single(binder.DataReaderToList<WorkOrder>(typeof(WorkOrder), reader));
+        Assert.Equal("Order", order.Status?.StateMachineNId);
+        Assert.Equal("Released", order.Status?.StatusNId);
+        Assert.Equal("kg", order.Quantity?.UoMNId);
+        Assert.Equal(quantity, order.Quantity?.QuantityValue);
+    }
 
-        Assert.NotNull(order.Status);
-        Assert.Equal("Order", order.Status.StateMachineNId);
-        Assert.Equal("Released", order.Status.StatusNId);
-        Assert.NotNull(order.Quantity);
-        Assert.Equal("kg", order.Quantity.UoMNId);
-        Assert.Equal(quantity, order.Quantity.QuantityValue);
-        Assert.NotNull(operation.Status);
-        Assert.Null(operation.Status.StateMachineNId);
-        Assert.Equal("Ready", operation.Status.StatusNId);
+    [SqlServerFact]
+    public async Task SqlSugarReadsOrderQuantityAndOperationStatusFromSqlServer()
+    {
+        using var db = CreateTestDatabaseClient();
+        using var orders = db.Ado.GetDataTable(
+            "SELECT TOP (1) Id, [UoMNId.Quantity], [QuantityValue.Quantity] FROM dbo.WorkOrder_Siemens_S_552758459 "
+            + "WHERE IsDeleted = 0 AND [QuantityValue.Quantity] IS NOT NULL ORDER BY Id");
+        var sample = Assert.Single(orders.AsEnumerable());
+        var orderId = sample.Field<Guid>("Id");
+        var order = await db.Queryable<WorkOrder>().Where(o => o.Id == orderId).SingleAsync();
+        Assert.Equal(sample.Field<string?>("UoMNId.Quantity"), order.Quantity?.UoMNId);
+        Assert.Equal(sample.Field<decimal>("QuantityValue.Quantity"), order.Quantity?.QuantityValue);
+
+        using var operations = db.Ado.GetDataTable(
+            "SELECT TOP (1) Id, [StateMachineNId.Status], [StatusNId.Status] FROM dbo.WorkOrderOperation__171792286 "
+            + "WHERE IsDeleted = 0 AND [StatusNId.Status] IS NOT NULL ORDER BY Id");
+        var expected = Assert.Single(operations.AsEnumerable());
+        var operationId = expected.Field<Guid>("Id");
+        var operation = await db.Queryable<WorkOrderOperation>().Where(o => o.Id == operationId).SingleAsync();
+        Assert.Equal(expected.Field<string?>("StateMachineNId.Status"), operation.Status?.StateMachineNId);
+        Assert.Equal(expected.Field<string>("StatusNId.Status"), operation.Status?.StatusNId);
     }
 
     [Fact]
@@ -1222,14 +1254,13 @@ public sealed class OpcenterSdkTests
         Assert.Contains("[TimeBasedInspection_899176184]", engine, StringComparison.Ordinal);
     }
 
-    [Fact]
+    [SqlServerFact]
     public async Task SqlSugarNullableProjectionKeepsMissingMaterialRevisionFlagDistinctFromFalse()
     {
-        using var db = CreateMaterialMappingClient();
-        db.Ado.ExecuteCommand("INSERT INTO dbo.Material_Siemens_Si_170253665 (Id, NId, IsDeleted, IsCurrent) VALUES "
-            + "('1', 'A', 0, NULL), ('2', 'B', 0, 0), ('3', 'C', 0, 1)");
-
-        var materials = await db.Queryable<Material>()
+        using var db = CreateTestDatabaseClient();
+        const string sample = "SELECT NId, CAST(Flag AS bit) AS IsCurrent, 0 AS IsDeleted "
+            + "FROM (VALUES ('A', NULL), ('B', 0), ('C', 1)) AS flags(NId, Flag)";
+        var materials = await db.SqlQueryable<Material>(sample)
             .Where(m => m.IsDeleted == 0)
             .OrderBy(m => m.NId)
             .Select(m => new { m.NId, IsCurrent = (bool?)m.IsCurrent })
@@ -1238,119 +1269,187 @@ public sealed class OpcenterSdkTests
         Assert.Equal(new bool?[] { null, false, true }, materials.Select(m => m.IsCurrent));
     }
 
-    [Fact]
+    [SqlServerFact]
     public void SqlSugarIncludesMaterialsAndMaterialGroupsUsingBothForeignKeyComponents()
     {
-        using var db = CreateMaterialMappingClient();
-        db.Ado.ExecuteCommand($"CREATE TABLE dbo.MaterialGroup_Siem_2035655829 ({SqliteEntityColumns},"
-            + " Name TEXT, Description TEXT)");
-        db.Ado.ExecuteCommand("CREATE TABLE dbo.[Material-To-Materia_299161986] ("
-            + "Material_Id TEXT, Material_IsDeleted INTEGER, MaterialGroup_Id TEXT, MaterialGroup_IsDeleted INTEGER,"
-            + " PRIMARY KEY (Material_Id, MaterialGroup_Id))");
+        using var db = CreateTestDatabaseClient();
+        const string links = " FROM dbo.[Material-To-Materia_299161986] l "
+            + "JOIN dbo.MaterialGroup_Siem_2035655829 g ON g.Id = l.MaterialGroup_Id AND g.IsDeleted = l.MaterialGroup_IsDeleted "
+            + "JOIN dbo.Material_Siemens_Si_170253665 m ON m.Id = l.Material_Id AND m.IsDeleted = l.Material_IsDeleted";
+        var groupId = Assert.Single(db.Ado.SqlQuery<Guid>("SELECT TOP (1) g.Id" + links
+            + " WHERE g.IsDeleted = 0 AND m.IsDeleted = 0 ORDER BY g.Id"));
+        var group = db.Queryable<MaterialGroup>().Includes(g => g.Materials).Where(g => g.Id == groupId).Single();
+        var expectedMaterials = db.Ado.SqlQuery<Guid>("SELECT DISTINCT m.Id" + links + " WHERE g.Id = @groupId", new { groupId });
+        Assert.NotEmpty(expectedMaterials);
+        Assert.Equal(expectedMaterials.OrderBy(id => id), group.Materials!.Select(m => m.Id).OrderBy(id => id));
 
-        var groupId = Guid.NewGuid();
-        var otherGroupId = Guid.NewGuid();
-        var materialId = Guid.NewGuid();
-        var otherMaterialId = Guid.NewGuid();
-        var nullFlagMaterialId = Guid.NewGuid();
-        db.Ado.ExecuteCommand(
-            "INSERT INTO dbo.MaterialGroup_Siem_2035655829 (Id, NId, IsDeleted)"
-            + " VALUES (@groupId, 'CylinderMaterialGroup', 0), (@otherGroupId, 'OtherGroup', 7)",
-            new { groupId, otherGroupId });
-        db.Ado.ExecuteCommand(
-            "INSERT INTO dbo.Material_Siemens_Si_170253665 (Id, NId, IsDeleted)"
-            + " VALUES (@materialId, 'Cylinder', 0), (@otherMaterialId, 'OtherMaterial', 9), (@nullFlagMaterialId, 'NullFlag', 0)",
-            new { materialId, otherMaterialId, nullFlagMaterialId });
-        db.Ado.ExecuteCommand(
-            "INSERT INTO dbo.[Material-To-Materia_299161986]"
-            + " (Material_Id, Material_IsDeleted, MaterialGroup_Id, MaterialGroup_IsDeleted)"
-            + " VALUES (@materialId, 0, @groupId, 0), (@otherMaterialId, 0, @groupId, 0),"
-            + " (@materialId, 0, @otherGroupId, 0), (@nullFlagMaterialId, NULL, @groupId, 0)",
-            new { materialId, groupId, otherMaterialId, otherGroupId, nullFlagMaterialId });
+        var materialId = expectedMaterials.First();
+        var material = db.Queryable<Material>().Includes(m => m.MaterialGroups).Where(m => m.Id == materialId).Single();
+        var expectedGroups = db.Ado.SqlQuery<Guid>("SELECT DISTINCT g.Id" + links + " WHERE m.Id = @materialId", new { materialId });
+        Assert.Contains(groupId, expectedGroups);
+        Assert.Equal(expectedGroups.OrderBy(id => id), material.MaterialGroups!.Select(g => g.Id).OrderBy(id => id));
+    }
 
-        var groups = db.Queryable<MaterialGroup>()
-            .Includes(group => group.Materials)
-            .Where(group => group.NId == "CylinderMaterialGroup")
-            .ToList();
-        Assert.Equal(materialId, Assert.Single(Assert.Single(groups).Materials!).Id);
+    [SqlServerFact]
+    public async Task SqlSugarLoadsMaterialFacetsForTheirMatchingParents()
+    {
+        using var db = CreateTestDatabaseClient();
+        const string standard = "Siemens.OpcenterEX.FN.MasterData.MaterialLabeling_MS.MSModel.DataModel.MaterialLabeling";
+        using var labels = db.Ado.GetDataTable(
+            "SELECT TOP (2) Id, Material_Id, DefaultLabelTempla_1094204880, SampleLabelTemplate_295710669 "
+            + "FROM dbo.MaterialFacet_Siem_2004883028 WHERE IsDeleted = 0 AND Material_IsDeleted = 0 "
+            + "AND EntityType = @standard ORDER BY Material_Id", new { standard });
+        Assert.NotEmpty(labels.Rows);
+        var ids = labels.AsEnumerable().Select(r => r.Field<Guid>("Material_Id")).Distinct().ToList();
+        Assert.Null(db.Queryable<Material>().Where(m => m.Id == ids[0]).First().Facets);
+        var rows = await db.Queryable<Material>().Includes(m => m.Facets).Where(m => ids.Contains(m.Id)).ToListAsync();
+        Assert.Equal(ids.Count, rows.Count);
+        foreach (var row in rows)
+        {
+            var parentId = row.Id;
+            var expected = db.Ado.SqlQuery<Guid>("SELECT Id FROM dbo.MaterialFacet_Siem_2004883028 "
+                + "WHERE Material_Id = @parentId AND Material_IsDeleted = 0 AND IsDeleted = 0", new { parentId });
+            Assert.Equal(expected.OrderBy(id => id), row.Facets!.Select(f => f.Id).OrderBy(id => id));
+            Assert.All(row.Facets!, facet =>
+            {
+                Assert.Same(row, facet.Material);
+                Assert.Equal(row.Id, facet.Material_Id);
+                Assert.Equal(row.IsDeleted, facet.ParentIsDeleted);
+                Assert.Equal(0L, facet.IsDeleted);
+            });
+            Assert.DoesNotContain("Facets", JsonSerializer.Serialize(row));
+        }
 
-        var materials = db.Queryable<Material>()
-            .Includes(material => material.MaterialGroups)
-            .Where(material => material.Id == materialId)
-            .ToList();
-        Assert.Equal(groupId, Assert.Single(Assert.Single(materials).MaterialGroups!).Id);
+        foreach (var sample in labels.AsEnumerable())
+        {
+            var parent = rows.Single(m => m.Id == sample.Field<Guid>("Material_Id"));
+            var label = parent.Facets!.OfType<IMaterialLabeling>().Single(f => f.Id == sample.Field<Guid>("Id"));
+            Assert.Equal(sample.Field<string?>("DefaultLabelTempla_1094204880"), label.DefaultLabelTemplate);
+            Assert.Equal(sample.Field<string?>("SampleLabelTemplate_295710669"), label.SampleLabelTemplate);
+        }
+    }
+
+    [SqlServerFact]
+    public void SqlSugarMaterializesRegisteredAndUnknownSiteFacetsAndSkipsDeletedRows()
+    {
+        const string custom = "Example.Plant.Material.DataModel.LabelExtension";
+        const string unknown = "Other.Plant.Material.DataModel.LabelExtension";
+        OpcenterFacets.Register<SiteLabel>(custom, (facet, row) =>
+        {
+            Assert.Equal(0L, row.Get<long>("IsDeleted"));
+            facet.Label = row.Get<string?>("Site.Label");
+            facet.Limit = row.Get<decimal?>("SiteLimit");
+        });
+
+        // These optional site columns need not exist in the target database.
+        using var db = CreateTestDatabaseClient();
+        var material = db.Queryable<Material>().Where(m => m.IsDeleted == 0).First();
+        const string sql = "SELECT NEWID() AS Id, EntityType, 'test-kind' AS Discriminator, CAST(Deleted AS bigint) AS IsDeleted, "
+            + "@id AS Material_Id, CAST(0 AS bigint) AS Material_IsDeleted, 'custom' AS [Site.Label], 2.5 AS SiteLimit "
+            + "FROM (VALUES (@custom, 0), (@custom, 1), (@unknown, 0)) AS samples(EntityType, Deleted)";
+        using var data = db.Ado.GetDataTable(sql, new { id = material.Id, custom, unknown });
+        var binder = new SqlServerDbBind { Context = db.Context };
+        using var reader = data.CreateDataReader();
+        material.Facets = binder.DataReaderToList<MaterialFacet>(typeof(MaterialFacet), reader);
+
+        Assert.Equal(2, material.Facets.Count);
+        var site = Assert.Single(material.Facets.OfType<SiteLabel>());
+        Assert.Equal("custom", site.Label);
+        Assert.Equal(2.5m, site.Limit);
+        Assert.Equal("test-kind", site.Discriminator);
+        Assert.Equal(custom, site.EntityType);
+        Assert.NotEqual(Guid.Empty, site.Id);
+        Assert.Same(material, site.Material);
+        var fallback = Assert.IsType<MaterialFacet>(material.Facets.Single(f => f.EntityType == unknown));
+        Assert.Equal(material.Id, fallback.Material_Id);
     }
 
     [Fact]
+    public void FacetRegistrationRejectsAmbiguousOrDuplicateTypesAndStaysOutsideOData()
+    {
+        const string standard = "Siemens.OpcenterEX.FN.MasterData.MaterialLabeling_MS.MSModel.DataModel.MaterialLabeling";
+        const string custom = "Example.Plant.Material.DataModel.DuplicateLabel";
+        OpcenterFacets.Register<SiteLabel>(custom, (_, _) => { });
+        Assert.Throws<InvalidOperationException>(() => OpcenterFacets.Register<SiteLabel>(custom, (_, _) => { }));
+        Assert.Throws<InvalidOperationException>(() => OpcenterFacets.Register<SiteLabel>(standard, (_, _) => { }));
+        Assert.Throws<ArgumentException>(() => OpcenterFacets.Register<SiteLabel>("LabelExtension", (_, _) => { }));
+        Assert.Throws<NotSupportedException>(() => Material.Queryable().Includes(x => x.Facets));
+    }
+
+    [SqlServerFact]
+    public void SqlSugarResolvesMaterialRequirementFacetsUsingTheShortenedCompositeForeignKey()
+    {
+        using var db = CreateTestDatabaseClient();
+        const string entityType = "Siemens.SimaticIT.UAPI.OperationalData.PICore_OP.OPModel.DataModel."
+            + "WorkOrderOperationMaterialRequirementExtended";
+        using var samples = db.Ado.GetDataTable(
+            "SELECT TOP (1) r.Id, r.[UoMNId.Quantity], r.[QuantityValue.Quantity], f.Id AS FacetId, "
+            + "f.Direction_WorkOrder_491702267, f.Tolerance_WorkOrder_336009311 "
+            + "FROM dbo.WorkOrderOperation_2072960688 r JOIN dbo.WorkOrderOperation_1711901002 f "
+            + "ON r.Id = f.WorkOrderOperation_1198099144 AND r.IsDeleted = f.WorkOrderOperationM_977314239 "
+            + "WHERE r.IsDeleted = 0 AND f.IsDeleted = 0 AND f.EntityType = @entityType ORDER BY r.Id", new { entityType });
+        var sample = Assert.Single(samples.AsEnumerable());
+        var id = sample.Field<Guid>("Id");
+        var requirement = db.Queryable<WorkOrderOperationMaterialRequirement>()
+            .Includes(s => s.Facets).Where(s => s.Id == id).First();
+        var facet = requirement.Facets!.OfType<IWorkOrderOperationMaterialRequirementExtended>()
+            .Single(f => f.Id == sample.Field<Guid>("FacetId"));
+        Assert.IsType<WorkOrderOperationMaterialRequirementExtended>(facet);
+        Assert.Same(requirement, facet.WorkOrderOperationMaterialRequirement);
+        Assert.Equal(id, facet.WorkOrderOperationMaterialRequirement_Id);
+        Assert.Equal(sample.Field<string?>("Direction_WorkOrder_491702267"), facet.Direction);
+        Assert.Equal(sample.Field<decimal?>("Tolerance_WorkOrder_336009311"), facet.Tolerance);
+        Assert.Equal(sample.Field<string?>("UoMNId.Quantity"), requirement.Quantity?.UoMNId);
+        Assert.Equal(sample.Field<decimal?>("QuantityValue.Quantity"), requirement.Quantity?.QuantityValue);
+    }
+
+    private sealed class SiteLabel : MaterialFacet
+    {
+        public string? Label { get; set; }
+
+        public decimal? Limit { get; set; }
+    }
+
+    [SqlServerFact]
     public void SqlSugarIncludesMaterialPropertiesUsingBothForeignKeyComponents()
     {
-        using var db = CreateMaterialMappingClient();
-        db.Ado.ExecuteCommand($"CREATE TABLE dbo.MaterialProperty_S_1277555573 ({SqliteEntityColumns},"
-            + " Material_Id TEXT, Material_IsDeleted INTEGER, PropertyValue TEXT, PropertyType INTEGER, PropertyUoMNId TEXT)");
-
-        var materialId = Guid.NewGuid();
-        var otherMaterialId = Guid.NewGuid();
-        db.Ado.ExecuteCommand(
-            "INSERT INTO dbo.Material_Siemens_Si_170253665 (Id, Name, IsDeleted)"
-            + " VALUES (@materialId, 'Cylinder HRB2000', 0), (@otherMaterialId, 'Other material', 0)",
-            new { materialId, otherMaterialId });
-        db.Ado.ExecuteCommand(
-            "INSERT INTO dbo.MaterialProperty_S_1277555573 (Id, NId, Material_Id, Material_IsDeleted, PropertyValue)"
-            + " VALUES (@propertyId, 'Diameter', @materialId, 0, '20'),"
-            + " (@stalePropertyId, 'Stale', @materialId, 9, '99'),"
-            + " (@otherPropertyId, 'Other', @otherMaterialId, 0, '10')",
-            new { materialId, otherMaterialId, propertyId = Guid.NewGuid(),
-                stalePropertyId = Guid.NewGuid(), otherPropertyId = Guid.NewGuid() });
-
-        var materials = db.Queryable<Material>()
-            .Includes(material => material.Properties)
-            .Where(material => material.Name!.Contains("HRB2000"))
-            .ToList();
-
-        var material = Assert.Single(materials);
-        Assert.Equal(materialId, material.Id);
-        var property = Assert.Single(material.Properties!);
-        Assert.Equal("Diameter", property.NId);
-        Assert.Equal("20", property.PropertyValue);
+        using var db = CreateTestDatabaseClient();
+        var materialId = Assert.Single(db.Ado.SqlQuery<Guid>(
+            "SELECT TOP (1) m.Id FROM dbo.Material_Siemens_Si_170253665 m JOIN dbo.MaterialProperty_S_1277555573 p "
+            + "ON p.Material_Id = m.Id AND p.Material_IsDeleted = m.IsDeleted WHERE m.IsDeleted = 0 ORDER BY m.Id"));
+        var material = db.Queryable<Material>().Includes(m => m.Properties).Where(m => m.Id == materialId).Single();
+        using var expected = db.Ado.GetDataTable("SELECT Id, PropertyValue FROM dbo.MaterialProperty_S_1277555573 "
+            + "WHERE Material_Id = @materialId AND Material_IsDeleted = 0", new { materialId });
+        var properties = material.Properties!.ToDictionary(p => p.Id);
+        Assert.NotEmpty(properties);
+        Assert.Equal(expected.Rows.Count, properties.Count);
+        foreach (var row in expected.AsEnumerable())
+        {
+            var property = properties[row.Field<Guid>("Id")];
+            Assert.Equal(materialId, property.Material_Id);
+            Assert.Equal(material.IsDeleted, property.Material_IsDeleted);
+            Assert.Equal(row.Field<string?>("PropertyValue"), property.PropertyValue);
+        }
     }
 
-    [Fact]
+    [SqlServerFact]
     public void SqlSugarIncludesProcessDefinitionsWithTheirSameTableDesign()
     {
-        using var db = CreateSqliteMappingClient();
-        db.Ado.ExecuteCommand($"CREATE TABLE dbo.ProcessContextDefin_744805288 ({SqliteEntityColumns},"
-            + " Name TEXT, Description TEXT, ContextEntityType TEXT)");
-        db.Ado.ExecuteCommand($"CREATE TABLE dbo.ProcessDefinition__1680138349 ({SqliteEntityColumns},"
-            + " Name TEXT, Description TEXT, Revision TEXT, SourceRevision TEXT, IsCurrent INTEGER, TemplateNId TEXT,"
-            + " [Model.Design] TEXT, IsExecutable INTEGER)");
-        db.Ado.ExecuteCommand("CREATE TABLE dbo.[ProcessDefinition-T_814320492] ("
-            + "ProcessContextDefinition_Id TEXT, ProcessContextDefin_156915182 INTEGER,"
-            + " ProcessDefinition_Id TEXT, ProcessDefinition_IsDeleted INTEGER)");
-        var contextId = Guid.NewGuid();
-        var definitionId = Guid.NewGuid();
-        db.Ado.ExecuteCommand("INSERT INTO dbo.ProcessContextDefin_744805288 (Id, IsDeleted) VALUES (@contextId, 0)",
-            new { contextId });
-        db.Ado.ExecuteCommand("INSERT INTO dbo.ProcessDefinition__1680138349 (Id, IsDeleted, [Model.Design])"
-            + " VALUES (@definitionId, 0, 'workflow-model')", new { definitionId });
-        db.Ado.ExecuteCommand("INSERT INTO dbo.[ProcessDefinition-T_814320492] VALUES (@contextId, 0, @definitionId, 0)",
-            new { contextId, definitionId });
-
-        var projectedSql = new List<string>();
-        db.Aop.OnExecutingChangeSql = (sql, parameters) =>
-        {
-            projectedSql.Add(sql);
-            return new KeyValuePair<string, SugarParameter[]>(sql, parameters);
-        };
-        var context = Assert.Single(db.Queryable<ProcessContextDefinition>()
-            .Includes(row => row.ProcessDefinitions)
-            .ToList());
-        var definition = Assert.Single(context.ProcessDefinitions!);
-
-        Assert.Equal(definitionId, definition.Id);
-        Assert.Equal("workflow-model", definition.Design?.Model);
-        Assert.Contains(projectedSql, sql => sql.Contains("ProcessDefinition__1680138349", StringComparison.Ordinal)
-            && (sql.Contains("[Model.Design]", StringComparison.Ordinal) || sql.Contains("`Model.Design`", StringComparison.Ordinal)));
-        Assert.Equal("workflow-model", Assert.Single(db.Queryable<ProcessDefinition>().ToList()).Design?.Model);
+        using var db = CreateTestDatabaseClient();
+        using var samples = db.Ado.GetDataTable(
+            "SELECT TOP (1) l.ProcessContextDefinition_Id, d.Id, d.[Model.Design] "
+            + "FROM dbo.[ProcessDefinition-T_814320492] l JOIN dbo.ProcessDefinition__1680138349 d "
+            + "ON l.ProcessDefinition_Id = d.Id AND l.ProcessDefinition_IsDeleted = d.IsDeleted "
+            + "WHERE l.ProcessContextDefin_156915182 = 0 AND d.IsDeleted = 0 AND d.[Model.Design] IS NOT NULL ORDER BY d.Id");
+        var sample = Assert.Single(samples.AsEnumerable());
+        var contextId = sample.Field<Guid>("ProcessContextDefinition_Id");
+        var definitionId = sample.Field<Guid>("Id");
+        var context = db.Queryable<ProcessContextDefinition>()
+            .Includes(c => c.ProcessDefinitions).Where(c => c.Id == contextId && c.IsDeleted == 0).Single();
+        var included = context.ProcessDefinitions!.Single(d => d.Id == definitionId);
+        var direct = db.Queryable<ProcessDefinition>().Where(d => d.Id == definitionId).Single();
+        Assert.True(sample.Field<string>("Model.Design") == included.Design?.Model, "Included Design.Model differs from Model.Design.");
+        Assert.True(direct.Design?.Model == included.Design?.Model, "Direct and included Design.Model differ.");
     }
 
     [Fact]
@@ -1378,7 +1477,25 @@ public sealed class OpcenterSdkTests
         Assert.Contains("[related].[IsDeleted] = [EquipmentGroupConf_1916788568].[EquipmentConfigura_1094855428]", toGroups.GetWhereSql());
     }
 
+    [Fact]
+    public void SqlSugarRequiresBothDeletionMarkersForMaterialGroupLinks()
+    {
+        using var db = CreateMappingClient(new ConfigureExternalServices().AddOpcenterMappings());
+        var toGroups = db.EntityMaintenance.GetEntityInfo<Material>().Columns
+            .Single(c => c.PropertyName == nameof(Material.MaterialGroups)).Navigat;
+        var toMaterials = db.EntityMaintenance.GetEntityInfo<MaterialGroup>().Columns
+            .Single(c => c.PropertyName == nameof(MaterialGroup.Materials)).Navigat;
+        Assert.Equal(toGroups.GetWhereSql(), toMaterials.GetWhereSql());
+        Assert.Contains("[related].[IsDeleted] = [Material-To-Materia_299161986].[Material_IsDeleted]", toGroups.GetWhereSql());
+        Assert.Contains("[related].[IsDeleted] = [Material-To-Materia_299161986].[MaterialGroup_IsDeleted]", toGroups.GetWhereSql());
+    }
+
     [Theory]
+    [InlineData(typeof(Material), nameof(Material.Properties),
+        nameof(MaterialProperty.Material_Id), nameof(MaterialProperty.Material_IsDeleted))]
+    [InlineData(typeof(Material), nameof(Material.Facets), nameof(Facet.ParentId), nameof(Facet.ParentIsDeleted))]
+    [InlineData(typeof(WorkOrderOperationMaterialRequirement), nameof(WorkOrderOperationMaterialRequirement.Facets),
+        nameof(Facet.ParentId), nameof(Facet.ParentIsDeleted))]
     [InlineData(typeof(WorkProcessElement), nameof(WorkProcessElement.Outgoing),
         nameof(WorkProcessLink.FromElement_Id), nameof(WorkProcessLink.FromElement_IsDeleted))]
     [InlineData(typeof(WorkProcessElement), nameof(WorkProcessElement.Incoming),
@@ -1563,36 +1680,105 @@ public sealed class OpcenterSdkTests
         }
     }
 
-    private static SqlSugarClient CreateMappingClient(ConfigureExternalServices services)
+    private static SqlSugarClient CreateMappingClient(ConfigureExternalServices services, string connectionString = "")
     {
+        // Metadata and SQL generation tests do not open a database connection.
         return new SqlSugarClient(new ConnectionConfig
         {
-            ConnectionString = "Server=localhost;Database=EXPR;Integrated Security=true",
+            ConnectionString = connectionString,
             DbType = DbType.SqlServer,
             InitKeyType = InitKeyType.Attribute,
+            IsAutoCloseConnection = true,
             ConfigureExternalServices = services
         });
     }
 
-    private static SqlSugarClient CreateMaterialMappingClient()
+    private static JsonElement LoadTestSettings()
     {
-        var db = CreateSqliteMappingClient();
-        db.Ado.ExecuteCommand($"CREATE TABLE dbo.Material_Siemens_Si_170253665 ({SqliteEntityColumns},"
-            + " Name TEXT, Description TEXT, UId TEXT, Revision TEXT, SourceRevision TEXT, IsCurrent INTEGER,"
-            + " UoMNId TEXT, TemplateNId TEXT)");
-        return db;
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory != null; directory = directory.Parent)
+        {
+            if (!File.Exists(Path.Combine(directory.FullName, "Opcenter.Sdk.sln")))
+            {
+                continue;
+            }
+
+            var path = Path.Combine(directory.FullName, "appsettings.json");
+            if (!File.Exists(path))
+            {
+                return default;
+            }
+
+            using var file = File.OpenRead(path);
+            using var settings = JsonDocument.Parse(file, new JsonDocumentOptions
+            {
+                AllowTrailingCommas = true,
+                CommentHandling = JsonCommentHandling.Skip
+            });
+            return settings.RootElement.Clone();
+        }
+
+        return default;
     }
 
-    private static SqlSugarClient CreateSqliteMappingClient()
+    private abstract class IntegrationFactAttribute : FactAttribute
     {
-        var db = new SqlSugarClient(new ConnectionConfig
+        protected IntegrationFactAttribute(string section)
         {
-            DbType = DbType.Sqlite,
-            ConnectionString = "Data Source=:memory:",
-            ConfigureExternalServices = new ConfigureExternalServices().AddOpcenterMappings()
-        });
-        db.Ado.Open();
-        db.Ado.ExecuteCommand("ATTACH DATABASE ':memory:' AS dbo");
+            var settings = TestSettings.Value;
+            if (settings.ValueKind == JsonValueKind.Undefined || !settings.TryGetProperty(section, out _))
+            {
+                Skip = $"Configure {section} in appsettings.json beside Opcenter.Sdk.sln to run this integration test.";
+            }
+        }
+    }
+
+    private sealed class SqlServerFactAttribute : IntegrationFactAttribute
+    {
+        public SqlServerFactAttribute() : base(DatabaseSection) { }
+    }
+
+    private sealed class OpcenterFactAttribute : IntegrationFactAttribute
+    {
+        public OpcenterFactAttribute() : base(OpcenterSection) { }
+    }
+
+    private static void ConfigureTestOpcenter()
+    {
+        var api = TestSettings.Value.GetProperty(OpcenterSection);
+        OpcenterSdk.Configure(
+            RequiredString(api, "BaseURL"),
+            username: RequiredString(api, "UserNId"),
+            password: RequiredString(api, "Password"));
+    }
+
+    private static string RequiredString(JsonElement section, string name)
+    {
+        if (!section.TryGetProperty(name, out var property) || property.ValueKind != JsonValueKind.String
+            || string.IsNullOrWhiteSpace(property.GetString()))
+        {
+            throw new InvalidOperationException($"Specify {name} in appsettings.json.");
+        }
+
+        return property.GetString()!;
+    }
+
+    private static SqlSugarClient CreateTestDatabaseClient()
+    {
+        var connection = TestSettings.Value.GetProperty(DatabaseSection).EnumerateArray().Single();
+        if (RequiredString(connection, "DbType") != nameof(DbType.SqlServer))
+        {
+            throw new InvalidOperationException("Configure one SQL Server connection in appsettings.json.");
+        }
+
+        var db = CreateMappingClient(new ConfigureExternalServices().AddOpcenterMappings(),
+            RequiredString(connection, "ConnectionString"));
+        db.Aop.OnLogExecuting = (sql, _) =>
+        {
+            if (!sql.TrimStart().StartsWith("SELECT", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("Database integration tests only run SELECT queries.");
+            }
+        };
         return db;
     }
 

@@ -8,6 +8,8 @@ namespace Opcenter.Sdk.Librarys.CHR_OP.Entities;
 [OpcenterApp(OpcenterApps.WorkInstruction)]
 public class InspectionSample : Entity<InspectionSample>
 {
+    private List<InspectionSampleFacet>? _facets;
+
     /// <summary>
     /// A navigation property to access the related entity.
     /// </summary>
@@ -101,4 +103,15 @@ public class InspectionSample : Entity<InspectionSample>
     [JsonIgnore]
     [PublishedIn]
     public long? InspectionAcquisitionContext_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this InspectionSample. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<InspectionSampleFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<InspectionSample>.Attach(this, value);
+    }
 }

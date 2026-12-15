@@ -33,6 +33,10 @@ internal abstract class OpcenterEntityMappings
         {
             entity.DbTableName = mapping.Tables[entityType];
         }
+        else if (FacetTables.ByFacet.TryGetValue(entityType, out var table))
+        {
+            entity.DbTableName = table.Name;
+        }
     }
 
     internal static void ConfigureOwnedColumns(EntityInfo entity)
@@ -87,7 +91,7 @@ internal abstract class OpcenterEntityMappings
     internal static void ConfigureColumn(PropertyInfo property, EntityColumnInfo column)
     {
         var entityType = property.ReflectedType;
-        if (entityType is null)
+        if (entityType is null || FacetTables.ConfigureColumn(entityType, property, column))
         {
             return;
         }
@@ -160,7 +164,7 @@ internal abstract class OpcenterEntityMappings
         });
     }
 
-    protected static string ToChildren(string idProperty, string isDeletedProperty)
+    internal static string ToChildren(string idProperty, string isDeletedProperty)
     {
         return JsonSerializer.Serialize(new[]
         {

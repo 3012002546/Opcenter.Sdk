@@ -85,6 +85,56 @@ var materials = await db.Queryable<Material>()
     .ToListAsync();
 ```
 
+### 加载 Facets
+
+此功能在当前源码中，已发布的 `0.1.0-alpha.6` 尚未包含。沿用上面的 SqlSugar 客户端，同一个根实体的扩展统一从 `Facets` 读取。下面用工序 ID 和物料编号定位需求，查询返回后再用 LINQ 的 `OfType<T>()` 选取 PICore 扩展。
+
+```csharp
+using System.Linq;
+using Opcenter.Sdk.Librarys.PICore_OP.Facets;
+using Opcenter.Sdk.Librarys.UDM_OP.Entities;
+
+var requirement = db.Queryable<WorkOrderOperationMaterialRequirement>()
+    .Includes(s => s.Facets)
+    .Where(s => s.IsDeleted == 0 && s.WorkOrderOperation_Id == operationId
+        && s.MaterialNId == materialNId)
+    .First();
+
+var extended = requirement?.Facets?.OfType<IWorkOrderOperationMaterialRequirementExtended>()
+    .FirstOrDefault();
+var direction = extended?.Direction;
+```
+
+也可以用具体类 `WorkOrderOperationMaterialRequirementExtended` 筛选。未加载导航或没有匹配扩展时，上例的 `extended` 为 `null`。同一类型有多条记录时可用 `ToList()` 取全部。SDK 按根实体的 `Id` 和 `IsDeleted` 匹配，排除已删除的扩展。根实体的删除条件仍由调用方指定。
+
+### 注册现场 Facet 扩展
+
+在现场项目中继承对应的根实体 Facet 基类。以下示例为物料需求增加批号，类定义放在现场项目自己的文件中。
+
+```csharp
+using Opcenter.Sdk.Librarys.UDM_OP.Entities;
+
+public sealed class SiteRequirementSupplement : WorkOrderOperationMaterialRequirementFacet
+{
+    public string? LotNo { get; set; }
+}
+```
+
+应用启动时，在首次查询前注册一次。把 `entityType` 换成现场扩展表中区分大小写的完整 `EntityType`，并按现场列定义核对批号的物理列名。可先从加载的 `Facets` 查看未注册项的 `EntityType`。
+
+```csharp
+using Opcenter.Sdk.SqlSugar;
+
+OpcenterFacets.Register<SiteRequirementSupplement>(entityType, static (facet, row) =>
+{
+    facet.LotNo = row.Get<string?>("LotNo_WorkOrderOpe_1462218972");
+});
+```
+
+之后用 `requirement?.Facets?.OfType<SiteRequirementSupplement>().FirstOrDefault()` 读取。同一进程中的客户端共享注册，在同一根实体下重复注册同一个 `EntityType` 会报错。未注册的扩展保留为该根实体的 Facet 基类，仍能读取公共字段。回调只在读取当前行时有效，可空列使用可空类型，数量可用 `row.GetQuantity(单位列名, 数值列名)` 读取。
+
+支持范围见 [Facet 表与标准扩展](docs/Entity.SqlSugar.md#facet-表与标准扩展)。该导航用于 SqlSugar 读取，不会自动添加到 OData 或 JSON 中。`Quantity`、`Design` 等同表值对象仍然直接读取，无需 `Includes`。
+
 ## 配置 OP 地址
 
 应用启动时调用 `OpcenterSdk.Configure`，一次设置 OP 服务器地址和获取令牌用的账号密码。地址可以是 IP 或域名，省略协议时默认使用 HTTPS。SDK 根据可选的 `plantId` 生成 Application 路径。
@@ -397,3 +447,28 @@ OpcenterSdk.RequestCompleted += (_, outcome) =>
 ## 运行测试
 
 从解决方案目录运行 `dotnet test Opcenter.Sdk.sln --configuration Release`。所有 xUnit 用例集中在 [OpcenterSdkTests.cs](tests/Opcenter.Sdk.Tests/OpcenterSdkTests.cs)，涵盖 Command、Reading Function 和 OData 查询。路由测试逐项读取 [OP2307 实体清单](tests/Opcenter.Sdk.Tests/OP2307.EntitySets.txt)，用模拟 HTTP 请求核对 App 路径和返回的实体类型。
+
+### OP 和 SQL Server 集成测试
+
+在 `Opcenter.Sdk.sln` 同级目录创建 `appsettings.json`。按需填写 `OPCenterAPI`、`DBConnectConfigs` 中的一项或两项。以下示例使用虚构的 OP 地址和 Windows 数据库身份验证。
+
+```json
+{
+  "OPCenterAPI": {
+    "BaseURL": "https://opcenter.example",
+    "UserNId": "DOMAIN\\test-user",
+    "Password": "YOUR_PASSWORD"
+  },
+  "DBConnectConfigs": [
+    {
+      "DbType": "SqlServer",
+      "ConnectionString": "Server=YOUR_SERVER;Database=YOUR_TEST_DATABASE;Integrated Security=true"
+    }
+  ]
+}
+```
+
+- `[OpcenterFact]` 用例调用 `ConfigureTestOpcenter()`，由 SDK 自动获取 Token。测试从 Material App 读取一条物料 ID，再按 ID 查询并展开 `Properties`，核对属性归属。请使用有物料读取权限的测试账号。`BaseURL` 填写服务器地址和可选端口，现场使用 HTTP 时显式写 `http://`。SDK 会拼接认证和应用路径。
+- `[SqlServerFact]` 用例通过 `CreateTestDatabaseClient()` 读取单个 SQL Server 连接并调用 `AddOpcenterMappings()`。测试只执行查询，核对工单、物料、流程定义及 Facets。空值和示例扩展等边界样本用 `SELECT` 构造，无需在库中建表或插入记录。
+
+缺少文件时，xUnit 跳过两组集成测试。只配置一项时，另一组跳过。提供配置后，连接失败或缺少所需样本会导致对应用例失败。根目录的 `appsettings.json` 已由 Git 忽略，测试直接读取本地文件，不复制到构建输出目录。

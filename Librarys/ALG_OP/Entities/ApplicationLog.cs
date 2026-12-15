@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.ALG_OP.Entities;
 
 /// <summary>
@@ -7,6 +9,8 @@ namespace Opcenter.Sdk.Librarys.ALG_OP.Entities;
 [OpcenterApp(OpcenterApps.ApplicationLog)]
 public class ApplicationLog : Entity<ApplicationLog>
 {
+    private List<ApplicationLogFacet>? _facets;
+
     /// <summary>
     /// Name of Functional Block or App or Extension App that owns the application log message. Maximum
     /// length: 255
@@ -69,4 +73,15 @@ public class ApplicationLog : Entity<ApplicationLog>
     /// The Opcenter ApplicationLogParameters field.
     /// </summary>
     public List<ApplicationLogParameters>? ApplicationLogParameters { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this ApplicationLog. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<ApplicationLogFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<ApplicationLog>.Attach(this, value);
+    }
 }

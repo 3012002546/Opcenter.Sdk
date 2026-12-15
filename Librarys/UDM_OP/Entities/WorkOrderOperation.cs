@@ -9,6 +9,8 @@ namespace Opcenter.Sdk.Librarys.UDM_OP.Entities;
 [OpcenterApp(OpcenterApps.UDM)]
 public class WorkOrderOperation : Entity<WorkOrderOperation>
 {
+    private List<WorkOrderOperationFacet>? _facets;
+
     /// <summary>
     /// The name assigned to the Work Order Operation.
     /// </summary>
@@ -78,4 +80,15 @@ public class WorkOrderOperation : Entity<WorkOrderOperation>
     [JsonIgnore]
     [PublishedIn]
     public long? WorkOrder_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this WorkOrderOperation. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<WorkOrderOperationFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<WorkOrderOperation>.Attach(this, value);
+    }
 }

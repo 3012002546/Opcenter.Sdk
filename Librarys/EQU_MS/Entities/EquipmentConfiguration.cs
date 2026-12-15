@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.EQU_MS.Entities;
 
 /// <summary>
@@ -6,6 +8,8 @@ namespace Opcenter.Sdk.Librarys.EQU_MS.Entities;
 [OpcenterApp(OpcenterApps.Equipment)]
 public class EquipmentConfiguration : Entity<EquipmentConfiguration>
 {
+    private List<EquipmentConfigurationFacet>? _facets;
+
     /// <summary>
     /// The natural key identifier of the Equipment Configuration. Maximum length: 255 Part of the logical key
     /// in the Opcenter model.
@@ -49,4 +53,15 @@ public class EquipmentConfiguration : Entity<EquipmentConfiguration>
     /// </summary>
     [PublishedIn(OpcenterApps.Equipment, OpcenterApps.WorkInstruction)]
     public List<EquipmentConfigurationProperty>? EquipmentConfigurationProperties { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this EquipmentConfiguration. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<EquipmentConfigurationFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<EquipmentConfiguration>.Attach(this, value);
+    }
 }

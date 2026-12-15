@@ -10,6 +10,8 @@ namespace Opcenter.Sdk.Librarys.TSK_MS.Entities;
 [OpcenterApp(OpcenterApps.Task)]
 public class TaskDefinitionParameter : Entity<TaskDefinitionParameter>
 {
+    private List<TaskDefinitionParameterFacet>? _facets;
+
     /// <summary>
     /// A navigation property to access the related entity.
     /// </summary>
@@ -58,4 +60,15 @@ public class TaskDefinitionParameter : Entity<TaskDefinitionParameter>
     [JsonIgnore]
     [PublishedIn]
     public long? TaskDefinition_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this TaskDefinitionParameter. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<TaskDefinitionParameterFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<TaskDefinitionParameter>.Attach(this, value);
+    }
 }

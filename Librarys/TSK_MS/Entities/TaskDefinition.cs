@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Opcenter.Sdk.Librarys.TSK_MS.Entities;
 
 /// <summary>
@@ -6,6 +8,8 @@ namespace Opcenter.Sdk.Librarys.TSK_MS.Entities;
 [OpcenterApp(OpcenterApps.Task)]
 public class TaskDefinition : Entity<TaskDefinition>
 {
+    private List<TaskDefinitionFacet>? _facets;
+
     /// <summary>
     /// The Opcenter Revision field.
     /// </summary>
@@ -81,4 +85,15 @@ public class TaskDefinition : Entity<TaskDefinition>
     /// </summary>
     [PublishedIn(OpcenterApps.BPFlow, OpcenterApps.MaterialIssuing, OpcenterApps.OPCTasks, OpcenterApps.PICore, OpcenterApps.SBTask, OpcenterApps.SearchTask, OpcenterApps.SistarTask, OpcenterApps.Task, OpcenterApps.UDM, OpcenterApps.WITask)]
     public List<TaskDefinitionParameter>? TaskDefinitionParameters { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this TaskDefinition. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<TaskDefinitionFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<TaskDefinition>.Attach(this, value);
+    }
 }

@@ -9,6 +9,8 @@ namespace Opcenter.Sdk.Librarys.PICore_MS.Entities;
 [OpcenterApp(OpcenterApps.PICore)]
 public class WorkMasterOperation : Entity<WorkMasterOperation>
 {
+    private List<WorkMasterOperationFacet>? _facets;
+
     /// <summary>
     /// The natural key identifier of the Work Master Operation. Maximum length: 255 Part of the logical key
     /// in the Opcenter model.
@@ -124,4 +126,15 @@ public class WorkMasterOperation : Entity<WorkMasterOperation>
     [JsonIgnore]
     [PublishedIn]
     public long? WorkMaster_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this WorkMasterOperation. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<WorkMasterOperationFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<WorkMasterOperation>.Attach(this, value);
+    }
 }

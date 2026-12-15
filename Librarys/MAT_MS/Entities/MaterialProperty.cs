@@ -9,6 +9,8 @@ namespace Opcenter.Sdk.Librarys.MAT_MS.Entities;
 [OpcenterApp(OpcenterApps.Material)]
 public class MaterialProperty : Entity<MaterialProperty>
 {
+    private List<MaterialPropertyFacet>? _facets;
+
     /// <summary>
     /// A navigation property to access the related entity.
     /// </summary>
@@ -55,4 +57,15 @@ public class MaterialProperty : Entity<MaterialProperty>
     [JsonIgnore]
     [PublishedIn]
     public long? Material_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this MaterialProperty. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<MaterialPropertyFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<MaterialProperty>.Attach(this, value);
+    }
 }

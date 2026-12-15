@@ -8,6 +8,8 @@ namespace Opcenter.Sdk.Librarys.UDM_OP.Entities;
 [OpcenterApp(OpcenterApps.UDM)]
 public class WorkOrderOperationMaterialRequirement : Entity<WorkOrderOperationMaterialRequirement>
 {
+    private List<WorkOrderOperationMaterialRequirementFacet>? _facets;
+
     /// <summary>
     /// The natural key identifier of the Material Group related to the Work Order Operation Material
     /// Requirement. Maximum length: 255
@@ -51,4 +53,15 @@ public class WorkOrderOperationMaterialRequirement : Entity<WorkOrderOperationMa
     [JsonIgnore]
     [PublishedIn]
     public long? WorkOrderOperation_IsDeleted { get; set; }
+
+    /// <summary>
+    /// The facets loaded for this WorkOrderOperationMaterialRequirement. Use OfType to select a particular extension.
+    /// </summary>
+    [JsonIgnore]
+    [PublishedIn]
+    public List<WorkOrderOperationMaterialRequirementFacet>? Facets
+    {
+        get => _facets;
+        set => _facets = Facet<WorkOrderOperationMaterialRequirement>.Attach(this, value);
+    }
 }
