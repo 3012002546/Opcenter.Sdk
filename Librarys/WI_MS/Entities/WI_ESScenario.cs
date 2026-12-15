@@ -27,5 +27,5 @@ public class WI_ESScenario : Entity<WI_ESScenario>
     /// <summary>
     /// The primary key identifier of the Work Instruction Definition.
     /// </summary>
-    public Guid WorkInstructionDefinitionId { get; set; }
+    public Guid? WorkInstructionDefinitionId { get; set; }
 }

@@ -38,7 +38,7 @@ public class WorkInstructionSection : Entity<WorkInstructionSection>
     /// Flag indicating whether the Work Instruction Section has been completed (True) or not (False).
     /// Default: false
     /// </summary>
-    public bool IsCompleted { get; set; }
+    public bool? IsCompleted { get; set; }
 
     /// <summary>
     /// The Opcenter Steps field.

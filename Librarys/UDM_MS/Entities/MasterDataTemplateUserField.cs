@@ -28,7 +28,7 @@ public class MasterDataTemplateUserField : Entity<MasterDataTemplateUserField>
     /// <summary>
     /// The type of the Master Data Template User Field.
     /// </summary>
-    public SupportedTypes UserFieldType { get; set; }
+    public SupportedTypes? UserFieldType { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by MasterDataTemplate.

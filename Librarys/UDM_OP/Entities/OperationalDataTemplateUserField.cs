@@ -28,7 +28,7 @@ public class OperationalDataTemplateUserField : Entity<OperationalDataTemplateUs
     /// <summary>
     /// The type of the Operational Data Template User Field.
     /// </summary>
-    public SupportedTypes UserFieldType { get; set; }
+    public SupportedTypes? UserFieldType { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by OperationalDataTemplate.

@@ -17,6 +17,10 @@ internal static class ODataFilter
                 $"not ({Translate(unary.Operand, entity)})",
             UnaryExpression { NodeType: ExpressionType.Convert, Method: null } unary
                 when Nullable.GetUnderlyingType(unary.Type) == unary.Operand.Type => Translate(unary.Operand, entity),
+            // The compiler inserts decimal.op_Implicit for integer literals in quantity comparisons.
+            UnaryExpression { NodeType: ExpressionType.Convert, Method.Name: "op_Implicit" } unary
+                when unary.Method.DeclaringType == typeof(decimal) && unary.Type == typeof(decimal)
+                => Translate(unary.Operand, entity),
             MethodCallExpression call => TranslateMethod(call, entity),
             MemberExpression member => TranslateMember(member, entity),
             ConstantExpression constant => FormatLiteral(constant.Value),
@@ -47,6 +51,13 @@ internal static class ODataFilter
         var logical = expression.NodeType is ExpressionType.AndAlso or ExpressionType.OrElse;
         string Operand(Expression operand)
         {
+            // A lifted comparison can hide the nested binary behind a conversion to bool?.
+            if (operand is UnaryExpression { NodeType: ExpressionType.Convert, Method: null } conversion
+                && Nullable.GetUnderlyingType(conversion.Type) == conversion.Operand.Type)
+            {
+                operand = conversion.Operand;
+            }
+
             var text = Translate(operand, entity);
             return !logical && operand is BinaryExpression { NodeType: not (ExpressionType.AndAlso or ExpressionType.OrElse) }
                 ? $"({text})" : text;

@@ -32,7 +32,7 @@ public class MaterialTrackingUnitTemplate : Entity<MaterialTrackingUnitTemplate>
     /// Indicates if the Template is set as Default. The Default template is used whenever a template is not
     /// specified. Default: false
     /// </summary>
-    public bool IsDefault { get; set; }
+    public bool? IsDefault { get; set; }
 
     /// <summary>
     /// The Opcenter Properties field.

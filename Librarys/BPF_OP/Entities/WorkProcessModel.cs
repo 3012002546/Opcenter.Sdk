@@ -26,7 +26,7 @@ public class WorkProcessModel : Entity<WorkProcessModel>
     /// <summary>
     /// The last modification of a Process Definition. Part of the logical key in the Opcenter model.
     /// </summary>
-    public DateTimeOffset Timestamp { get; set; }
+    public DateTimeOffset? Timestamp { get; set; }
 
     /// <summary>
     /// The Opcenter Elements field.

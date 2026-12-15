@@ -35,13 +35,13 @@ public class OutMsgQueue : Entity<OutMsgQueue>
     /// Identifier of the message exchanged with the automation. Part of the logical key in the Opcenter
     /// model.
     /// </summary>
-    public long MessageId { get; set; }
+    public long? MessageId { get; set; }
 
     /// <summary>
     /// The facets loaded for this OutMsgQueue. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.OPCUAHandshakeForPR)]
     public List<OutMsgQueueFacet>? Facets
     {
         get => _facets;

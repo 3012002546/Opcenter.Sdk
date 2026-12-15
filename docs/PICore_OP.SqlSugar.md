@@ -39,6 +39,6 @@
 | WorkOrderOperationInspectionRequirement | `CharacteristicRepresentationNId` | `CharacteristicRepre_139989535` |
 | WorkOrderOperationInspectionRequirement | `CharacteristicRepresentationRevision` | `CharacteristicRepr_1198744929` |
 
-`Quantity` 直接从 `UoMNId.Quantity` 与 `QuantityValue.Quantity` 读取，后者为 `decimal(28,14)`。复合外键的删除标记字段通过 `JsonIgnore` 和发布范围标记保持在数据库适配用途。数据库允许 `WorkOrderHeaderParameter.ParameterNId` 和 `WorkOrderOperationEquipmentRequirement.IsMain` 为空，映射保留数据库可空性，SDK 使用现有 CLR 类型。
+`Quantity` 直接从 `UoMNId.Quantity` 与 `QuantityValue.Quantity` 读取，后者为 `decimal(28,14)`。复合外键的删除标记字段通过 `JsonIgnore` 和发布范围标记保持在数据库适配用途。数据库允许 `WorkOrderHeaderParameter.ParameterNId` 和 `WorkOrderOperationEquipmentRequirement.IsMain` 为空。`ParameterNId` 保留现有字符串声明，`IsMain` 已按[数据库与 OData 元数据核对结果](Entity.SqlSugar.md#值类型属性的空值处理)改为 `bool?`。
 
 物理表名和列名依据经核对的目标结构。OP2307《Development and Configuration Guide》§2.1.3.3.2 说明 Facet 的物理列名由属性与 Facet 名组合，缩名算法尚未核实。

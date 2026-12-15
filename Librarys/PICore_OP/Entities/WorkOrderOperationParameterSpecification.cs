@@ -132,7 +132,7 @@ public class WorkOrderOperationParameterSpecification : Entity<WorkOrderOperatio
     /// The facets loaded for this WorkOrderOperationParameterSpecification. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.PICore)]
     public List<WorkOrderOperationParameterSpecificationFacet>? Facets
     {
         get => _facets;

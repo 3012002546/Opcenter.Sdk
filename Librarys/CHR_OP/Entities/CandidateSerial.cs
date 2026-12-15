@@ -20,5 +20,5 @@ public class CandidateSerial : Entity<CandidateSerial>
     /// The number of Inspections to be done on the Material Tracking Unit indicated in the Serial field. The
     /// default NumberOfInspections is 1. Default: 1
     /// </summary>
-    public int NumberOfInspections { get; set; }
+    public int? NumberOfInspections { get; set; }
 }

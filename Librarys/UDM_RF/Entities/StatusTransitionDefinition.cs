@@ -22,7 +22,7 @@ public class StatusTransitionDefinition : Entity<StatusTransitionDefinition>
     /// <remarks>
     /// The Opcenter default is false.
     /// </remarks>
-    public bool IsHidden { get; set; }
+    public bool? IsHidden { get; set; }
 
     /// <summary>
     /// Flag indicating if the Status Transition has been created by the system. If set to true,
@@ -31,5 +31,5 @@ public class StatusTransitionDefinition : Entity<StatusTransitionDefinition>
     /// <remarks>
     /// The Opcenter default is false.
     /// </remarks>
-    public bool IsSystemDefined { get; set; }
+    public bool? IsSystemDefined { get; set; }
 }

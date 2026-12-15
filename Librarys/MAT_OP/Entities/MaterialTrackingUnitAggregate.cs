@@ -118,7 +118,7 @@ public class MaterialTrackingUnitAggregate : Entity<MaterialTrackingUnitAggregat
     /// The facets loaded for this MaterialTrackingUnitAggregate. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.Material, OpcenterApps.PICore, OpcenterApps.Sampling)]
     public List<MaterialTrackingUnitAggregateFacet>? Facets
     {
         get => _facets;

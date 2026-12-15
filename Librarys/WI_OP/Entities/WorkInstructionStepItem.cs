@@ -128,17 +128,17 @@ public class WorkInstructionStepItem : Entity<WorkInstructionStepItem>
     /// Flag indicating whether the Work Instruction Step Item has been completed (True) or not (False).
     /// Default: false
     /// </summary>
-    public bool IsCompleted { get; set; }
+    public bool? IsCompleted { get; set; }
 
     /// <summary>
     /// Indicates the instance number. Default: 0
     /// </summary>
-    public int InstanceNumber { get; set; }
+    public int? InstanceNumber { get; set; }
 
     /// <summary>
     /// Indicates the acquisition behaviour of the Work Instruction Step Item. Default: Manual
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.WI_OP.Reading.AcquisitionType AcquisitionBehavior { get; set; }
+    public global::Opcenter.Sdk.Librarys.WI_OP.Reading.AcquisitionType? AcquisitionBehavior { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by WorkInstructionStep.

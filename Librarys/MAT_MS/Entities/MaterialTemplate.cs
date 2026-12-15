@@ -32,7 +32,7 @@ public class MaterialTemplate : Entity<MaterialTemplate>
     /// <remarks>
     /// The Opcenter default is false.
     /// </remarks>
-    public bool IsDefault { get; set; }
+    public bool? IsDefault { get; set; }
 
     /// <summary>
     /// The natural key identifier of the related Unit of Measure.

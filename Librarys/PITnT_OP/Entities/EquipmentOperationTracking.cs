@@ -70,12 +70,12 @@ public class EquipmentOperationTracking : Entity<EquipmentOperationTracking>
     /// <summary>
     /// The primary identifier of the tracked Equipment.
     /// </summary>
-    public Guid EquipmentId { get; set; }
+    public Guid? EquipmentId { get; set; }
 
     /// <summary>
     /// Time (in UTC) when the operation was executed.
     /// </summary>
-    public DateTimeOffset Timestamp { get; set; }
+    public DateTimeOffset? Timestamp { get; set; }
 
     /// <summary>
     /// The Opcenter Properties field.

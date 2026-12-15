@@ -24,7 +24,7 @@ public class BillOfMaterials : Entity<BillOfMaterials>
     /// <summary>
     /// The Opcenter IsCurrent field.
     /// </summary>
-    public bool IsCurrent { get; set; }
+    public bool? IsCurrent { get; set; }
 
     /// <summary>
     /// The natural key identifier of the Bill of Materials. Part of the logical key in the Opcenter model.
@@ -67,7 +67,7 @@ public class BillOfMaterials : Entity<BillOfMaterials>
     /// The facets loaded for this BillOfMaterials. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.PICore, OpcenterApps.UDM)]
     public List<BillOfMaterialsFacet>? Facets
     {
         get => _facets;

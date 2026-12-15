@@ -28,7 +28,7 @@ public class BillOfMaterialsUserField : Entity<BillOfMaterialsUserField>
     /// <summary>
     /// The type of the Bill of Materials User Field.
     /// </summary>
-    public SupportedTypes UserFieldType { get; set; }
+    public SupportedTypes? UserFieldType { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by BillOfMaterials.

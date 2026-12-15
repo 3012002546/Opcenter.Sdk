@@ -25,11 +25,11 @@ public class EquipmentLevel : Entity<EquipmentLevel>
     /// <summary>
     /// The categorization value to be assigned to Equipment Configuration Level.
     /// </summary>
-    public int Level { get; set; }
+    public int? Level { get; set; }
 
     /// <summary>
     /// Flag indicating if the Equipment Configuration Level has been created by the system. If set to true,
     /// the Equipment Configuration Level cannot be deleted. Default: false
     /// </summary>
-    public bool IsSystemDefined { get; set; }
+    public bool? IsSystemDefined { get; set; }
 }

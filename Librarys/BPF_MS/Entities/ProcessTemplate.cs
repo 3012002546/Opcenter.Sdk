@@ -26,13 +26,13 @@ public class ProcessTemplate : Entity<ProcessTemplate>
     /// Indicates if the Template is set as default. The Default template is used whenever a template is not
     /// specified. Default: false
     /// </summary>
-    public bool IsDefault { get; set; }
+    public bool? IsDefault { get; set; }
 
     /// <summary>
     /// Flag indicating if the Template has been created by the system. If set to true, the Template cannot be
     /// deleted. Default: false
     /// </summary>
-    public bool IsSystemDefined { get; set; }
+    public bool? IsSystemDefined { get; set; }
 
     /// <summary>
     /// The Opcenter ProcessTemplateParameters field.

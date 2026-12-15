@@ -34,7 +34,7 @@ public class MaterialLotProperty : Entity<MaterialLotProperty>
     /// <summary>
     /// The type of the Material Lot Property.
     /// </summary>
-    public SupportedTypes PropertyType { get; set; }
+    public SupportedTypes? PropertyType { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by MaterialLot.

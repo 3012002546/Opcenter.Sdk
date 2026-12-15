@@ -25,6 +25,59 @@ var groups = db.Queryable<MaterialGroup>()
 
 **项目事实：** `Material.Properties` 支持通过 `Includes` 加载。物料的 `Id` 和 `IsDeleted` 分别匹配 `dbo.MaterialProperty_S_1277555573` 的 `Material_Id` 和 `Material_IsDeleted`。依据为《对照表.xlsx》Sheet4 第 1588–1589 行。
 
+## 值类型属性的空值处理
+
+**项目事实：** 以 `078a001` 为基线，按 SqlSugar 最终列映射核对 EXPR 的 `INFORMATION_SCHEMA.COLUMNS`，126 个公开实体中有 214 个普通值类型属性对应可空列。该范围包括由 PICore 单独覆盖的 `WorkOrderOperationEquipmentRequirement.IsMain`，不包含引用类型、导航、Facet 和同表值对象的子列。通过 [App 路由清单](../tests/Opcenter.Sdk.Tests/OP2307.EntitySets.txt) 定位目标部署的 `{App}/odata/$metadata`，按 EntitySet、EntityType、Property 对照可空性。下表 121 个实体的 205 个属性有 SQL 和 OData 双重可空依据，已在当前源码中改为 `T?`。调用方需重新编译并处理空值。
+
+**项目事实：** 本次按 `IsDeleted = 0` 对 214 列逐表统计，179 列有记录且未观察到空值，35 列所在表没有有效记录。另用 SQL Server 只读构造空值行和 JSON 空值对 205 个属性逐项验证。统计只反映本次核对的数据库，不能推导业务必填性。
+
+**当前证据限制：** 下列 9 个属性在目标部署未取得对应的 OData 属性元数据，保留原类型。需要区分数据库空值时在 SQL 查询中投影为对应可空类型，避免先读取完整实体再强制转换。
+
+- `ATN_MS.VersionHistory.Version`
+- `PIMaterial_MS.PIMaterial_MaterialPropertyAttribute.AttributeType`
+- `Scale_MS.Scale_ScaleRangeConfiguration` 和 `Scale_OP.Scale_ScaleRange` 各自的 `MinValue`、`MaxValue`、`Precision`
+- `WI_TASK_OP.WITask_WIReference.WorkInstructionId`
+
+<details>
+<summary>按功能块查看改为可空类型的 205 个属性</summary>
+
+| 功能块 | 实体及受影响的属性 |
+|---|---|
+| ALG_MS | `Schedule`（StartDate） |
+| ALG_OP | `ApplicationLog`（MessageId、Timestamp、CorrelationId） |
+| ATN_MS | `AcquisitionCycle`（IsCurrent、Interval、StartingTimeKind）、`ActivationHistory`（TimeStamp、IsFullActivation、Expiration、ItemsCount）、`AutomationChannel`（IsCurrent、SecurityPolicy、MessageSecurityMode、IdentityTokenType）、`AutomationNodeInstance`（IsCurrent）、`AutomationNodeType`（IsCurrent）、`AutomationNodeTypeParameter`（DataType、IsStatic、IsPersistent） |
+| BPF_MS | `ProcessContextDefinitionUserField`（UserFieldType）、`ProcessDefinition`（IsCurrent、IsExecutable）、`ProcessDefinitionParameter`（ParameterType、Direction、IsReadOnly）、`ProcessTemplate`（IsDefault、IsSystemDefined）、`ProcessTemplateParameter`（ParameterType、Direction、IsReadOnly） |
+| BPF_OP | `WorkProcess`（ProcessDefinitionTimestamp、Depth）、`WorkProcessContextUserField`（UserFieldType）、`WorkProcessElement`（ElementType）、`WorkProcessFlowElementToken`（ElementId、Status、ElementType、LoopMaximum、Iteration）、`WorkProcessModel`（Timestamp）、`WorkProcessSequenceFlowToken`（SequenceFlowId、ToElementId、Status）、`WorkProcessVariable`（VariableType、Direction） |
+| BRC_OP | `BarcodeHistory`（Timestamp）、`ValidationCheckHistory`（IsValid） |
+| CHR_MS | `BillOfQuality`（IsCurrent）、`CharacteristicRepresentation_ESScenario`（CharReprId）、`CharacteristicSpecification`（IsCurrent、Type、Context）、`Criticality`（IsSystemDefined）、`InspectionOperation`（IsCurrent） |
+| CHR_OP | `CandidateSerial`（NumberOfInspections）、`InspectionExecutionEngine`（CharacteristicRepresentationFrequencyValue、CharacteristicRepresentationRuntimeNumber、ActualCounter）、`InspectionOrderOperationWorkProcess`（WorkProcessId、TriggeredCommandChainId、InspectionCounter）、`InspectionValue`（CharacteristicType）、`RuntimeCharacteristicRepresentation`（ChrReprSampleSize、MandatoryExecutionsCompleted）、`TimeBasedInspectionExecutionEngine`（CharacteristicRepresentationFrequencyValue、ExpectedQualityExecution）、`VisualDetectedFailure`（CharacteristicType） |
+| DEF_MS | `Failure`（IsCurrent） |
+| DOC_MS | `Document`（IsCurrent、RepositoryType）、`DocumentEntityLink`（LinkedEntityId） |
+| EQU_MS | `EquipmentConfigurationProperty`（PropertyType）、`EquipmentConfigurationPropertyAttribute`（AttributeType）、`EquipmentGraphNodeConfiguration`（OffsetX、OffsetY）、`EquipmentLevel`（Level、IsSystemDefined）、`EquipmentTypeProperty`（PropertyType）、`EquipmentTypePropertyAttribute`（AttributeType） |
+| EQU_OP | `EquipmentGraphLink`（EquipmentGraphLinkConfigurationId）、`EquipmentGraphNode`（EquipmentGraphNodeConfigurationId、OffsetX、OffsetY）、`EquipmentGroup`（EquipmentGroupConfigurationId）、`EquipmentProperty`（PropertyType）、`EquipmentPropertyAttribute`（AttributeType） |
+| ES_MS | `ScenarioConfiguration`（IsCurrent、ValidationPolicy）、`SignatureConfiguration`（Index） |
+| HNS_MS | `ConfigurationEntityLink`（LinkedEntityId）、`HazardAndSafetyConfiguration`（IsCurrent）、`HazardAndSafetyPictogram`（Type） |
+| IN_MSG_OP | `MsgQueue`（MessageId）、`OutMsgQueue`（MessageId） |
+| LBM_MS | `LabelPrinter`（LabelingSystem）、`LabelTemplate`（Encoding、IsDefault） |
+| LBM_OP | `LabelPrintHistory`（Timestamp、LabelTemplateId、LabelTemplateEncoding、LabelTypeId、LabelPrinterId、LabelPrinterLabelingSystem、NoOfCopies） |
+| MAT_MS | `Material`（IsCurrent）、`MaterialProperty`（PropertyType）、`MaterialTemplate`（IsDefault）、`MaterialTemplateProperty`（PropertyType） |
+| MAT_OP | `MaterialLotProperty`（PropertyType）、`MaterialLotTemplate`（IsDefault）、`MaterialLotTemplateProperty`（PropertyType）、`MaterialTrackingUnitAggregateProperty`（PropertyType）、`MaterialTrackingUnitAggregateTemplate`（IsDefault）、`MaterialTrackingUnitAggregateTemplateProperty`（PropertyType）、`MaterialTrackingUnitProperty`（PropertyType）、`MaterialTrackingUnitTemplate`（IsDefault）、`MaterialTrackingUnitTemplateProperty`（PropertyType） |
+| PICore_MS | `OperationEquipmentSpecification`（IsMain）、`WorkMaster`（IsCurrent）、`WorkMasterOperation`（Sequence、IsInExecutionPropagation）、`WorkMasterOperationToProcessDefinition`（IsForManualExecution） |
+| PICore_OP | `WorkOrderOperationEquipmentRequirement`（IsMain） |
+| PIInterop_OP | `InteroperabilityData`（Timestamp）、`InteroperabilityDataProperty`（PropertyType） |
+| PITnT_OP | `EquipmentOperationTracking`（EquipmentId、Timestamp）、`EquipmentOperationTrackingProperty`（PropertyType）、`EquipmentOperationTrackingPropertyAttribute`（AttributeType）、`MTUOperationTracking`（Timestamp）、`MTUOperationTrackingProperty`（PropertyType） |
+| ProductionHistory_OP | `ProductionHistoryRecord`（SourceId、MessageId）、`ProductionHistoryRecordUpdateDetails`（FieldType） |
+| SGN_MS | `SignalRule`（IsCurrent、ExecutionMode） |
+| TSK_MS | `TaskContextDefinitionUserField`（UserFieldType）、`TaskDefinition`（IsCurrent）、`TaskDefinitionParameter`（Direction、IsReadOnly、ParameterType） |
+| TSK_OP | `Task`（ErrorCount、IsSkippable）、`TaskContextUserField`（UserFieldType）、`TaskParameter`（IsReadOnly、Direction、ParameterType）、`WorkflowGateway`（ContinueCount、BlockCount、SiblingCount） |
+| UDM_MS | `BillOfMaterials`（IsCurrent）、`BillOfMaterialsItem`（Sequence、UseBillOfMaterials）、`BillOfMaterialsUserField`（UserFieldType）、`MasterDataTemplateUserField`（UserFieldType）、`Operation`（IsCurrent）、`OperationUserField`（UserFieldType） |
+| UDM_OP | `OperationalDataTemplateUserField`（UserFieldType）、`WorkOrderOperationUserField`（UserFieldType）、`WorkOrderUserField`（UserFieldType） |
+| UDM_RF | `Counter`（IsHidden）、`NumberingPatternPart`（Sequence）、`StateMachine`（IsHidden、IsSystemDefined）、`Status`（IsHidden、IsSystemDefined、IsInitial、Outcome）、`StatusDefinition`（IsHidden、IsSystemDefined、Outcome）、`StatusTransition`（DoRaiseEvent、IsHidden、IsSystemDefined）、`StatusTransitionDefinition`（IsHidden、IsSystemDefined）、`UoM`（IsHidden、IsSystemDefined）、`UoMDimension`（IsHidden、IsSystemDefined）、`UoMFactor`（K0Multiplier、Addend、K1Multiplier、Exponent、IsHidden、IsSystemDefined） |
+| WI_MS | `WI_ESScenario`（WorkInstructionDefinitionId）、`WorkInstructionDefinition`（IsCurrent）、`WorkInstructionDefinitionParameter`（Direction、IsReadOnly、ParameterType）、`WorkInstructionTemplate`（IsDefault）、`WorkInstructionTemplateParameter`（Direction、IsReadOnly、ParameterType） |
+| WI_OP | `WorkInstructionParameter`（IsReadOnly、Direction、ParameterType）、`WorkInstructionSection`（IsCompleted）、`WorkInstructionStep`（Type、IsCompleted）、`WorkInstructionStepItem`（IsCompleted、InstanceNumber、AcquisitionBehavior） |
+
+</details>
+
 ## 已登记实体
 
 下面的行号对应《对照表.xlsx》。Sheet3 标出实体表的列记录，Sheet1 标出有实体全名关联的行。表均在 `dbo` 下。
@@ -303,7 +356,7 @@ var groups = db.Queryable<MaterialGroup>()
 
 **项目事实：** 依据 OP2307 功能块参考中各 `DataModel` 的 Facet 定义、《对照表.xlsx》Sheet3 列定义、Sheet4 外键及 EXPR 实际表结构，以下 27 个根实体支持 `Includes(x => x.Facets)`。32 种标准扩展共用各自根实体的扩展表，不计入上表的独立查询入口。所有列出的根实体都支持[现场注册](../README.md#注册现场-facet-扩展)。
 
-[FacetTables.Columns.cs](../Opcenter.Sdk.SqlSugar/Mappings/Facets/FacetTables.Columns.cs) 记录每张表指向根实体的两列，分别对应 `Id` 和 `IsDeleted`。[StandardFacets.cs](../Opcenter.Sdk.SqlSugar/Mappings/Facets/StandardFacets.cs) 按根实体的 Facet 基类和完整 `EntityType` 选择读取逻辑，保留原始 `Discriminator`。标准类型的命名空间为 `Opcenter.Sdk.Librarys.<功能块>.Facets`。
+[FacetTables.Columns.cs](../Opcenter.Sdk.SqlSugar/Mappings/Facets/FacetTables.Columns.cs) 记录每张表指向根实体的两列，分别对应 `Id` 和 `IsDeleted`。[StandardFacetTypes.cs](../Models/StandardFacetTypes.cs) 维护 OData 和 SqlSugar 共用的标准类型与完整 `EntityType` 对照。[StandardFacets.cs](../Opcenter.Sdk.SqlSugar/Mappings/Facets/StandardFacets.cs) 登记 SQL Server 物理列读取逻辑。标准类型的命名空间为 `Opcenter.Sdk.Librarys.<功能块>.Facets`。
 
 | 根实体 | 扩展表（dbo） | 标准扩展（功能块.类型） |
 | --- | --- | --- |

@@ -72,12 +72,12 @@ public class BillOfMaterialsItem : Entity<BillOfMaterialsItem>
     /// <summary>
     /// The sequence number of the Bill of Materials Item.
     /// </summary>
-    public int Sequence { get; set; }
+    public int? Sequence { get; set; }
 
     /// <summary>
     /// Indicates if the Material specified can be used as it is.
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.UDM_RF.Reading.LinkType UseBillOfMaterials { get; set; }
+    public global::Opcenter.Sdk.Librarys.UDM_RF.Reading.LinkType? UseBillOfMaterials { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by BillOfMaterials.
@@ -95,7 +95,7 @@ public class BillOfMaterialsItem : Entity<BillOfMaterialsItem>
     /// The facets loaded for this BillOfMaterialsItem. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.PICore, OpcenterApps.UDM)]
     public List<BillOfMaterialsItemFacet>? Facets
     {
         get => _facets;

@@ -28,7 +28,7 @@ public class WorkProcessContextUserField : Entity<WorkProcessContextUserField>
     /// <summary>
     /// The type of the User Field of the Work Process Context.
     /// </summary>
-    public SupportedTypes UserFieldType { get; set; }
+    public SupportedTypes? UserFieldType { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by Context.

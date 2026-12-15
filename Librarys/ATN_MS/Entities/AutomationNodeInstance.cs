@@ -22,7 +22,7 @@ public class AutomationNodeInstance : Entity<AutomationNodeInstance>
     /// <summary>
     /// The Opcenter IsCurrent field.
     /// </summary>
-    public bool IsCurrent { get; set; }
+    public bool? IsCurrent { get; set; }
 
     /// <summary>
     /// The natural key identifier of the Automation Node Instance. The only characters supported are

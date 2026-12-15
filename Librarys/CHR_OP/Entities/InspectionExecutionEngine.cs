@@ -71,17 +71,17 @@ public class InspectionExecutionEngine : Entity<InspectionExecutionEngine>
     /// <summary>
     /// The value of the related Characteristic Representation Frequency.
     /// </summary>
-    public decimal CharacteristicRepresentationFrequencyValue { get; set; }
+    public decimal? CharacteristicRepresentationFrequencyValue { get; set; }
 
     /// <summary>
     /// The number of Characteristic Representation to be executed.
     /// </summary>
-    public int CharacteristicRepresentationRuntimeNumber { get; set; }
+    public int? CharacteristicRepresentationRuntimeNumber { get; set; }
 
     /// <summary>
     /// The remaining number of quantity produced.
     /// </summary>
-    public decimal ActualCounter { get; set; }
+    public decimal? ActualCounter { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by InspectionExecutionCriteria.

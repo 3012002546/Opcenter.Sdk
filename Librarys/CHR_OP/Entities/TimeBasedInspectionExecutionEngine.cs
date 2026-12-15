@@ -113,12 +113,12 @@ public class TimeBasedInspectionExecutionEngine : Entity<TimeBasedInspectionExec
     /// <summary>
     /// The Value of the Characteristic Representation Frequency.
     /// </summary>
-    public decimal CharacteristicRepresentationFrequencyValue { get; set; }
+    public decimal? CharacteristicRepresentationFrequencyValue { get; set; }
 
     /// <summary>
     /// The Counter Value. It can be either 0 or 1
     /// </summary>
-    public int ExpectedQualityExecution { get; set; }
+    public int? ExpectedQualityExecution { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by TimeBasedInspectionExecutionCriteria.

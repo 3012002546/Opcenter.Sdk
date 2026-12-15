@@ -120,37 +120,37 @@ public class LabelPrintHistory : Entity<LabelPrintHistory>
     /// <summary>
     /// Timestamp of the moment the print was issued.
     /// </summary>
-    public DateTimeOffset Timestamp { get; set; }
+    public DateTimeOffset? Timestamp { get; set; }
 
     /// <summary>
     /// Id of the Label Template used at print.
     /// </summary>
-    public Guid LabelTemplateId { get; set; }
+    public Guid? LabelTemplateId { get; set; }
 
     /// <summary>
     /// Encoding of the Label Template used at print.
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.LBM_MS.Reading.Encoding LabelTemplateEncoding { get; set; }
+    public global::Opcenter.Sdk.Librarys.LBM_MS.Reading.Encoding? LabelTemplateEncoding { get; set; }
 
     /// <summary>
     /// Id of the Label Type used at print.
     /// </summary>
-    public Guid LabelTypeId { get; set; }
+    public Guid? LabelTypeId { get; set; }
 
     /// <summary>
     /// Id of the Label Printer used at print.
     /// </summary>
-    public Guid LabelPrinterId { get; set; }
+    public Guid? LabelPrinterId { get; set; }
 
     /// <summary>
     /// Labeling System type of the Label Printer used at print.
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.LBM_MS.Reading.LabelingSystemType LabelPrinterLabelingSystem { get; set; }
+    public global::Opcenter.Sdk.Librarys.LBM_MS.Reading.LabelingSystemType? LabelPrinterLabelingSystem { get; set; }
 
     /// <summary>
     /// Number of printed copies.
     /// </summary>
-    public int NoOfCopies { get; set; }
+    public int? NoOfCopies { get; set; }
 
     /// <summary>
     /// The Opcenter LabelPrintHistoryTags field.

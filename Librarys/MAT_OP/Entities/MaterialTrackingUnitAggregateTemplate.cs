@@ -36,7 +36,7 @@ public class MaterialTrackingUnitAggregateTemplate : Entity<MaterialTrackingUnit
     /// Indicates if the Template is set as Default. The Default template is used whenever a template is not
     /// specified. Default: false
     /// </summary>
-    public bool IsDefault { get; set; }
+    public bool? IsDefault { get; set; }
 
     /// <summary>
     /// The Opcenter Properties field.
@@ -47,7 +47,7 @@ public class MaterialTrackingUnitAggregateTemplate : Entity<MaterialTrackingUnit
     /// The facets loaded for this MaterialTrackingUnitAggregateTemplate. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.Material)]
     public List<MaterialTrackingUnitAggregateTemplateFacet>? Facets
     {
         get => _facets;

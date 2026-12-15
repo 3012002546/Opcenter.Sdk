@@ -29,12 +29,12 @@ public class EquipmentGraphNodeConfiguration : Entity<EquipmentGraphNodeConfigur
     /// <summary>
     /// The x-coordinate in the graph. Default: 0
     /// </summary>
-    public int OffsetX { get; set; }
+    public int? OffsetX { get; set; }
 
     /// <summary>
     /// The y-coordinate in the graph. Default: 0
     /// </summary>
-    public int OffsetY { get; set; }
+    public int? OffsetY { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by EquipmentGraphConfiguration.

@@ -54,12 +54,12 @@ public class WorkProcessVariable : Entity<WorkProcessVariable>
     /// <summary>
     /// The data type of the Work Process Variable.
     /// </summary>
-    public SupportedTypes VariableType { get; set; }
+    public SupportedTypes? VariableType { get; set; }
 
     /// <summary>
     /// The usage of the Work Process Variable. Default: Local
     /// </summary>
-    public WorkProcessVariableDirections Direction { get; set; }
+    public WorkProcessVariableDirections? Direction { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by WorkProcess.

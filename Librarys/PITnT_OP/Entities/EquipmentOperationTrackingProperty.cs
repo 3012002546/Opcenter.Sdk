@@ -33,7 +33,7 @@ public class EquipmentOperationTrackingProperty : Entity<EquipmentOperationTrack
     /// <summary>
     /// The Type of the tracked Equipment Property.
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.UDM_RF.SupportedTypes PropertyType { get; set; }
+    public global::Opcenter.Sdk.Librarys.UDM_RF.SupportedTypes? PropertyType { get; set; }
 
     /// <summary>
     /// The Opcenter Attributes field.

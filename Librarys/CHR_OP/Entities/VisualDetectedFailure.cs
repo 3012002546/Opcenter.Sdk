@@ -51,7 +51,7 @@ public class VisualDetectedFailure : Entity<VisualDetectedFailure>
     /// <summary>
     /// A navigation property to access the related entity.
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.CHR_MS.Reading.CharacteristicType CharacteristicType { get; set; }
+    public global::Opcenter.Sdk.Librarys.CHR_MS.Reading.CharacteristicType? CharacteristicType { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by InspectionSample.

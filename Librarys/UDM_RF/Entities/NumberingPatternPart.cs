@@ -15,7 +15,7 @@ public class NumberingPatternPart : Entity<NumberingPatternPart>
     /// <remarks>
     /// Part of the logical key in the Opcenter model.
     /// </remarks>
-    public int Sequence { get; set; }
+    public int? Sequence { get; set; }
 
     /// <summary>
     /// The constant string defined as an optional part of the Numbering Pattern.

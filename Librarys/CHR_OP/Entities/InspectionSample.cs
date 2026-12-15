@@ -108,7 +108,7 @@ public class InspectionSample : Entity<InspectionSample>
     /// The facets loaded for this InspectionSample. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.WorkInstruction)]
     public List<InspectionSampleFacet>? Facets
     {
         get => _facets;

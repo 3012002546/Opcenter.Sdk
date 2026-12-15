@@ -16,5 +16,5 @@ public class CharacteristicRepresentation_ESScenario : Entity<CharacteristicRepr
     /// <summary>
     /// The primary key identifier of the Characteristic Representation.
     /// </summary>
-    public Guid CharReprId { get; set; }
+    public Guid? CharReprId { get; set; }
 }

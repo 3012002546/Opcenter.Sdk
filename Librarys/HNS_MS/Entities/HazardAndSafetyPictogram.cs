@@ -35,7 +35,7 @@ public class HazardAndSafetyPictogram : Entity<HazardAndSafetyPictogram>
     /// <summary>
     /// The type of the Hazard And Safety Pictogram.
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.HNS_MS.Reading.PictogramTypes Type { get; set; }
+    public global::Opcenter.Sdk.Librarys.HNS_MS.Reading.PictogramTypes? Type { get; set; }
 
     /// <summary>
     /// The Opcenter PictogramsOfConfiguration field.

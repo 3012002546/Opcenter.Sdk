@@ -23,7 +23,7 @@ public class WorkMaster : Entity<WorkMaster>
     /// <summary>
     /// The Opcenter IsCurrent field.
     /// </summary>
-    public bool IsCurrent { get; set; }
+    public bool? IsCurrent { get; set; }
 
     /// <summary>
     /// The natural key identifier of the Work Master. Maximum length: 255 Part of the logical key in the

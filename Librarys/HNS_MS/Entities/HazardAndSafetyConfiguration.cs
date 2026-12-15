@@ -19,7 +19,7 @@ public class HazardAndSafetyConfiguration : Entity<HazardAndSafetyConfiguration>
     /// <summary>
     /// The Opcenter IsCurrent field.
     /// </summary>
-    public bool IsCurrent { get; set; }
+    public bool? IsCurrent { get; set; }
 
     /// <summary>
     /// The natural key identifier of the Hazard And Safety Configuration. Maximum length: 255 Part of the

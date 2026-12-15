@@ -22,7 +22,7 @@ public class StatusDefinition : Entity<StatusDefinition>
     /// <remarks>
     /// The Opcenter default is false.
     /// </remarks>
-    public bool IsHidden { get; set; }
+    public bool? IsHidden { get; set; }
 
     /// <summary>
     /// The name assigned to the Status Definition.
@@ -49,10 +49,10 @@ public class StatusDefinition : Entity<StatusDefinition>
     /// <remarks>
     /// The Opcenter default is false.
     /// </remarks>
-    public bool IsSystemDefined { get; set; }
+    public bool? IsSystemDefined { get; set; }
 
     /// <summary>
     /// The outcome associated to the Status Definition.
     /// </summary>
-    public StatusesOutcome Outcome { get; set; }
+    public StatusesOutcome? Outcome { get; set; }
 }

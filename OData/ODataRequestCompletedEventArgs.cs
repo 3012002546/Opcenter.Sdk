@@ -32,7 +32,7 @@ public sealed class ODataRequestCompletedEventArgs : EventArgs
     public HttpStatusCode? StatusCode { get; }
 
     /// <summary>
-    /// Gets the response text, or null when it could not be captured.
+    /// Gets the response text, or null when unavailable or omitted by the event capture limit.
     /// </summary>
     public string? ResponseBody { get; }
 

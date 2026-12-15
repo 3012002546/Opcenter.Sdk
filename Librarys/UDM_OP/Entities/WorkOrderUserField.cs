@@ -28,7 +28,7 @@ public class WorkOrderUserField : Entity<WorkOrderUserField>
     /// <summary>
     /// The type of the Work Order User Field.
     /// </summary>
-    public SupportedTypes UserFieldType { get; set; }
+    public SupportedTypes? UserFieldType { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by WorkOrder.

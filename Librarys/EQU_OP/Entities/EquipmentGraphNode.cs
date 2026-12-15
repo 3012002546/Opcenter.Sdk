@@ -29,15 +29,15 @@ public class EquipmentGraphNode : Entity<EquipmentGraphNode>
     /// <summary>
     /// The primary key identifier of the Equipment Graph Node Configuration.
     /// </summary>
-    public Guid EquipmentGraphNodeConfigurationId { get; set; }
+    public Guid? EquipmentGraphNodeConfigurationId { get; set; }
 
     /// <summary>
     /// The x-coordinate in the graph. Default: 0
     /// </summary>
-    public int OffsetX { get; set; }
+    public int? OffsetX { get; set; }
 
     /// <summary>
     /// The y-coordinate in the graph. Default: 0
     /// </summary>
-    public int OffsetY { get; set; }
+    public int? OffsetY { get; set; }
 }

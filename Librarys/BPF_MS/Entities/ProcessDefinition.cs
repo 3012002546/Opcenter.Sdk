@@ -21,7 +21,7 @@ public class ProcessDefinition : Entity<ProcessDefinition>
     /// <summary>
     /// The Opcenter IsCurrent field.
     /// </summary>
-    public bool IsCurrent { get; set; }
+    public bool? IsCurrent { get; set; }
 
     /// <summary>
     /// The natural key identifier of the Process Definition. Maximum length: 255 Part of the logical key in
@@ -59,7 +59,7 @@ public class ProcessDefinition : Entity<ProcessDefinition>
     /// Indicates if the consistency check has completed successfully and that the Process Definition can be
     /// instanciated.
     /// </summary>
-    public bool IsExecutable { get; set; }
+    public bool? IsExecutable { get; set; }
 
     /// <summary>
     /// The Opcenter Parameters field.

@@ -30,7 +30,7 @@ public class WorkInstructionTemplate : Entity<WorkInstructionTemplate>
     /// <summary>
     /// Indicates if the Work Instruction Template is set as default.
     /// </summary>
-    public bool IsDefault { get; set; }
+    public bool? IsDefault { get; set; }
 
     /// <summary>
     /// The Opcenter WorkInstructionTemplateParameters field.

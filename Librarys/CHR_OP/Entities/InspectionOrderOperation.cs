@@ -81,7 +81,7 @@ public class InspectionOrderOperation : Entity<InspectionOrderOperation>
     /// The facets loaded for this InspectionOrderOperation. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.PICore, OpcenterApps.WorkInstruction)]
     public List<InspectionOrderOperationFacet>? Facets
     {
         get => _facets;

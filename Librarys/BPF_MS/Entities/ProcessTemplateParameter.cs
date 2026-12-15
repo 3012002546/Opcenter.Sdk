@@ -33,19 +33,19 @@ public class ProcessTemplateParameter : Entity<ProcessTemplateParameter>
     /// <summary>
     /// The type of the Process Template Parameter.
     /// </summary>
-    public SupportedTypes ParameterType { get; set; }
+    public SupportedTypes? ParameterType { get; set; }
 
     /// <summary>
     /// Indicates if the Process Template Parameter is one of the following: 0 = input/output, 1 = input, 2 =
     /// output Default: Input_Output
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.TSK_MS.Reading.TaskDefinitionParameterDirections Direction { get; set; }
+    public global::Opcenter.Sdk.Librarys.TSK_MS.Reading.TaskDefinitionParameterDirections? Direction { get; set; }
 
     /// <summary>
     /// Indicates if at runtime the value of the Process Template Parameter can be modified or not. Default:
     /// false
     /// </summary>
-    public bool IsReadOnly { get; set; }
+    public bool? IsReadOnly { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by ProcessTemplate.

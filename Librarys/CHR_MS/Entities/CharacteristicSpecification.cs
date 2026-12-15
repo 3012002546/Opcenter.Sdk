@@ -21,7 +21,7 @@ public class CharacteristicSpecification : Entity<CharacteristicSpecification>
     /// <summary>
     /// The Opcenter IsCurrent field.
     /// </summary>
-    public bool IsCurrent { get; set; }
+    public bool? IsCurrent { get; set; }
 
     /// <summary>
     /// Name of the Characteristic Specification.
@@ -53,12 +53,12 @@ public class CharacteristicSpecification : Entity<CharacteristicSpecification>
     /// <summary>
     /// Type of the Characteristic Specification.
     /// </summary>
-    public CharacteristicType Type { get; set; }
+    public CharacteristicType? Type { get; set; }
 
     /// <summary>
     /// Context of the Characteristic Specification.
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.CHR_MS.Reading.CharacteristicContext Context { get; set; }
+    public global::Opcenter.Sdk.Librarys.CHR_MS.Reading.CharacteristicContext? Context { get; set; }
 
     /// <summary>
     /// The Opcenter FailureReferences field.

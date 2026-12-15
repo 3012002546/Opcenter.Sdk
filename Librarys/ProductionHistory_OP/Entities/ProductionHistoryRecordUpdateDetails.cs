@@ -38,7 +38,7 @@ public class ProductionHistoryRecordUpdateDetails : Entity<ProductionHistoryReco
     /// <summary>
     /// The data type of the field.
     /// </summary>
-    public PrimitiveTypes FieldType { get; set; }
+    public PrimitiveTypes? FieldType { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by PHRRecord.

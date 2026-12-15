@@ -26,5 +26,5 @@ public class ConfigurationEntityLink : Entity<ConfigurationEntityLink>
     /// <summary>
     /// The Id of the Linked Entity. Part of the logical key in the Opcenter model.
     /// </summary>
-    public Guid LinkedEntityId { get; set; }
+    public Guid? LinkedEntityId { get; set; }
 }

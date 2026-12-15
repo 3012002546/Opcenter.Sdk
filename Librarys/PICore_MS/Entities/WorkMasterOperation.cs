@@ -91,14 +91,14 @@ public class WorkMasterOperation : Entity<WorkMasterOperation>
     /// <summary>
     /// Specifies in what order the Operation/Work Master is assigned to the Work Master. Default: 0
     /// </summary>
-    public int Sequence { get; set; }
+    public int? Sequence { get; set; }
 
     /// <summary>
     /// TRUE if you want the Work Order Operation, which is the runtime instance of the Work Master Operation,
     /// to take part in an automatic mechanism for status propagation in the context of the Work Order. FALSE
     /// otherwise. Default: false
     /// </summary>
-    public bool IsInExecutionPropagation { get; set; }
+    public bool? IsInExecutionPropagation { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by WorkMaster.
@@ -131,7 +131,7 @@ public class WorkMasterOperation : Entity<WorkMasterOperation>
     /// The facets loaded for this WorkMasterOperation. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.PICore)]
     public List<WorkMasterOperationFacet>? Facets
     {
         get => _facets;

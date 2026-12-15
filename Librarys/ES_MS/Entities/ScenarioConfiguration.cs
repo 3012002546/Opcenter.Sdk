@@ -20,7 +20,7 @@ public class ScenarioConfiguration : Entity<ScenarioConfiguration>
     /// <summary>
     /// The Opcenter IsCurrent field.
     /// </summary>
-    public bool IsCurrent { get; set; }
+    public bool? IsCurrent { get; set; }
 
     /// <summary>
     /// The name of the ES scenario configuration.
@@ -46,7 +46,7 @@ public class ScenarioConfiguration : Entity<ScenarioConfiguration>
     /// <summary>
     /// For feature versions, to support the order-based mode. Default: Unordered
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.ES_MS.Reading.ValidationPolicyEnum ValidationPolicy { get; set; }
+    public global::Opcenter.Sdk.Librarys.ES_MS.Reading.ValidationPolicyEnum? ValidationPolicy { get; set; }
 
     /// <summary>
     /// The Opcenter SignatureConfigurations field.

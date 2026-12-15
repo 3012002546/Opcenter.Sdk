@@ -19,7 +19,7 @@ public class InspectionOperation : Entity<InspectionOperation>
     /// <summary>
     /// The Opcenter IsCurrent field.
     /// </summary>
-    public bool IsCurrent { get; set; }
+    public bool? IsCurrent { get; set; }
 
     /// <summary>
     /// Natural Identifier of the Inspection Operation. Maximum length: 255 Part of the logical key in the

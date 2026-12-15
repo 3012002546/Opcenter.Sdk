@@ -38,19 +38,19 @@ public class InspectionOrderOperationWorkProcess : Entity<InspectionOrderOperati
     /// <summary>
     /// The identifier of the Work Process.
     /// </summary>
-    public Guid WorkProcessId { get; set; }
+    public Guid? WorkProcessId { get; set; }
 
     /// <summary>
     /// A unique identifier for a chain of commands that get triggered for executing an inspection engine when
     /// inspection frequency (Part based, Unit based or Time based), Manufacturing Equipment and Referenced
     /// Material are same across Inspection Operations. Part of the logical key in the Opcenter model.
     /// </summary>
-    public Guid TriggeredCommandChainId { get; set; }
+    public Guid? TriggeredCommandChainId { get; set; }
 
     /// <summary>
     /// A count that specifies the number of inspections happened when inspection frequency, Manufacturing
     /// Equipment and Referenced Material are same across Inspection Operations. Part of the logical key in
     /// the Opcenter model.
     /// </summary>
-    public int InspectionCounter { get; set; }
+    public int? InspectionCounter { get; set; }
 }

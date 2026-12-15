@@ -140,7 +140,7 @@ public class OperationParameterSpecification : Entity<OperationParameterSpecific
     /// The facets loaded for this OperationParameterSpecification. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.PICore)]
     public List<OperationParameterSpecificationFacet>? Facets
     {
         get => _facets;

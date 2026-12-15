@@ -74,7 +74,7 @@ public class MaterialLot : Entity<MaterialLot>
     /// The facets loaded for this MaterialLot. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.Material, OpcenterApps.MaterialIssuing, OpcenterApps.PICore, OpcenterApps.Sampling)]
     public List<MaterialLotFacet>? Facets
     {
         get => _facets;

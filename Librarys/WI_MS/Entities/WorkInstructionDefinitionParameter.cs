@@ -33,17 +33,17 @@ public class WorkInstructionDefinitionParameter : Entity<WorkInstructionDefiniti
     /// <summary>
     /// Indicates the parameter direction. The possible values are: 0 = input/output 1 = input 2 = output
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.WI_MS.Reading.WorkInstructionDefinitionParameterDirection Direction { get; set; }
+    public global::Opcenter.Sdk.Librarys.WI_MS.Reading.WorkInstructionDefinitionParameterDirection? Direction { get; set; }
 
     /// <summary>
     /// Defines if at runtime the value of the parameter can be modified (False) or not (True).
     /// </summary>
-    public bool IsReadOnly { get; set; }
+    public bool? IsReadOnly { get; set; }
 
     /// <summary>
     /// The type of the Work Instruction Definition Parameter.
     /// </summary>
-    public SupportedTypes ParameterType { get; set; }
+    public SupportedTypes? ParameterType { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by WorkInstructionDefinition.

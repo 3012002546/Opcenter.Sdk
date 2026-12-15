@@ -42,17 +42,17 @@ public class WorkProcessSequenceFlowToken : Entity<WorkProcessSequenceFlowToken>
     /// <summary>
     /// The primary key identifier of the Sequence Flow. Part of the logical key in the Opcenter model.
     /// </summary>
-    public Guid SequenceFlowId { get; set; }
+    public Guid? SequenceFlowId { get; set; }
 
     /// <summary>
     /// The primary key identifier of the next Flow Element.
     /// </summary>
-    public Guid ToElementId { get; set; }
+    public Guid? ToElementId { get; set; }
 
     /// <summary>
     /// The status of the Token.
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.BPF_OP.Reading.TokenStatusEnum Status { get; set; }
+    public global::Opcenter.Sdk.Librarys.BPF_OP.Reading.TokenStatusEnum? Status { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by WorkProcess.

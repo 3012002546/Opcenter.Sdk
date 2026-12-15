@@ -27,7 +27,7 @@ public class MasterRecipeInfo : Entity<MasterRecipeInfo>
     /// The facets loaded for this MasterRecipeInfo. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.SBTask)]
     public List<MasterRecipeInfoFacet>? Facets
     {
         get => _facets;

@@ -19,7 +19,7 @@ public class BarcodeHistory : Entity<BarcodeHistory>
     /// <summary>
     /// Indicates when the barcode has been read.
     /// </summary>
-    public DateTimeOffset Timestamp { get; set; }
+    public DateTimeOffset? Timestamp { get; set; }
 
     /// <summary>
     /// The Opcenter ValidationCheckHistory field.

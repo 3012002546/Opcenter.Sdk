@@ -76,12 +76,12 @@ public class ProductionHistoryRecord : Entity<ProductionHistoryRecord>
     /// <summary>
     /// The identifier of the source that generated the message.
     /// </summary>
-    public Guid SourceId { get; set; }
+    public Guid? SourceId { get; set; }
 
     /// <summary>
     /// The identifier of the production history record.
     /// </summary>
-    public int MessageId { get; set; }
+    public int? MessageId { get; set; }
 
     /// <summary>
     /// The Opcenter PHRUpdates field.

@@ -15,7 +15,7 @@ public class Status : Entity<Status>
     /// <remarks>
     /// The Opcenter default is false.
     /// </remarks>
-    public bool IsHidden { get; set; }
+    public bool? IsHidden { get; set; }
 
     /// <summary>
     /// The name assigned to the Status.
@@ -42,7 +42,7 @@ public class Status : Entity<Status>
     /// <remarks>
     /// The Opcenter default is false.
     /// </remarks>
-    public bool IsSystemDefined { get; set; }
+    public bool? IsSystemDefined { get; set; }
 
     /// <summary>
     /// The natural key identifier of the Status. It is inherited from the related Status
@@ -60,12 +60,12 @@ public class Status : Entity<Status>
     /// <remarks>
     /// The Opcenter default is false.
     /// </remarks>
-    public bool IsInitial { get; set; }
+    public bool? IsInitial { get; set; }
 
     /// <summary>
     /// The outcome associated to the Status.
     /// </summary>
-    public StatusesOutcome Outcome { get; set; }
+    public StatusesOutcome? Outcome { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by StateMachine.

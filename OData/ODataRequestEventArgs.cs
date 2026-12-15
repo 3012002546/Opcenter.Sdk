@@ -29,7 +29,7 @@ public sealed class ODataRequestEventArgs : EventArgs
     public Uri RequestUri { get; }
 
     /// <summary>
-    /// Gets the serialized request body, or null when the request has no body.
+    /// Gets the serialized request body, or null when absent or omitted by the event capture limit.
     /// </summary>
     public string? RequestBody { get; }
 }

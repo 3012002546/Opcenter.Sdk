@@ -69,27 +69,27 @@ public class WorkProcessFlowElementToken : Entity<WorkProcessFlowElementToken>
     /// The primary key identifier of the Work Process Flow Element. Part of the logical key in the Opcenter
     /// model.
     /// </summary>
-    public Guid ElementId { get; set; }
+    public Guid? ElementId { get; set; }
 
     /// <summary>
     /// The status of the Token.
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.BPF_OP.Reading.TokenStatusEnum Status { get; set; }
+    public global::Opcenter.Sdk.Librarys.BPF_OP.Reading.TokenStatusEnum? Status { get; set; }
 
     /// <summary>
     /// The BPMN type of the Element.
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.BPF_OP.Reading.ElementTypeEnum ElementType { get; set; }
+    public global::Opcenter.Sdk.Librarys.BPF_OP.Reading.ElementTypeEnum? ElementType { get; set; }
 
     /// <summary>
     /// The number of maximum iterations for loop action.
     /// </summary>
-    public int LoopMaximum { get; set; }
+    public int? LoopMaximum { get; set; }
 
     /// <summary>
     /// The iteration number during the loop action. Part of the logical key in the Opcenter model.
     /// </summary>
-    public int Iteration { get; set; }
+    public int? Iteration { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by WorkProcess.

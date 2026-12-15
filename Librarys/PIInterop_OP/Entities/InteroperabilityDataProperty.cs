@@ -34,7 +34,7 @@ public class InteroperabilityDataProperty : Entity<InteroperabilityDataProperty>
     /// <summary>
     /// The type of the PropertyValue.
     /// </summary>
-    public SupportedTypes PropertyType { get; set; }
+    public SupportedTypes? PropertyType { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by InteroperabilityData.

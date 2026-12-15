@@ -48,12 +48,12 @@ public class WorkProcess : Entity<WorkProcess>
     /// <summary>
     /// The last modification timestamp of the Process Definition.
     /// </summary>
-    public DateTimeOffset ProcessDefinitionTimestamp { get; set; }
+    public DateTimeOffset? ProcessDefinitionTimestamp { get; set; }
 
     /// <summary>
     /// The level of recursive calling. The 50 levels are supported Default: 0
     /// </summary>
-    public int Depth { get; set; }
+    public int? Depth { get; set; }
 
     /// <summary>
     /// The Opcenter Variables field.

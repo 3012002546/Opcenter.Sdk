@@ -34,7 +34,7 @@ public class MaterialTrackingUnitAggregateTemplateProperty : Entity<MaterialTrac
     /// <summary>
     /// The type of the Material Tracking Unit Aggregate Template Property.
     /// </summary>
-    public SupportedTypes PropertyType { get; set; }
+    public SupportedTypes? PropertyType { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by MaterialTrackingUnitAggregateTemplate.

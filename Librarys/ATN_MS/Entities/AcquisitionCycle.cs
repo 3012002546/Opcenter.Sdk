@@ -21,7 +21,7 @@ public class AcquisitionCycle : Entity<AcquisitionCycle>
     /// <summary>
     /// The Opcenter IsCurrent field.
     /// </summary>
-    public bool IsCurrent { get; set; }
+    public bool? IsCurrent { get; set; }
 
     /// <summary>
     /// The natural key identifier of the Acquisition Cycle. Maximum length: 255 Part of the logical key in
@@ -47,11 +47,11 @@ public class AcquisitionCycle : Entity<AcquisitionCycle>
     /// <summary>
     /// Interval at which the samples are taken. It is specified in milliseconds.
     /// </summary>
-    public int Interval { get; set; }
+    public int? Interval { get; set; }
 
     /// <summary>
     /// Specifies if the time of the acquisition cycle is based on local time or Coordinated Universal Time
     /// (UTC). Default: Unspecified
     /// </summary>
-    public TagDateTimeKind StartingTimeKind { get; set; }
+    public TagDateTimeKind? StartingTimeKind { get; set; }
 }

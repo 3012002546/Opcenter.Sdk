@@ -28,10 +28,14 @@ internal static class StandardFacets
         RegisterSearchTask_OP();
     }
 
+    private static void RegisterStandard<TFacet>(Action<TFacet, FacetRow> read) where TFacet : Facet, new()
+    {
+        OpcenterFacets.Register(StandardFacetTypes.GetEntityType<TFacet>(), read);
+    }
+
     private static void RegisterApplicationLogExt()
     {
-        OpcenterFacets.Register<Librarys.ApplicationLogExt.Facets.ApplicationLogExtension>(
-            "Siemens.OpcenterEX.PR.OperationalData.ApplicationLogExt.OPModel.DataModel.ApplicationLogExtension",
+        RegisterStandard<Librarys.ApplicationLogExt.Facets.ApplicationLogExtension>(
             static (facet, row) =>
             {
                 facet.LongMessage = row.Get<string?>("LongMessage_Applic_2135024134");
@@ -60,15 +64,13 @@ internal static class StandardFacets
 
     private static void RegisterEquipAllocation_MS()
     {
-        OpcenterFacets.Register<Librarys.EquipAllocation_MS.Facets.EquipmentAllocationPropertiesConfiguration>(
-            "Siemens.OpcenterEX.PR.MasterData.EquipAllocation_MS.MSModel.DataModel.EquipmentAllocationPropertiesConfiguration",
+        RegisterStandard<Librarys.EquipAllocation_MS.Facets.EquipmentAllocationPropertiesConfiguration>(
             static (facet, row) =>
             {
                 facet.AllocationStateMachineNId = row.Get<string?>("AllocationStateMachi_26705819");
             });
 
-        OpcenterFacets.Register<Librarys.EquipAllocation_MS.Facets.EquipmentAllocationTaskDefinition>(
-            "Siemens.OpcenterEX.PR.MasterData.EquipAllocation_MS.MSModel.DataModel.EquipmentAllocationTaskDefinition",
+        RegisterStandard<Librarys.EquipAllocation_MS.Facets.EquipmentAllocationTaskDefinition>(
             static (facet, row) =>
             {
                 facet.IsAllocationFromRequirements = row.Get<bool?>("IsAllocationFromReq_867174322");
@@ -77,8 +79,7 @@ internal static class StandardFacets
 
     private static void RegisterEquipAllocation_OP()
     {
-        OpcenterFacets.Register<Librarys.EquipAllocation_OP.Facets.EquipmentAllocationProperties>(
-            "Siemens.OpcenterEX.PR.OperationalData.EquipAllocation_OP.OPModel.DataModel.EquipmentAllocationProperties",
+        RegisterStandard<Librarys.EquipAllocation_OP.Facets.EquipmentAllocationProperties>(
             static (facet, row) =>
             {
                 facet.AllocatedEntityNId = row.Get<string?>("AllocatedEntityNId_1671019794");
@@ -87,8 +88,7 @@ internal static class StandardFacets
                 facet.AllocationStateMachineNId = row.Get<string?>("AllocationStateMac_2057028873");
             });
 
-        OpcenterFacets.Register<Librarys.EquipAllocation_OP.Facets.EquipmentAllocationTask>(
-            "Siemens.OpcenterEX.PR.OperationalData.EquipAllocation_OP.OPModel.DataModel.EquipmentAllocationTask",
+        RegisterStandard<Librarys.EquipAllocation_OP.Facets.EquipmentAllocationTask>(
             static (facet, row) =>
             {
                 facet.IsAllocationFromRequirements = row.Get<bool?>("IsAllocationFromRe_2094669285");
@@ -97,8 +97,7 @@ internal static class StandardFacets
 
     private static void RegisterEquipmentLabeling_MS()
     {
-        OpcenterFacets.Register<Librarys.EquipmentLabeling_MS.Facets.EquipConfigLabeling>(
-            "Siemens.OpcenterEX.FN.MasterData.EquipmentLabeling_MS.MSModel.DataModel.EquipConfigLabeling",
+        RegisterStandard<Librarys.EquipmentLabeling_MS.Facets.EquipConfigLabeling>(
             static (facet, row) =>
             {
                 facet.Printer = row.Get<string?>("Printer_EquipConfig_834193572");
@@ -108,8 +107,7 @@ internal static class StandardFacets
 
     private static void RegisterEquipmentLabeling_OP()
     {
-        OpcenterFacets.Register<Librarys.EquipmentLabeling_OP.Facets.EquipLabeling>(
-            "Siemens.OpcenterEX.FN.OperationalData.EquipmentLabeling_OP.OPModel.DataModel.EquipLabeling",
+        RegisterStandard<Librarys.EquipmentLabeling_OP.Facets.EquipLabeling>(
             static (facet, row) =>
             {
                 facet.Printer = row.Get<string?>("Printer_EquipLabel_1084426913");
@@ -119,8 +117,7 @@ internal static class StandardFacets
 
     private static void RegisterMaterialLabeling_MS()
     {
-        OpcenterFacets.Register<Librarys.MaterialLabeling_MS.Facets.MaterialLabeling>(
-            "Siemens.OpcenterEX.FN.MasterData.MaterialLabeling_MS.MSModel.DataModel.MaterialLabeling",
+        RegisterStandard<Librarys.MaterialLabeling_MS.Facets.MaterialLabeling>(
             static (facet, row) =>
             {
                 facet.DefaultLabelTemplate = row.Get<string?>("DefaultLabelTempla_1094204880");
@@ -130,15 +127,13 @@ internal static class StandardFacets
 
     private static void RegisterMaterialLabeling_OP()
     {
-        OpcenterFacets.Register<Librarys.MaterialLabeling_OP.Facets.MaterialTrackingUnitAggregateLabeling>(
-            "Siemens.OpcenterEX.FN.OperationalData.MaterialLabeling_OP.OPModel.DataModel.MaterialTrackingUnitAggregateLabeling",
+        RegisterStandard<Librarys.MaterialLabeling_OP.Facets.MaterialTrackingUnitAggregateLabeling>(
             static (facet, row) =>
             {
                 facet.LabelTemplate = row.Get<string?>("LabelTemplate_Mater_578193726");
             });
 
-        OpcenterFacets.Register<Librarys.MaterialLabeling_OP.Facets.MaterialTrackingUnitAggregateTemplateLabeling>(
-            "Siemens.OpcenterEX.FN.OperationalData.MaterialLabeling_OP.OPModel.DataModel.MaterialTrackingUnitAggregateTemplateLabeling",
+        RegisterStandard<Librarys.MaterialLabeling_OP.Facets.MaterialTrackingUnitAggregateTemplateLabeling>(
             static (facet, row) =>
             {
                 facet.LabelTemplate = row.Get<string?>("LabelTemplate_Mate_1311714664");
@@ -147,8 +142,7 @@ internal static class StandardFacets
 
     private static void RegisterOPCUAHandshake_OP()
     {
-        OpcenterFacets.Register<Librarys.OPCUAHandshake_OP.Facets.OutMsgQueueExtended>(
-            "Siemens.OpcenterEX.PR.OperationalData.OPCUAHandshake_OP.OPModel.DataModel.OutMsgQueueExtended",
+        RegisterStandard<Librarys.OPCUAHandshake_OP.Facets.OutMsgQueueExtended>(
             static (facet, row) =>
             {
                 facet.WorkOrderNId = row.Get<string?>("WorkOrderNId_OutMs_2003531759");
@@ -158,8 +152,7 @@ internal static class StandardFacets
 
     private static void RegisterPICore_MS()
     {
-        OpcenterFacets.Register<Librarys.PICore_MS.Facets.BillOfMaterialsExtended>(
-            "Siemens.SimaticIT.UAPI.MasterData.PICore_MS.MSModel.DataModel.BillOfMaterialsExtended",
+        RegisterStandard<Librarys.PICore_MS.Facets.BillOfMaterialsExtended>(
             static (facet, row) =>
             {
                 facet.MaterialGroupNId = row.Get<string?>("MaterialGroupNId_Bi_302214917");
@@ -167,8 +160,7 @@ internal static class StandardFacets
                 facet.MaterialRevision = row.Get<string?>("MaterialRevision_Bi_100187594");
             });
 
-        OpcenterFacets.Register<Librarys.PICore_MS.Facets.ProcessDefinitionParametersMapping>(
-            "Siemens.SimaticIT.UAPI.MasterData.PICore_MS.MSModel.DataModel.ProcessDefinitionParametersMapping",
+        RegisterStandard<Librarys.PICore_MS.Facets.ProcessDefinitionParametersMapping>(
             static (facet, row) =>
             {
                 facet.ProcessDefinitionNId = row.Get<string?>("ProcessDefinitionN_1484430331");
@@ -179,8 +171,7 @@ internal static class StandardFacets
 
     private static void RegisterPICore_OP()
     {
-        OpcenterFacets.Register<Librarys.PICore_OP.Facets.WorkOrderExtended>(
-            "Siemens.SimaticIT.UAPI.OperationalData.PICore_OP.OPModel.DataModel.WorkOrderExtended",
+        RegisterStandard<Librarys.PICore_OP.Facets.WorkOrderExtended>(
             static (facet, row) =>
             {
                 facet.PlannedStartTime = row.Get<DateTimeOffset?>("PlannedStartTime_W_1465081062");
@@ -198,8 +189,7 @@ internal static class StandardFacets
                 facet.Priority = row.Get<int?>("Priority_WorkOrder_1093209411");
             });
 
-        OpcenterFacets.Register<Librarys.PICore_OP.Facets.WorkOrderOperationExtended>(
-            "Siemens.SimaticIT.UAPI.OperationalData.PICore_OP.OPModel.DataModel.WorkOrderOperationExtended",
+        RegisterStandard<Librarys.PICore_OP.Facets.WorkOrderOperationExtended>(
             static (facet, row) =>
             {
                 facet.ActualStartTime = row.Get<DateTimeOffset?>("ActualStartTime_Wo_1768620685");
@@ -215,8 +205,7 @@ internal static class StandardFacets
                 facet.SourceWorkMasterRevision = row.Get<string?>("SourceWorkMasterRev_970417145");
             });
 
-        OpcenterFacets.Register<Librarys.PICore_OP.Facets.WorkOrderOperationMaterialRequirementExtended>(
-            "Siemens.SimaticIT.UAPI.OperationalData.PICore_OP.OPModel.DataModel.WorkOrderOperationMaterialRequirementExtended",
+        RegisterStandard<Librarys.PICore_OP.Facets.WorkOrderOperationMaterialRequirementExtended>(
             static (facet, row) =>
             {
                 facet.BoMNId = row.Get<string?>("BoMNId_WorkOrderOpe_721252737");
@@ -230,8 +219,7 @@ internal static class StandardFacets
                 facet.Tolerance = row.Get<decimal?>("Tolerance_WorkOrder_336009311");
             });
 
-        OpcenterFacets.Register<Librarys.PICore_OP.Facets.WorkProcessParametersMapping>(
-            "Siemens.SimaticIT.UAPI.OperationalData.PICore_OP.OPModel.DataModel.WorkProcessParametersMapping",
+        RegisterStandard<Librarys.PICore_OP.Facets.WorkProcessParametersMapping>(
             static (facet, row) =>
             {
                 facet.ProcessDefinitionNId = row.Get<string?>("ProcessDefinitionNI_226230024");
@@ -241,15 +229,13 @@ internal static class StandardFacets
 
     private static void RegisterPIEquipment_MS()
     {
-        OpcenterFacets.Register<Librarys.PIEquipment_MS.Facets.MaterialBehaviorConfiguration>(
-            "Siemens.SimaticIT.UAPI.MasterData.PIEquipment_MS.MSModel.DataModel.MaterialBehaviorConfiguration",
+        RegisterStandard<Librarys.PIEquipment_MS.Facets.MaterialBehaviorConfiguration>(
             static (facet, row) =>
             {
                 facet.MaterialBehaviorTypeNId = row.Get<string?>("MaterialBehaviorTyp_720604680");
             });
 
-        OpcenterFacets.Register<Librarys.PIEquipment_MS.Facets.ProcessAdditionalPropertiesConfiguration>(
-            "Siemens.SimaticIT.UAPI.MasterData.PIEquipment_MS.MSModel.DataModel.ProcessAdditionalPropertiesConfiguration",
+        RegisterStandard<Librarys.PIEquipment_MS.Facets.ProcessAdditionalPropertiesConfiguration>(
             static (facet, row) =>
             {
                 facet.MinQuantity = row.Get<decimal?>("MinQuantity_Proces_1041432467");
@@ -268,15 +254,13 @@ internal static class StandardFacets
 
     private static void RegisterPIEquipment_OP()
     {
-        OpcenterFacets.Register<Librarys.PIEquipment_OP.Facets.MaterialBehavior>(
-            "Siemens.SimaticIT.UAPI.OperationalData.PIEquipment_OP.OPModel.DataModel.MaterialBehavior",
+        RegisterStandard<Librarys.PIEquipment_OP.Facets.MaterialBehavior>(
             static (facet, row) =>
             {
                 facet.MaterialBehaviorTypeNId = row.Get<string?>("MaterialBehaviorTyp_878207478");
             });
 
-        OpcenterFacets.Register<Librarys.PIEquipment_OP.Facets.ProcessAdditionalProperties>(
-            "Siemens.SimaticIT.UAPI.OperationalData.PIEquipment_OP.OPModel.DataModel.ProcessAdditionalProperties",
+        RegisterStandard<Librarys.PIEquipment_OP.Facets.ProcessAdditionalProperties>(
             static (facet, row) =>
             {
                 facet.Quantity = row.GetQuantity(
@@ -295,16 +279,14 @@ internal static class StandardFacets
 
     private static void RegisterPIMaterial_MS()
     {
-        OpcenterFacets.Register<Librarys.PIMaterial_MS.Facets.MaterialPropertyExt>(
-            "Siemens.SimaticIT.UAPI.MasterData.PIMaterial_MS.MSModel.DataModel.MaterialPropertyExt",
+        RegisterStandard<Librarys.PIMaterial_MS.Facets.MaterialPropertyExt>(
             static (facet, row) =>
             {
                 facet.PropertyCategory = row.Get<string?>("PropertyCategory_Ma_888757088");
                 facet.ERPObject = row.Get<string?>("ERPObject_Material_1229956687");
             });
 
-        OpcenterFacets.Register<Librarys.PIMaterial_MS.Facets.ProcessAdditionalProperties>(
-            "Siemens.SimaticIT.UAPI.MasterData.PIMaterial_MS.MSModel.DataModel.ProcessAdditionalProperties",
+        RegisterStandard<Librarys.PIMaterial_MS.Facets.ProcessAdditionalProperties>(
             static (facet, row) =>
             {
                 facet.Tolerance = row.Get<decimal?>("Tolerance_ProcessAd_102929245");
@@ -320,8 +302,7 @@ internal static class StandardFacets
 
     private static void RegisterPIMaterial_OP()
     {
-        OpcenterFacets.Register<Librarys.PIMaterial_OP.Facets.MaterialLotProcessAdditionalProperties>(
-            "Siemens.SimaticIT.UAPI.OperationalData.PIMaterial_OP.OPModel.DataModel.MaterialLotProcessAdditionalProperties",
+        RegisterStandard<Librarys.PIMaterial_OP.Facets.MaterialLotProcessAdditionalProperties>(
             static (facet, row) =>
             {
                 facet.Density = row.Get<decimal?>("Density_MaterialLot_108055640");
@@ -333,15 +314,13 @@ internal static class StandardFacets
 
     private static void RegisterRead_Chn()
     {
-        OpcenterFacets.Register<Librarys.Read_Chn.Facets.FormulaParameterInfo>(
-            "Siemens.SimaticIT.UAPI.MasterData.Read_Chn.MSModel.DataModel.FormulaParameterInfo",
+        RegisterStandard<Librarys.Read_Chn.Facets.FormulaParameterInfo>(
             static (facet, row) =>
             {
                 facet.Data = row.Get<byte[]?>("Data_FormulaParame_2132553720");
             });
 
-        OpcenterFacets.Register<Librarys.Read_Chn.Facets.MasterRecipeParameterInfo>(
-            "Siemens.SimaticIT.UAPI.MasterData.Read_Chn.MSModel.DataModel.MasterRecipeParameterInfo",
+        RegisterStandard<Librarys.Read_Chn.Facets.MasterRecipeParameterInfo>(
             static (facet, row) =>
             {
                 facet.Data = row.Get<byte[]?>("Data_MasterRecipeP_1926806884");
@@ -350,15 +329,13 @@ internal static class StandardFacets
 
     private static void RegisterSampling_OP()
     {
-        OpcenterFacets.Register<Librarys.Sampling_OP.Facets.InspectionSampleWithEXPRSample>(
-            "Siemens.OpcenterEX.PR.OperationalData.Sampling_OP.OPModel.DataModel.InspectionSampleWithEXPRSample",
+        RegisterStandard<Librarys.Sampling_OP.Facets.InspectionSampleWithEXPRSample>(
             static (facet, row) =>
             {
                 facet.SampleId = row.Get<string?>("SampleId_Inspection_123018035");
             });
 
-        OpcenterFacets.Register<Librarys.Sampling_OP.Facets.RecurringTimer>(
-            "Siemens.OpcenterEX.PR.OperationalData.Sampling_OP.OPModel.DataModel.RecurringTimer",
+        RegisterStandard<Librarys.Sampling_OP.Facets.RecurringTimer>(
             static (facet, row) =>
             {
                 facet.TimerId = row.Get<Guid?>("TimerId_RecurringTi_743428799");
@@ -372,8 +349,7 @@ internal static class StandardFacets
 
     private static void RegisterScale_MS()
     {
-        OpcenterFacets.Register<Librarys.Scale_MS.Facets.ScaleConfigurationProperties>(
-            "Siemens.OpcenterEX.PR.MasterData.Scale_MS.MSModel.DataModel.ScaleConfigurationProperties",
+        RegisterStandard<Librarys.Scale_MS.Facets.ScaleConfigurationProperties>(
             static (facet, row) =>
             {
                 facet.ConnectAdapterName = row.Get<string?>("ConnectAdapterName_1227741989");
@@ -385,8 +361,7 @@ internal static class StandardFacets
 
     private static void RegisterScale_OP()
     {
-        OpcenterFacets.Register<Librarys.Scale_OP.Facets.ScaleProperties>(
-            "Siemens.OpcenterEX.PR.OperationalData.Scale_OP.OPModel.DataModel.ScaleProperties",
+        RegisterStandard<Librarys.Scale_OP.Facets.ScaleProperties>(
             static (facet, row) =>
             {
                 facet.ConnectAdapterName = row.Get<string?>("ConnectAdapterName_2029877009");
@@ -398,8 +373,7 @@ internal static class StandardFacets
 
     private static void RegisterSearchTask_MS()
     {
-        OpcenterFacets.Register<Librarys.SearchTask_MS.Facets.SearchTaskDefinition>(
-            "Siemens.OpcenterEX.FN.MasterData.SearchTask_MS.MSModel.DataModel.SearchTaskDefinition",
+        RegisterStandard<Librarys.SearchTask_MS.Facets.SearchTaskDefinition>(
             static (facet, row) =>
             {
                 facet.MaxHitsAllowed = row.Get<int?>("MaxHitsAllowed_Sear_462624988");
@@ -411,8 +385,7 @@ internal static class StandardFacets
 
     private static void RegisterSearchTask_OP()
     {
-        OpcenterFacets.Register<Librarys.SearchTask_OP.Facets.SearchTask>(
-            "Siemens.OpcenterEX.FN.OperationalData.SearchTask_OP.OPModel.DataModel.SearchTask",
+        RegisterStandard<Librarys.SearchTask_OP.Facets.SearchTask>(
             static (facet, row) =>
             {
                 facet.MaxHitsAllowed = row.Get<int?>("MaxHitsAllowed_Sear_287273346");

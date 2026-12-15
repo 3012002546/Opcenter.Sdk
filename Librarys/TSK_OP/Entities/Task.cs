@@ -81,12 +81,12 @@ public class Task : Entity<Task>
     /// <summary>
     /// The value of the Error Count to be set. Default: 0
     /// </summary>
-    public int ErrorCount { get; set; }
+    public int? ErrorCount { get; set; }
 
     /// <summary>
     /// Defines if the Task can be skipped. The default value is True.
     /// </summary>
-    public bool IsSkippable { get; set; }
+    public bool? IsSkippable { get; set; }
 
     /// <summary>
     /// The Opcenter Contexts field.
@@ -104,7 +104,7 @@ public class Task : Entity<Task>
     /// The facets loaded for this Task. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.BPFlow, OpcenterApps.PICore, OpcenterApps.SBTask, OpcenterApps.Task, OpcenterApps.UDM)]
     public List<TaskFacet>? Facets
     {
         get => _facets;

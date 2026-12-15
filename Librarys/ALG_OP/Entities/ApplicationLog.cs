@@ -57,17 +57,17 @@ public class ApplicationLog : Entity<ApplicationLog>
     /// <summary>
     /// The identifier of the application log message.
     /// </summary>
-    public int MessageId { get; set; }
+    public int? MessageId { get; set; }
 
     /// <summary>
     /// The system time at which application log message is recorded.
     /// </summary>
-    public DateTimeOffset Timestamp { get; set; }
+    public DateTimeOffset? Timestamp { get; set; }
 
     /// <summary>
     /// The value of the CorrelationId, which aggregates the messages generated during the command execution.
     /// </summary>
-    public Guid CorrelationId { get; set; }
+    public Guid? CorrelationId { get; set; }
 
     /// <summary>
     /// The Opcenter ApplicationLogParameters field.
@@ -78,7 +78,7 @@ public class ApplicationLog : Entity<ApplicationLog>
     /// The facets loaded for this ApplicationLog. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.ApplicationLog)]
     public List<ApplicationLogFacet>? Facets
     {
         get => _facets;

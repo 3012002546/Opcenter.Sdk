@@ -39,5 +39,5 @@ public class EquipmentGroup : Entity<EquipmentGroup>
     /// The unique identifier of the Equipment Group Configuration from which the Equipment Group is to be
     /// instantiated.
     /// </summary>
-    public Guid EquipmentGroupConfigurationId { get; set; }
+    public Guid? EquipmentGroupConfigurationId { get; set; }
 }

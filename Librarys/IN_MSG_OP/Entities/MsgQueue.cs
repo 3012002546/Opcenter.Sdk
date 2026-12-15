@@ -31,7 +31,7 @@ public class MsgQueue : Entity<MsgQueue>
     /// Identifier of the message exchanged with the automation. Part of the logical key in the Opcenter
     /// model.
     /// </summary>
-    public long MessageId { get; set; }
+    public long? MessageId { get; set; }
 
     /// <summary>
     /// The Opcenter Dictionaries field.

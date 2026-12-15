@@ -23,7 +23,7 @@ public class UoMDimension : Entity<UoMDimension>
     /// <remarks>
     /// The Opcenter default is false.
     /// </remarks>
-    public bool IsHidden { get; set; }
+    public bool? IsHidden { get; set; }
 
     /// <summary>
     /// Flag indicating if the Unit of Measure Dimension has been created by the system. If set
@@ -32,7 +32,7 @@ public class UoMDimension : Entity<UoMDimension>
     /// <remarks>
     /// The Opcenter default is false.
     /// </remarks>
-    public bool IsSystemDefined { get; set; }
+    public bool? IsSystemDefined { get; set; }
 
     /// <summary>
     /// The name assigned to the Unit of Measure Dimension.

@@ -34,7 +34,7 @@ public class MaterialLotTemplateProperty : Entity<MaterialLotTemplateProperty>
     /// <summary>
     /// The type of the Material Lot Template Property.
     /// </summary>
-    public SupportedTypes PropertyType { get; set; }
+    public SupportedTypes? PropertyType { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by MaterialLotTemplate.

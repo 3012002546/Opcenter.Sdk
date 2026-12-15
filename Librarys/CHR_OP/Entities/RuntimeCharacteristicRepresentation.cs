@@ -97,12 +97,12 @@ public class RuntimeCharacteristicRepresentation : Entity<RuntimeCharacteristicR
     /// <summary>
     /// The number of measurements to be taken for the sample.
     /// </summary>
-    public int ChrReprSampleSize { get; set; }
+    public int? ChrReprSampleSize { get; set; }
 
     /// <summary>
     /// Indicates whether the mandatory quality executions are completed. Default: false
     /// </summary>
-    public bool MandatoryExecutionsCompleted { get; set; }
+    public bool? MandatoryExecutionsCompleted { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by RuntimeChrReprContainer.

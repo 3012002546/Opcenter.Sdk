@@ -1,9 +1,8 @@
 using Opcenter.Sdk.Librarys.PICore_OP.Entities;
-using global::SqlSugar;
 
 namespace Opcenter.Sdk.SqlSugar.Mappings;
 
-internal sealed class PICore_OPMappings : OpcenterEntityMappings
+internal sealed class PICore_OPMappings : StandardEntityMappings
 {
     private static readonly string ToWorkOrder = ToParent(
         nameof(WorkOrderHeaderParameter.WorkOrder_Id),
@@ -36,18 +35,11 @@ internal sealed class PICore_OPMappings : OpcenterEntityMappings
         [typeof(WorkOrderOperationWorkProcess)] = "dbo.WorkOrderOperation_1504451725"
     };
 
-    protected override IReadOnlyDictionary<string, Action<EntityColumnInfo>> ColumnOverrides { get; } =
-        new Dictionary<string, Action<EntityColumnInfo>>
+    protected override IReadOnlyDictionary<(Type Entity, string Property), bool> DatabaseNullability { get; } =
+        new Dictionary<(Type, string), bool>
         {
-            [nameof(Entity.ConcurrencyToken)] = column => column.IsIgnore = true,
-            [nameof(WorkOrderHeaderParameter.ParameterNId)] = column => column.IsNullable = true,
-            [nameof(WorkOrderOperationEquipmentRequirement.IsMain)] = column => column.IsNullable = true,
-            [nameof(Entity.OptimisticVersion)] = column =>
-            {
-                column.IsNullable = false;
-                column.IsOnlyIgnoreInsert = true;
-                column.IsOnlyIgnoreUpdate = true;
-            }
+            [(typeof(WorkOrderHeaderParameter), nameof(WorkOrderHeaderParameter.ParameterNId))] = true,
+            [(typeof(WorkOrderOperationEquipmentRequirement), nameof(WorkOrderOperationEquipmentRequirement.IsMain))] = true
         };
 
     protected override IReadOnlySet<(Type Entity, string Property)> OwnedProperties { get; } =

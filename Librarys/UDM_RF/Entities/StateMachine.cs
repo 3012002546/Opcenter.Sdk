@@ -22,7 +22,7 @@ public class StateMachine : Entity<StateMachine>
     /// <remarks>
     /// The Opcenter default is false.
     /// </remarks>
-    public bool IsHidden { get; set; }
+    public bool? IsHidden { get; set; }
 
     /// <summary>
     /// The name assigned to the State Machine.
@@ -41,5 +41,5 @@ public class StateMachine : Entity<StateMachine>
     /// <remarks>
     /// The Opcenter default is false.
     /// </remarks>
-    public bool IsSystemDefined { get; set; }
+    public bool? IsSystemDefined { get; set; }
 }

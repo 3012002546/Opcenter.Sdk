@@ -31,7 +31,7 @@ public class ValidationCheckHistory : Entity<ValidationCheckHistory>
     /// <summary>
     /// Flag indicating whether the Barcode matches the expression or not.
     /// </summary>
-    public bool IsValid { get; set; }
+    public bool? IsValid { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by BarcodeHistory.

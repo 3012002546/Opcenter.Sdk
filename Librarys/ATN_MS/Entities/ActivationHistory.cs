@@ -27,20 +27,20 @@ public class ActivationHistory : Entity<ActivationHistory>
     /// <summary>
     /// The time stamp when the Activation is requested.
     /// </summary>
-    public DateTimeOffset TimeStamp { get; set; }
+    public DateTimeOffset? TimeStamp { get; set; }
 
     /// <summary>
     /// True if the Activation implies a full activation.
     /// </summary>
-    public bool IsFullActivation { get; set; }
+    public bool? IsFullActivation { get; set; }
 
     /// <summary>
     /// The time stamp when the Activation has expired and it will be possible to execute another one.
     /// </summary>
-    public DateTimeOffset Expiration { get; set; }
+    public DateTimeOffset? Expiration { get; set; }
 
     /// <summary>
     /// The number of items that will be activated.
     /// </summary>
-    public int ItemsCount { get; set; }
+    public int? ItemsCount { get; set; }
 }

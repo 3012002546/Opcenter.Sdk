@@ -35,18 +35,18 @@ public class TaskParameter : Entity<TaskParameter>
     /// <summary>
     /// Defines if at runtime the value of the parameter can be modified or not. Default: false
     /// </summary>
-    public bool IsReadOnly { get; set; }
+    public bool? IsReadOnly { get; set; }
 
     /// <summary>
     /// Indicates if the parameter is one of the following: 0 = input/output, 1 = input, 2 = output Default:
     /// Input_Output
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.TSK_MS.Reading.TaskDefinitionParameterDirections Direction { get; set; }
+    public global::Opcenter.Sdk.Librarys.TSK_MS.Reading.TaskDefinitionParameterDirections? Direction { get; set; }
 
     /// <summary>
     /// The type of the parameter.
     /// </summary>
-    public SupportedTypes ParameterType { get; set; }
+    public SupportedTypes? ParameterType { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by Task.
@@ -64,7 +64,7 @@ public class TaskParameter : Entity<TaskParameter>
     /// The facets loaded for this TaskParameter. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.PICore, OpcenterApps.SBTask, OpcenterApps.Task, OpcenterApps.UDM)]
     public List<TaskParameterFacet>? Facets
     {
         get => _facets;

@@ -28,7 +28,7 @@ public class OperationUserField : Entity<OperationUserField>
     /// <summary>
     /// The type of the Parameter.
     /// </summary>
-    public SupportedTypes UserFieldType { get; set; }
+    public SupportedTypes? UserFieldType { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by Operation.

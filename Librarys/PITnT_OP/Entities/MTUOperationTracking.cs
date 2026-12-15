@@ -151,7 +151,7 @@ public class MTUOperationTracking : Entity<MTUOperationTracking>
     /// <summary>
     /// Time (in UTC) when the operation was executed.
     /// </summary>
-    public DateTimeOffset Timestamp { get; set; }
+    public DateTimeOffset? Timestamp { get; set; }
 
     /// <summary>
     /// The Opcenter Properties field.

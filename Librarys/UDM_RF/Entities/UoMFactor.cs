@@ -16,7 +16,7 @@ public class UoMFactor : Entity<UoMFactor>
     /// <remarks>
     /// The Opcenter default is 1.
     /// </remarks>
-    public decimal K0Multiplier { get; set; }
+    public decimal? K0Multiplier { get; set; }
 
     /// <summary>
     /// Addend parameter used in the conversion formula.
@@ -24,7 +24,7 @@ public class UoMFactor : Entity<UoMFactor>
     /// <remarks>
     /// The Opcenter default is 0.
     /// </remarks>
-    public decimal Addend { get; set; }
+    public decimal? Addend { get; set; }
 
     /// <summary>
     /// Multiplication factor used in the conversion formula.
@@ -32,7 +32,7 @@ public class UoMFactor : Entity<UoMFactor>
     /// <remarks>
     /// The Opcenter default is 1.
     /// </remarks>
-    public decimal K1Multiplier { get; set; }
+    public decimal? K1Multiplier { get; set; }
 
     /// <summary>
     /// Exponent parameter used in the conversion formula.
@@ -40,7 +40,7 @@ public class UoMFactor : Entity<UoMFactor>
     /// <remarks>
     /// The Opcenter default is 1.
     /// </remarks>
-    public short Exponent { get; set; }
+    public short? Exponent { get; set; }
 
     /// <summary>
     /// Flag that defines the visibility of the entity. If set to true, the entity is not
@@ -49,7 +49,7 @@ public class UoMFactor : Entity<UoMFactor>
     /// <remarks>
     /// The Opcenter default is false.
     /// </remarks>
-    public bool IsHidden { get; set; }
+    public bool? IsHidden { get; set; }
 
     /// <summary>
     /// Flag indicating if the UoM Factor has been created by the system. If set to true, the
@@ -58,7 +58,7 @@ public class UoMFactor : Entity<UoMFactor>
     /// <remarks>
     /// The Opcenter default is false.
     /// </remarks>
-    public bool IsSystemDefined { get; set; }
+    public bool? IsSystemDefined { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by TargetUoM.

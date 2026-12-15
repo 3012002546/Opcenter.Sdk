@@ -26,5 +26,5 @@ public class Criticality : Entity<Criticality>
     /// Flag indicating if the Unit of Measure has been created by the system. If set to true, the Unit of
     /// Measure cannot be deleted.
     /// </summary>
-    public bool IsSystemDefined { get; set; }
+    public bool? IsSystemDefined { get; set; }
 }

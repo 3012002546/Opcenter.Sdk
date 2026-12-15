@@ -21,7 +21,7 @@ public class AutomationChannel : Entity<AutomationChannel>
     /// <summary>
     /// The Opcenter IsCurrent field.
     /// </summary>
-    public bool IsCurrent { get; set; }
+    public bool? IsCurrent { get; set; }
 
     /// <summary>
     /// The natural key identifier of the Automation Channel. The only characters supported are alphanumeric
@@ -78,18 +78,18 @@ public class AutomationChannel : Entity<AutomationChannel>
     /// <summary>
     /// The security policy to be used to establish a secure channel with the OPC UA server Default: None
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.ATN_MS.Reading.SecurityPolicy SecurityPolicy { get; set; }
+    public global::Opcenter.Sdk.Librarys.ATN_MS.Reading.SecurityPolicy? SecurityPolicy { get; set; }
 
     /// <summary>
     /// The message security modes to be used to establish a secure channel with the OPC UA server. Default:
     /// None
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.ATN_MS.Reading.MessageSecurityMode MessageSecurityMode { get; set; }
+    public global::Opcenter.Sdk.Librarys.ATN_MS.Reading.MessageSecurityMode? MessageSecurityMode { get; set; }
 
     /// <summary>
     /// The types of user authentication supported by the OPC UA server. Default: Anonymous
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.ATN_MS.Reading.IdentityTokenType IdentityTokenType { get; set; }
+    public global::Opcenter.Sdk.Librarys.ATN_MS.Reading.IdentityTokenType? IdentityTokenType { get; set; }
 
     /// <summary>
     /// This property is obsolete and cannot be used anymore. The family type of the connection.

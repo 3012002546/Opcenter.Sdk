@@ -34,7 +34,7 @@ public class WorkMasterOperationToProcessDefinition : Entity<WorkMasterOperation
     /// Specifies whether the ProcessDefinition should be treated as manual and not executed automatically
     /// Default: false
     /// </summary>
-    public bool IsForManualExecution { get; set; }
+    public bool? IsForManualExecution { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by WorkMasterOperation.

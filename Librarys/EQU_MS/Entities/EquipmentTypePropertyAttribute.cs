@@ -34,7 +34,7 @@ public class EquipmentTypePropertyAttribute : Entity<EquipmentTypePropertyAttrib
     /// <summary>
     /// The type of the Equipment Type Property Attribute.
     /// </summary>
-    public SupportedTypes AttributeType { get; set; }
+    public SupportedTypes? AttributeType { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by EquipmentTypeProperty.

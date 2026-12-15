@@ -24,26 +24,56 @@ public sealed class OpcenterSdkTests : IDisposable
         OpcenterSdk.Configure(RequiredString(api, "BaseURL"),
             username: RequiredString(api, "UserNId"), password: RequiredString(api, "Password"));
 
-        var page = await Material.Queryable().OrderBy(m => m.Id).Select(m => m.Id).Take(1).ToPageAsync();
+        var material1 = await Material.Queryable().Where(m => m.IsCurrent == true).ToListAsync();
+        var material2 = Material.Queryable().Includes(s => s.Facets)
+            .Where(s => s.Name != null && s.Name.Contains("HRB2000")).ToUrl(true);
+        Assert.Contains("$expand=Facets", material2);
+        var wo1 = await WorkOrder.Queryable().Where(m => m.Quantity!.QuantityValue > 0).ToListAsync();
+
+        var wo2 = await WorkOrder.Queryable().Includes(s => s.WorkOrderOperations).Where(m => m.Status!.StatusNId == "Initial").Take(10).ToListAsync();
+
+        var page = await Material.Queryable().OrderBy(m => m.Id).Select(m => m.Id).ToPageListAsync(1, 1);
         Assert.True(page.Succeeded);
+        Assert.True(page.Count > 0);
         var sample = Assert.Single(page.Value!);
         Assert.NotEqual(Guid.Empty, sample.Id);
 
-        var material = await Material.Queryable()
-            .Where(m => m.Id == sample.Id)
-            .Includes(m => m.Properties)
-            .FirstOrDefaultAsync();
+        var query = Material.Queryable().Where(m => m.Id == sample.Id);
+        Assert.True(await query.AnyAsync());
+        Assert.Equal(1L, await query.CountAsync());
+        var projected = Assert.Single(await query.ToListAsync(m => new { m.Id, m.IsCurrent }));
+        var material = await query.Includes(m => m.Properties, m => m.Facets).FirstOrDefaultAsync();
 
         Assert.NotNull(material);
         Assert.Equal(sample.Id, material.Id);
+        Assert.Equal(material.Id, projected.Id);
+        Assert.Equal(material.IsCurrent, projected.IsCurrent);
         Assert.NotNull(material.Properties);
         Assert.All(material.Properties, p => Assert.Equal(material.Id, p.Material_Id));
+        Assert.NotNull(material.Facets);
+        Assert.All(material.Facets, facet =>
+        {
+            Assert.Same(material, facet.Material);
+            Assert.Equal(material.Id, facet.Material_Id);
+        });
+        Assert.DoesNotContain("\"Facets\"", JsonSerializer.Serialize(material));
     }
 
     [IntegrationFact(DatabaseSection)]
     public async Task SqlSugar()
     {
         using var db = CreateTestDatabaseClient();
+
+        var mats = await db.Queryable<Material>().Includes(w => w.Facets).Where(w => w.Name != null && w.Name.Contains("HRB2000") && w.IsDeleted == 0).ToListAsync();
+        var matgs = await db.Queryable<MaterialGroup>().Includes(w => w.Materials).Where(s => s.IsDeleted == 0).Take(1).ToListAsync();
+
+        var wo1 = await db.Queryable<WorkOrder>().Where(m => SqlFunc.MappingColumn<decimal>("[QuantityValue.Quantity]") > 0m).ToListAsync();
+        var wo2 = await db.Queryable<WorkOrder>().Includes(s => s.WorkOrderOperations).Where(m => SqlFunc.MappingColumn<string>("[StatusNId.Status]") == "Initial").Take(10).ToListAsync();
+
+        const string flags = "SELECT NId, CAST(Flag AS bit) AS IsCurrent "
+            + "FROM (VALUES ('A', NULL), ('B', 0), ('C', 1)) AS flags(NId, Flag)";
+        var revisions = db.Ado.SqlQuery<Material>(flags + " ORDER BY NId");
+        Assert.Equal(new bool?[] { null, false, true }, revisions.Select(m => m.IsCurrent));
 
         using var orders = db.Ado.GetDataTable(
             "SELECT TOP (1) w.Id, w.[QuantityValue.Quantity], w.[UoMNId.Quantity], o.Id AS OperationId "

@@ -39,9 +39,19 @@ internal static class RequestParameterBinder<TRequest> where TRequest : class
             return request;
         }
 
-        var values = ReadParameters(parameters, "command", ignoreUnmappedProperties: parameters is EntityBase);
-        return JsonSerializer.SerializeToElement(values, ParameterJson).Deserialize<TRequest>(ParameterJson)
-            ?? throw new ArgumentException($"Specify parameters for {typeof(TRequest).Name}.", nameof(parameters));
+        var values = ReadParameters(parameters, "command", fromEntity: parameters is EntityBase);
+        try
+        {
+            return JsonSerializer.SerializeToElement(values, ParameterJson).Deserialize<TRequest>(ParameterJson)
+                ?? throw new ArgumentException($"Specify parameters for {typeof(TRequest).Name}.", nameof(parameters));
+        }
+        catch (JsonException error) when (parameters is EntityBase)
+        {
+            throw new ArgumentException(
+                $"Cannot bind {parameters.GetType().Name} to {typeof(TRequest).FullName} at {error.Path}. "
+                + "Supply the command fields explicitly with an anonymous object or a typed request.",
+                nameof(parameters), error);
+        }
     }
 
     internal static Dictionary<string, object?> BindReadingFunction(object parameters)
@@ -56,7 +66,7 @@ internal static class RequestParameterBinder<TRequest> where TRequest : class
     private static Dictionary<string, object?> ReadParameters(
         object parameters,
         string kind,
-        bool ignoreUnmappedProperties = false)
+        bool fromEntity = false)
     {
         ArgumentNullException.ThrowIfNull(parameters);
 
@@ -67,7 +77,7 @@ internal static class RequestParameterBinder<TRequest> where TRequest : class
         foreach (var property in supplied)
         {
             var name = GetWireName(property);
-            if (ignoreUnmappedProperties && !RequestProperties.ContainsKey(name))
+            if (fromEntity && !RequestProperties.ContainsKey(name))
             {
                 continue;
             }
@@ -78,10 +88,20 @@ internal static class RequestParameterBinder<TRequest> where TRequest : class
             }
 
             var value = property.GetValue(parameters);
-            var wireName = GetWireName(RequestProperties[name]);
+            var target = RequestProperties[name];
+            var wireName = GetWireName(target);
             if (RequiredParameters.Contains(wireName))
             {
                 RequireValue(value, kind, wireName, nameof(parameters));
+            }
+            else if (fromEntity && Nullable.GetUnderlyingType(target.PropertyType) is not null
+                && property.PropertyType.IsValueType && Nullable.GetUnderlyingType(property.PropertyType) is null
+                && Equals(value, Activator.CreateInstance(property.PropertyType)))
+            {
+                // A non-nullable entity cannot distinguish an omitted value from an intentional zero.
+                throw new ArgumentException(
+                    $"The optional command field '{wireName}' has an ambiguous default on {parameters.GetType().Name}. "
+                    + "Use an anonymous object or a typed request to explicitly include or omit it.", nameof(parameters));
             }
 
             values.Add(wireName, value);

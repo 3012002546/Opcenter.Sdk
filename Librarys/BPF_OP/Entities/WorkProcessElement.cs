@@ -69,7 +69,7 @@ public class WorkProcessElement : Entity<WorkProcessElement>
     /// <summary>
     /// The BPMN element type. Default: Unknown
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.BPF_OP.Reading.ElementTypeEnum ElementType { get; set; }
+    public global::Opcenter.Sdk.Librarys.BPF_OP.Reading.ElementTypeEnum? ElementType { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by Model.

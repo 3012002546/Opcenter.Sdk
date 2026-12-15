@@ -21,7 +21,7 @@ public class SignalRule : Entity<SignalRule>
     /// <summary>
     /// The Opcenter IsCurrent field.
     /// </summary>
-    public bool IsCurrent { get; set; }
+    public bool? IsCurrent { get; set; }
 
     /// <summary>
     /// The natural key identifier of the Signal Rule. Maximum length: 112 Part of the logical key in the
@@ -79,7 +79,7 @@ public class SignalRule : Entity<SignalRule>
     /// Defines how the current Signal Rule is processed. Possible values are: Parallel, Sequential. Default:
     /// Parallel
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.SGN_MS.Reading.ExecutionModeEnum ExecutionMode { get; set; }
+    public global::Opcenter.Sdk.Librarys.SGN_MS.Reading.ExecutionModeEnum? ExecutionMode { get; set; }
 
     /// <summary>
     /// The Opcenter HostSignalRuleRuntimeStatuses field.

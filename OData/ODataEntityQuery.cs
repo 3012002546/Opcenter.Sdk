@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Linq.Expressions;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
 
 namespace Opcenter.Sdk;
 
@@ -275,7 +277,7 @@ public sealed class ODataEntityQuery<TEntity> where TEntity : EntityBase
     /// </param>
     public List<TEntity> ToList(CancellationToken cancellationToken = default)
     {
-        return EntitySet.GetRemoteEntities(ToUrl(), cancellationToken);
+        return Task.Run(() => ToListAsync(cancellationToken), cancellationToken).GetAwaiter().GetResult();
     }
 
     /// <summary>
@@ -284,9 +286,109 @@ public sealed class ODataEntityQuery<TEntity> where TEntity : EntityBase
     /// <param name="cancellationToken">
     /// Cancels the HTTP requests and response reads.
     /// </param>
-    public Task<List<TEntity>> ToListAsync(CancellationToken cancellationToken = default)
+    public async Task<List<TEntity>> ToListAsync(CancellationToken cancellationToken = default)
     {
-        return EntitySet.GetRemoteEntitiesAsync(ToUrl(), cancellationToken);
+        var result = await ReadCollectionAsync(cancellationToken).ConfigureAwait(false);
+        return result.Value!;
+    }
+
+    /// <summary>
+    /// Selects entity fields on the server and projects them into a scalar, DTO or anonymous type locally.
+    /// </summary>
+    public async Task<List<TResult>> ToListAsync<TResult>(Expression<Func<TEntity, TResult>> selector,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(selector);
+        EntitySet.ValidateMembers(selector);
+        IEnumerable<Expression> fields = selector.Body switch
+        {
+            NewExpression creation => creation.Arguments,
+            MemberInitExpression init when init.Bindings.All(b => b is MemberAssignment) =>
+                init.NewExpression.Arguments.Concat(init.Bindings.Cast<MemberAssignment>().Select(b => b.Expression)),
+            _ => new[] { selector.Body }
+        };
+        var paths = fields.Select(field => GetPath(field, selector.Parameters[0])).ToArray();
+        if (paths.Length == 0)
+        {
+            throw new NotSupportedException("Select at least one entity property.");
+        }
+
+        var query = new ODataEntityQuery<TEntity>(_options with { Select = CombinePaths(_options.Select, paths) });
+        var project = selector.Compile();
+        var results = new List<TResult>();
+        await foreach (var entity in query.AsAsyncEnumerable(cancellationToken).ConfigureAwait(false))
+        {
+            results.Add(project(entity));
+        }
+        return results;
+    }
+
+    /// <summary>
+    /// Reads one server page at a time. Stopping enumeration prevents further HTTP requests.
+    /// </summary>
+    public async IAsyncEnumerable<TEntity> AsAsyncEnumerable(
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        var pages = OpcenterSdk.GetClient().ReadPagesAsync<TEntity>(
+            EntitySet.App, EntitySet.Name, ToUrl(), _options.Top, cancellationToken);
+        await foreach (var page in pages.ConfigureAwait(false))
+        {
+            foreach (var entity in page.Value!)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                yield return entity;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Checks for a matching row by requesting only the first identifier.
+    /// </summary>
+    public async Task<bool> AnyAsync(CancellationToken cancellationToken = default)
+    {
+        var query = new ODataEntityQuery<TEntity>(_options with { Select = nameof(EntityBase.Id), Expand = null, Count = false });
+        return await query.FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false) is not null;
+    }
+
+    /// <summary>
+    /// Counts matching rows, applying Skip and Take to the server's unpaged count.
+    /// </summary>
+    public async Task<long> CountAsync(CancellationToken cancellationToken = default)
+    {
+        var query = new ODataEntityQuery<TEntity>(new Options(EntitySet, Filter: _options.Filter, Top: 0, Count: true));
+        var page = await query.ToPageAsync(cancellationToken).ConfigureAwait(false);
+        if (!page.Succeeded || page.Count is not long count || count < 0)
+        {
+            throw new JsonException(page.Error?.Message ?? "Opcenter did not return a valid @odata.count.");
+        }
+
+        var remaining = Math.Max(0, count - _options.Skip);
+        return _options.Top is int limit ? Math.Min(remaining, limit) : remaining;
+    }
+
+    /// <summary>
+    /// Reads a one-based page and requests the unpaged count. Use a stable sort order for consistent paging.
+    /// </summary>
+    public Task<OpcenterReadResult<TEntity>> ToPageListAsync(int pageIndex, int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        if (pageIndex < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(pageIndex));
+        }
+        if (pageSize < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(pageSize));
+        }
+
+        return Skip(checked((pageIndex - 1) * pageSize)).Take(pageSize).IncludeCount()
+            .ReadCollectionAsync(cancellationToken);
+    }
+
+    private Task<OpcenterReadResult<TEntity>> ReadCollectionAsync(CancellationToken cancellationToken)
+    {
+        return OpcenterSdk.GetClient().ReadCollectionAsync<TEntity>(
+            EntitySet.App, EntitySet.Name, ToUrl(), _options.Top, cancellationToken);
     }
 
     /// <summary>

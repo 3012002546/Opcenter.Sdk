@@ -23,7 +23,7 @@ public class TaskDefinition : Entity<TaskDefinition>
     /// <summary>
     /// The Opcenter IsCurrent field.
     /// </summary>
-    public bool IsCurrent { get; set; }
+    public bool? IsCurrent { get; set; }
 
     /// <summary>
     /// The name assigned to the Task Definition.
@@ -90,7 +90,7 @@ public class TaskDefinition : Entity<TaskDefinition>
     /// The facets loaded for this TaskDefinition. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.BPFlow, OpcenterApps.MaterialIssuing, OpcenterApps.PICore, OpcenterApps.SBTask, OpcenterApps.Task, OpcenterApps.UDM)]
     public List<TaskDefinitionFacet>? Facets
     {
         get => _facets;

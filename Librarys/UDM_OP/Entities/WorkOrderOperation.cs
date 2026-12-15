@@ -85,7 +85,7 @@ public class WorkOrderOperation : Entity<WorkOrderOperation>
     /// The facets loaded for this WorkOrderOperation. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.MaterialIssuing, OpcenterApps.OPCUAHandshakeForPR, OpcenterApps.PICore, OpcenterApps.SBTask, OpcenterApps.Sampling, OpcenterApps.UDM)]
     public List<WorkOrderOperationFacet>? Facets
     {
         get => _facets;

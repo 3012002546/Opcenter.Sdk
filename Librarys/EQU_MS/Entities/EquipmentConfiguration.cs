@@ -58,7 +58,7 @@ public class EquipmentConfiguration : Entity<EquipmentConfiguration>
     /// The facets loaded for this EquipmentConfiguration. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.Equipment, OpcenterApps.PICore, OpcenterApps.PIOrder, OpcenterApps.UDM, OpcenterApps.WorkInstruction)]
     public List<EquipmentConfigurationFacet>? Facets
     {
         get => _facets;

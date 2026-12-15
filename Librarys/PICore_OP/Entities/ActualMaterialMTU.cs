@@ -63,7 +63,7 @@ public class ActualMaterialMTU : Entity<ActualMaterialMTU>
     /// The facets loaded for this ActualMaterialMTU. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.MaterialIssuing, OpcenterApps.PICore)]
     public List<ActualMaterialMTUFacet>? Facets
     {
         get => _facets;

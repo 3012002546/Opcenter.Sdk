@@ -69,12 +69,12 @@ public class LabelTemplate : Entity<LabelTemplate>
     /// <summary>
     /// The encoding to be used for the Label Template.
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.LBM_MS.Reading.Encoding Encoding { get; set; }
+    public global::Opcenter.Sdk.Librarys.LBM_MS.Reading.Encoding? Encoding { get; set; }
 
     /// <summary>
     /// A flag which determines the default Label Template for a Label Type. Default: false
     /// </summary>
-    public bool IsDefault { get; set; }
+    public bool? IsDefault { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by LabelType.

@@ -57,7 +57,7 @@ public class WorkOrderOperationEquipmentRequirement : Entity<WorkOrderOperationE
     /// TRUE if the Equipment Requirement is the most relevant in the list; FALSE otherwise. This property
     /// applies to Equipment Group only. Only one Equipment Requirement can be set as Main. Default: false
     /// </summary>
-    public bool IsMain { get; set; }
+    public bool? IsMain { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by WorkOrderOperation.

@@ -28,7 +28,7 @@ public class ProcessContextDefinitionUserField : Entity<ProcessContextDefinition
     /// <summary>
     /// The type of the Process Context Definition User Field.
     /// </summary>
-    public SupportedTypes UserFieldType { get; set; }
+    public SupportedTypes? UserFieldType { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by ProcessContextDefinition.

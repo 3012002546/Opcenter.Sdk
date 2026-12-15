@@ -33,7 +33,7 @@ public class EquipmentTypeProperty : Entity<EquipmentTypeProperty>
     /// <summary>
     /// The type of the Property.
     /// </summary>
-    public SupportedTypes PropertyType { get; set; }
+    public SupportedTypes? PropertyType { get; set; }
 
     /// <summary>
     /// The Opcenter EquipmentTypePropertyAttributes field.

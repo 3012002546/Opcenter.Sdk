@@ -15,15 +15,15 @@ public class WorkflowGateway : Entity<WorkflowGateway>
     /// <summary>
     /// The count of the 'Continue' token. Default: 0
     /// </summary>
-    public int ContinueCount { get; set; }
+    public int? ContinueCount { get; set; }
 
     /// <summary>
     /// The count of the 'Block' token. Default: 0
     /// </summary>
-    public int BlockCount { get; set; }
+    public int? BlockCount { get; set; }
 
     /// <summary>
     /// The count of the 'Sibling' token. Default: 0
     /// </summary>
-    public int SiblingCount { get; set; }
+    public int? SiblingCount { get; set; }
 }

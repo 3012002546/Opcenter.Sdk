@@ -41,7 +41,7 @@ public class Material : Entity<Material>
     /// <summary>
     /// Indicates whether this Material is the current revision.
     /// </summary>
-    public bool IsCurrent { get; set; }
+    public bool? IsCurrent { get; set; }
 
     /// <summary>
     /// The name assigned to the Material.
@@ -84,7 +84,7 @@ public class Material : Entity<Material>
     /// The facets loaded for this Material. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.Material, OpcenterApps.PICore, OpcenterApps.PIOrder, OpcenterApps.UDM, OpcenterApps.WorkInstruction)]
     public List<MaterialFacet>? Facets
     {
         get => _facets;

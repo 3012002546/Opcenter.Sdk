@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -21,6 +22,17 @@ public sealed class OpcenterODataClient
     private readonly HttpClient _httpClient;
     private readonly bool _requiresSdkToken;
     private readonly OpcenterTokenProvider? _tokenProvider;
+
+    private static class ExpandedResponse<T>
+    {
+        internal static readonly JsonSerializerOptions Options = ODataFacetConverter<T>.CreateOptions(ODataJson);
+    }
+
+    private static JsonSerializerOptions GetReadOptions<T>(string? query)
+    {
+        return query is not null && query.Contains("Facets", StringComparison.Ordinal)
+            ? ExpandedResponse<T>.Options : ODataJson;
+    }
 
     /// <summary>
     /// Creates an Opcenter client for a deployed solution.
@@ -102,8 +114,6 @@ public sealed class OpcenterODataClient
         };
         using var result = await SendAsync(message, cancellationToken).ConfigureAwait(false);
 
-        result.EnsureSuccessStatusCode();
-
         using var stream = await result.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
         var payload = document.RootElement;
@@ -142,7 +152,8 @@ public sealed class OpcenterODataClient
         string? query = null,
         CancellationToken cancellationToken = default)
     {
-        return await ReadPageAsync<T>(GetQueryAddress(app, entitySet, query), cancellationToken).ConfigureAwait(false);
+        return await ReadPageAsync<T>(GetQueryAddress(app, entitySet, query), GetReadOptions<T>(query), cancellationToken)
+            .ConfigureAwait(false);
     }
 
     internal Task<OpcenterReadResult<TResponse>> QueryReadingFunctionAsync<TRequest, TResponse>(
@@ -167,30 +178,55 @@ public sealed class OpcenterODataClient
         var parameters = Uri.EscapeDataString(JsonSerializer.Serialize(request, ODataJson));
         var queryString = string.IsNullOrEmpty(options) ? $"@x={parameters}" : $"@x={parameters}&{options}";
         var address = BuildReadAddress(app, $"{functionName}(function=@x)", queryString);
-        return ReadPageAsync<TResponse>(address, cancellationToken);
+        return ReadPageAsync<TResponse>(address, GetReadOptions<TResponse>(query), cancellationToken);
     }
 
-    internal async Task<List<T>> QueryEntitiesAsync<T>(
-        string app,
-        string entitySet,
-        string? query,
-        CancellationToken cancellationToken)
+    internal async Task<OpcenterReadResult<T>> ReadCollectionAsync<T>(
+        string app, string entitySet, string? query, int? limit, CancellationToken cancellationToken)
+    {
+        OpcenterReadResult<T>? result = null;
+        await foreach (var page in ReadPagesAsync<T>(app, entitySet, query, limit, cancellationToken).ConfigureAwait(false))
+        {
+            if (result is null)
+            {
+                result = new OpcenterReadResult<T> { Context = page.Context, Count = page.Count, Value = page.Value };
+            }
+            else
+            {
+                result.Value!.AddRange(page.Value!);
+            }
+        }
+
+        return result ?? throw new JsonException("Opcenter did not return any OData page.");
+    }
+
+    internal async IAsyncEnumerable<OpcenterReadResult<T>> ReadPagesAsync<T>(
+        string app, string entitySet, string? query, int? limit, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var address = GetQueryAddress(app, entitySet, query);
+        var options = GetReadOptions<T>(query);
         var visited = new HashSet<Uri> { address };
-        var entities = new List<T>();
         while (true)
         {
-            var page = await ReadPageAsync<T>(address, cancellationToken).ConfigureAwait(false);
+            var page = await ReadPageAsync<T>(address, options, cancellationToken).ConfigureAwait(false);
             if (!page.Succeeded)
             {
                 throw new JsonException(page.Error?.Message ?? "Opcenter did not return an OData entity collection.");
             }
 
-            entities.AddRange(page.Value);
-            if (string.IsNullOrWhiteSpace(page.NextLink))
+            if (limit is int remaining)
             {
-                return entities;
+                if (page.Value.Count > remaining)
+                {
+                    page.Value.RemoveRange(remaining, page.Value.Count - remaining);
+                }
+                limit -= page.Value.Count;
+            }
+
+            yield return page;
+            if (limit == 0 || string.IsNullOrWhiteSpace(page.NextLink))
+            {
+                yield break;
             }
 
             if (!Uri.TryCreate(address, page.NextLink, out var next)
@@ -221,13 +257,28 @@ public sealed class OpcenterODataClient
         }.Uri;
     }
 
-    private async Task<OpcenterReadResult<T>> ReadPageAsync<T>(Uri address, CancellationToken cancellationToken)
+    private async Task<OpcenterReadResult<T>> ReadPageAsync<T>(
+        Uri address, JsonSerializerOptions options, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await ReadPageOnceAsync<T>(address, options, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OpcenterRequestException error) when (_tokenProvider is not null
+            && error.StatusCode == HttpStatusCode.Unauthorized && error.InnerException is null)
+        {
+            // SendAsync invalidated this token. Only retry SDK-authenticated reads, never a command.
+            cancellationToken.ThrowIfCancellationRequested();
+            return await ReadPageOnceAsync<T>(address, options, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private async Task<OpcenterReadResult<T>> ReadPageOnceAsync<T>(
+        Uri address, JsonSerializerOptions options, CancellationToken cancellationToken)
     {
         using var message = new HttpRequestMessage(HttpMethod.Get, address);
         using var result = await SendAsync(message, cancellationToken).ConfigureAwait(false);
-        result.EnsureSuccessStatusCode();
-
-        return await result.Content.ReadFromJsonAsync<OpcenterReadResult<T>>(ODataJson, cancellationToken)
+        return await result.Content.ReadFromJsonAsync<OpcenterReadResult<T>>(options, cancellationToken)
             .ConfigureAwait(false) ?? throw new JsonException("Opcenter returned an empty OData query result.");
     }
 
@@ -246,15 +297,20 @@ public sealed class OpcenterODataClient
         }
 
         var (sending, completed) = OpcenterSdk.GetRequestHandlers();
-        ODataRequestEventArgs? request = null;
-        if (sending is not null || completed is not null)
+        var bodyLimit = sending is null && completed is null ? 0 : OpcenterSdk.MaxEventBodyBytes;
+        string? requestBody = null;
+        if (bodyLimit > 0 && message.Content is not null)
         {
-            var body = message.Content is null
-                ? null
-                : await message.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            request = new ODataRequestEventArgs(message.Method, message.RequestUri!, body);
-            Notify(sending, request);
+            // JsonContent has no known length until serialized. Reuse its buffer for the actual POST.
+            cancellationToken.ThrowIfCancellationRequested();
+            await message.Content.LoadIntoBufferAsync().ConfigureAwait(false);
+            if (message.Content.Headers.ContentLength <= bodyLimit)
+            {
+                requestBody = await message.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            }
         }
+        var request = new ODataRequestEventArgs(message.Method, message.RequestUri!, requestBody);
+        Notify(sending, request);
 
         // The default HTTP completion mode also buffers the response body within the request timeout.
         var timer = completed is null ? null : Stopwatch.StartNew();
@@ -266,9 +322,16 @@ public sealed class OpcenterODataClient
         catch (Exception exception)
         {
             timer?.Stop();
-            if (request is not null && timer is not null)
+            var failure = exception is HttpRequestException transport
+                ? new OpcenterRequestException(request, transport.StatusCode, null, transport) : null;
+            if (timer is not null)
             {
-                Notify(completed, new ODataRequestCompletedEventArgs(request, null, null, timer.Elapsed, exception));
+                Notify(completed, new ODataRequestCompletedEventArgs(request, null, null, timer.Elapsed, failure ?? exception));
+            }
+
+            if (failure is not null)
+            {
+                throw failure;
             }
 
             throw;
@@ -280,10 +343,21 @@ public sealed class OpcenterODataClient
             _tokenProvider?.Invalidate(token);
         }
 
-        if (request is not null && timer is not null)
+        var captureResponse = timer is not null && bodyLimit > 0 && result.Content.Headers.ContentLength <= bodyLimit;
+        var body = captureResponse || !result.IsSuccessStatusCode
+            ? await CaptureResponseBodyAsync(result.Content).ConfigureAwait(false) : null;
+        if (timer is not null)
         {
-            var body = await CaptureResponseBodyAsync(result.Content).ConfigureAwait(false);
-            Notify(completed, new ODataRequestCompletedEventArgs(request, result.StatusCode, body, timer.Elapsed, null));
+            Notify(completed, new ODataRequestCompletedEventArgs(request, result.StatusCode,
+                captureResponse ? body : null, timer.Elapsed, null));
+        }
+
+        if (!result.IsSuccessStatusCode)
+        {
+            using (result)
+            {
+                throw new OpcenterRequestException(request, result.StatusCode, body);
+            }
         }
 
         return result;

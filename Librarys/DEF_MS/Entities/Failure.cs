@@ -19,7 +19,7 @@ public class Failure : Entity<Failure>
     /// <summary>
     /// The Opcenter IsCurrent field.
     /// </summary>
-    public bool IsCurrent { get; set; }
+    public bool? IsCurrent { get; set; }
 
     /// <summary>
     /// The primary key identifier of the Failure Maximum length: 255 Part of the logical key in the Opcenter

@@ -28,7 +28,7 @@ public class TaskContextDefinitionUserField : Entity<TaskContextDefinitionUserFi
     /// <summary>
     /// The type of the Task Context Definition User Field.
     /// </summary>
-    public SupportedTypes UserFieldType { get; set; }
+    public SupportedTypes? UserFieldType { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by TaskContextDefinition.

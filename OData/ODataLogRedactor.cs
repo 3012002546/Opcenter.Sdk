@@ -15,7 +15,8 @@ public sealed class ODataLogRedactor
     {
         "Password", "RDnLPassword", "ServerCertificate", "ServerCertificates",
         "Authorization", "Cookie", "Set-Cookie", "Token", "SectionToken", "AccessToken", "access_token",
-        "RefreshToken", "refresh_token", "ClientSecret", "client_secret", "ApiKey", "api_key"
+        "RefreshToken", "refresh_token", "ClientSecret", "client_secret", "ApiKey", "api_key",
+        "Content", "Data", "Val"
     };
 
     /// <summary>

@@ -39,7 +39,7 @@ public class MaterialTemplateProperty : Entity<MaterialTemplateProperty>
     /// <summary>
     /// The type of the Material Template Property.
     /// </summary>
-    public SupportedTypes PropertyType { get; set; }
+    public SupportedTypes? PropertyType { get; set; }
 
     /// <summary>
     /// The natural key identifier of the Unit of Measure of the property when it represents a quantity.

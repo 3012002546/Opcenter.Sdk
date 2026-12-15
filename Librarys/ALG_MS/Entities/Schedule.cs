@@ -64,7 +64,7 @@ public class Schedule : Entity<Schedule>
     /// <summary>
     /// Indicates the StartDate for the Schedule.
     /// </summary>
-    public DateTimeOffset StartDate { get; set; }
+    public DateTimeOffset? StartDate { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by Rule.

@@ -45,7 +45,7 @@ public class OperationEquipmentSpecification : Entity<OperationEquipmentSpecific
     /// TRUE if the Equipment Specification is the most relevant in the list; FALSE otherwise. This property
     /// applies to Equipment Group only. Only one Equipment Specification can be set as Main. Default: false
     /// </summary>
-    public bool IsMain { get; set; }
+    public bool? IsMain { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by WorkMasterOperation.

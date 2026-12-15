@@ -39,7 +39,7 @@ public class EquipmentGraphLink : Entity<EquipmentGraphLink>
     /// <summary>
     /// The primary key identifier of the Equipment Graph Link Configuration.
     /// </summary>
-    public Guid EquipmentGraphLinkConfigurationId { get; set; }
+    public Guid? EquipmentGraphLinkConfigurationId { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by Source.

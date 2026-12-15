@@ -133,7 +133,7 @@ public class OperationMaterialSpecification : Entity<OperationMaterialSpecificat
     /// The facets loaded for this OperationMaterialSpecification. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.PICore)]
     public List<OperationMaterialSpecificationFacet>? Facets
     {
         get => _facets;

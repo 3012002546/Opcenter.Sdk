@@ -19,7 +19,7 @@ public class BillOfQuality : Entity<BillOfQuality>
     /// <summary>
     /// The Opcenter IsCurrent field.
     /// </summary>
-    public bool IsCurrent { get; set; }
+    public bool? IsCurrent { get; set; }
 
     /// <summary>
     /// Natural Identifier of BillOfQuality. Maximum length: 255 Part of the logical key in the Opcenter

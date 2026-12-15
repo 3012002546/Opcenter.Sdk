@@ -47,7 +47,7 @@ List<Material> piMaterials = await Apps.PICoreApp.Materials.Queryable().ToListAs
 dotnet add package Opcenter.Sdk.SqlSugar --version 0.1.0-alpha.6
 ```
 
-两个 SDK 项目共用 [Directory.Build.props](Directory.Build.props) 中的 `OpcenterSdkPackageVersion`。上面的命令安装已发布的版本。使用本地尚未发布的改动时，请通过项目引用验证。
+两个 SDK 项目共用 [Directory.Build.props](Directory.Build.props) 中的 `OpcenterSdkPackageVersion`。上面的命令安装已发布的版本。当前源码和本地包版本为 `0.1.0-alpha.7`。使用本地包时，将两个 `.nupkg` 所在的目录添加为 NuGet 源，再指定 `--version 0.1.0-alpha.7` 安装。已有项目升级前请检查下方的可空属性变更。
 
 创建 SqlSugar 客户端前，在连接配置的 `ConfigureExternalServices` 上调用 `AddOpcenterMappings()`。已有 SqlSugar 回调时，沿用同一个 `ConfigureExternalServices` 实例追加注册。下面使用应用配置提供的 `connectionString`，按工单编号查询未逻辑删除的工单，并加载工序导航。
 
@@ -74,14 +74,14 @@ var orders = await db.Queryable<WorkOrder>()
 
 需要少数列时，用 `Select(order => new { order.Id, order.NId })` 投影到匿名对象或独立 DTO。SQL Server 查询使用数据库连接和读取权限，OP 业务写入继续通过对应的 Command。已注册的实体、物理表、导航和同表值对象见[实体映射清单](docs/Entity.SqlSugar.md)。
 
-部分数据库列允许 `NULL`，对应的 SDK 属性使用非可空类型。直接读取实体时，`Material.IsCurrent` 的空值可能表现为 `false`。需要区分未设置、否和是时，在执行查询前投影为 `bool?`。读取完整实体后再转换已经无法恢复空值。
+**升级注意**　当前源码将 121 个实体的 205 个值类型属性改为可空，已发布的 `0.1.0-alpha.6` 尚未包含这些变更。使用新源码时，需重新编译调用项目，按[属性清单](docs/Entity.SqlSugar.md#值类型属性的空值处理)检查条件判断、DTO 和赋值。以 `Material.IsCurrent` 为例，完整实体和投影都能保留 `null`、`false`、`true`。只查当前版本可使用 `m.IsCurrent == true`，查未设置的记录用 `m.IsCurrent == null`。OData 使用相同的实体类型，未选择的字段也可能为 `null`。
 
 ```csharp
 using Opcenter.Sdk.Librarys.MAT_MS.Entities;
 
 var materials = await db.Queryable<Material>()
     .Where(m => m.IsDeleted == 0)
-    .Select(m => new { m.NId, IsCurrent = (bool?)m.IsCurrent })
+    .Select(m => new { m.NId, m.IsCurrent })
     .ToListAsync();
 ```
 
@@ -133,7 +133,7 @@ OpcenterFacets.Register<SiteRequirementSupplement>(entityType, static (facet, ro
 
 之后用 `requirement?.Facets?.OfType<SiteRequirementSupplement>().FirstOrDefault()` 读取。同一进程中的客户端共享注册，在同一根实体下重复注册同一个 `EntityType` 会报错。未注册的扩展保留为该根实体的 Facet 基类，仍能读取公共字段。回调只在读取当前行时有效，可空列使用可空类型，数量可用 `row.GetQuantity(单位列名, 数值列名)` 读取。
 
-支持范围见 [Facet 表与标准扩展](docs/Entity.SqlSugar.md#facet-表与标准扩展)。该导航用于 SqlSugar 读取，不会自动添加到 OData 或 JSON 中。`Quantity`、`Design` 等同表值对象仍然直接读取，无需 `Includes`。
+SQL Server 支持范围见 [Facet 表与标准扩展](docs/Entity.SqlSugar.md#facet-表与标准扩展)。`OpcenterFacets.Register` 只配置数据库行读取。OData 可通过 [展开 Facets](#odata-展开-facets) 读取已发布的导航。普通 JSON 序列化和 Command 请求仍忽略实体的 `Facets`。`Quantity`、`Design` 等同表值对象直接读取，无需 `Includes`。
 
 ## 配置 OP 地址
 
@@ -145,7 +145,7 @@ using Opcenter.Sdk;
 OpcenterSdk.Configure("192.0.2.10", username: username, password: password);
 ```
 
-Command POST 和 OData GET 发送前检查令牌，并随请求发送 `Authorization: Bearer`。缓存缺失或即将过期时，SDK 复用 `Configure` 的服务器地址向 `/sit-auth/OAuth/Token` 重新取令牌。有效期优先使用服务端的 `expires_in`，缺省时按 500 秒计算。收到 HTTP 401 后，下一次调用会获取新令牌。
+Command POST 和 OData GET 发送前检查令牌，并随请求发送 `Authorization: Bearer`。缓存缺失或即将过期时，SDK 复用 `Configure` 的服务器地址向 `/sit-auth/OAuth/Token` 重新取令牌。有效期优先使用服务端的 `expires_in`，缺省时按 500 秒计算。使用 SDK 管理的令牌收到 HTTP 401 时，实体查询和 Reading Function 的 GET 会重新取令牌并重试当前页一次。Command 只使旧令牌失效，不自动重发。由调用方自行管理认证时，SDK 不重试。
 
 Token 请求的表单包含 `grant_type=password`、`scope=global`、`username` 和 `password`。SDK 优先使用传入 `HttpClient` 上的 Basic 请求头，其次使用 `OPCENTER_OAUTH_CLIENT_ID` 和 `OPCENTER_OAUTH_CLIENT_SECRET`。默认使用 `Configure` 的用户名、密码，将 `用户名:密码` 的 UTF-8 字节进行 Base64 编码后放入 Basic 请求头。已配置独立 OAuth 客户端的流程见 OP2307《Development and Configuration Guide》§4.6.1。
 
@@ -237,6 +237,22 @@ var page = await ConfigurationKey.Queryable()
 - `ToList` 与 `ToListAsync` 沿同一实体集的 `@odata.nextLink` 读取后续页。`ToPage` 与 `ToPageAsync` 返回当前页及 `Count`、`NextLink`，`FirstOrDefault` 与 `FirstOrDefaultAsync` 请求最多一条。
 - 复杂集合量词 `Any/All`、枚举字面量和聚合需要核对目标 App 的元数据及服务能力。现场支持的查询可通过原始字符串或字典传入。无法转换的表达式抛出 `NotSupportedException`。
 
+当前源码还提供以下异步查询方法。已发布的 `0.1.0-alpha.6` 尚未包含这些方法。
+
+```csharp
+var query = Material.Queryable().Where(m => m.IsCurrent == true)
+    .OrderBy(m => m.NId).ThenBy(m => m.Id);
+var exists = await query.AnyAsync();
+var count = await query.CountAsync();
+var page = await query.ToPageListAsync(1, 20);
+var keys = await query.Take(20).ToListAsync(m => new { m.Id, m.NId });
+```
+
+- `AnyAsync()` 只请求首条记录的 ID。`CountAsync()` 请求 `$count=true&$top=0`，返回考虑现有 `Skip` 和 `Take` 后的条数，服务未提供有效计数时抛出 `JsonException`。
+- `ToPageListAsync(pageIndex, pageSize)` 从第 1 页开始，在已有查询范围内分页。服务端拆页时自动跟随同一实体集的续页链接，直到达到本页上限或没有后续记录。`Value` 为本页数据，`Count` 为服务返回的筛选总数（未分页，可能为空）。需要原始 `NextLink` 时使用 `ToPageAsync()`。建议使用包含唯一键的稳定排序。
+- `ToListAsync(m => new MaterialDto { Id = m.Id, Name = m.Name })` 支持属性、匿名对象和 DTO 的直接字段投影。SDK 在服务端用 `$select` 选字段，随后在本地构造结果。计算表达式请在取回字段后执行。原有 `Select(...).ToListAsync()` 仍返回实体。
+- `await foreach (var row in query.AsAsyncEnumerable(cancellationToken))` 按服务端页面逐批读取，提前退出可避免请求后续页。可用 `Take` 限制总条数。
+
 动态条件可先用 `ODataPredicateBuilder<TEntity>` 组合，再把 `ToExpression()` 返回的表达式传给 `Where`。从空构建器开始时，第一个启用的条件成为起点，后续 `And` 和 `Or` 按调用顺序组合。可以把另一个构建器生成的表达式作为子条件传入，以保留分组。
 
 ```csharp
@@ -257,6 +273,28 @@ var result = await ConfigurationKey.Queryable()
 ```
 
 目标部署的 EntitySet 暴露、查询选项和读取权限以各 App 的 `$metadata` 及现场配置为准。查询选项与表达式语法可参阅 [OData 4.0 URL Conventions](https://docs.oasis-open.org/odata/odata/v4.0/os/part2-url-conventions/odata-v4.0-os-part2-url-conventions.html)。
+
+### OData 展开 Facets
+
+当前源码支持通过 `Includes(m => m.Facets)` 展开根实体的扩展，已发布的 `0.1.0-alpha.6` 尚未包含此功能。
+
+```csharp
+using Opcenter.Sdk.Librarys.MAT_MS.Entities;
+using Opcenter.Sdk.Librarys.PIMaterial_MS.Facets;
+
+var query = Material.Queryable()
+    .Includes(m => m.Facets)
+    .Where(m => m.Name != null && m.Name.Contains("HRB2000"));
+
+var url = query.ToUrl(true);
+var materials = await query.ToListAsync();
+var properties = materials.FirstOrDefault()?.Facets?
+    .OfType<IProcessAdditionalProperties>().FirstOrDefault();
+```
+
+`ToUrl(true)` 只生成地址。需要一起读取物料属性时，使用 `Includes(m => m.Properties, m => m.Facets)`。未展开时 `Facets` 为 `null`，服务返回空数组时为空列表。SDK 按完整 `EntityType` 和根实体类型识别标准扩展；未知类型保留为对应的 Facet 基类，只读取公共字段。
+
+**项目事实：** 依据现场各 App 的 `$metadata` 中的 `Facets` 导航，当前开放 26 个根实体的 80 个查询入口。物料支持 Material、PICore、PIOrder、UDM 和 WorkInstruction。各实体的 `Facets` 属性用 `PublishedIn` 列出已核对的 App。未确认的入口仍会在构造查询时提示不支持。
 
 ### OP 视图模型
 
@@ -377,6 +415,8 @@ var domain = new ConfigurationAppDomain { NId = "IntegrationSettings", Name = "I
 var result = await AddConfigurationAppDomain.SendCommand(domain);
 ```
 
+部分更新建议显式列出要提交的字段。实体中的可空字段为 `null` 时省略，显式赋值的 `false` 和 `0` 会保留。若实体的非可空值类型属性恰为默认值，且同名命令参数是可选的可空值类型，SDK 无法判断调用者是否主动赋值，会在发送前抛出 `ArgumentException`。请改用匿名对象或强类型请求明确取舍。实体同名字段无法转换时，异常包含参数路径。例如 `AutomationNodeTypeParameter.ParameterValues` 是字符串，更新命令要求字符串列表，请按命令定义显式传入列表。
+
 实例上的 `CallCommand` 和 `SendCommand` 都使用构造时绑定的请求作为默认值，也可以为当次调用传入新参数。需要取消时可以使用命名参数 `cancellationToken`。
 
 Reference、Search 和 PICore 的 Command 也支持相同的调用方式。显式请求类型使用 `命令名.Request`，例如：
@@ -400,22 +440,26 @@ var result = await OpcenterSdk.InvokeAsync(
     cancellationToken);
 ```
 
-- **项目事实：** `InvokeAsync` 保留 OP 的 `Succeeded` 和 `Error`。有专用输出的 Command 提供对应的响应类型。HTTP 非成功状态抛出 `HttpRequestException`。可选空值从请求体省略，SDK 对每次调用发出一次 POST。
+- **项目事实：** `InvokeAsync` 保留 OP 的 `Succeeded` 和 `Error`。有专用输出的 Command 提供对应的响应类型。可选空值从请求体省略，SDK 对每次调用发出一次 POST。
 - **项目事实：** `OpcenterRequest<T>` 提供 Command 的 `command` 请求包装。响应共同继承 `OpcenterResponse`。`CommandResponse` 保留执行诊断，`OpcenterReadResult<T>` 表示 OData 集合、分页和读取错误。
 - **项目事实：** `Search.Response` 提供关联后续搜索结果的 `RequestId`。
 - **当前证据限制：** ReferenceData 的 79 个 Command 来自 OP2307 App 公开清单。集成测试不执行 Command，实际可用接口与调用权限以目标工厂的 `$openapi` 和现场授权为准。
 
 自定义 App 的公开 Command 可使用 `new CommandEndpoint<TRequest, TResponse>(app, name)` 定义端点，再通过同一个 `InvokeAsync` 调用。请求和响应类型按该 App 的 `$openapi` 定义。
 
+## OData 请求异常
+
+当前源码中，实体查询、Reading Function 和 Command 的 HTTP 非成功响应或传输层 `HttpRequestException` 会抛出其派生类 `OpcenterRequestException`。可通过 `RequestId` 关联事件，读取 `StatusCode`、`ErrorCode`、`ErrorMessage`，传输异常保留在 `InnerException`。原始 `RequestUri` 和 `ResponseBody` 可能包含机密数据，日志应先脱敏。HTTP 成功但 Command 的 `Succeeded` 为 `false` 时仍返回业务结果。取消、获取令牌失败和 UMC 请求保留各自的异常处理。
+
 ## 记录 OData 请求日志
 
-在应用启动时订阅 `OpcenterSdk.RequestSending` 和 `OpcenterSdk.RequestCompleted`。事件保留原始地址和正文。下面使用本地源码提供的 `ODataLogRedactor` 脱敏，再交给调用项目已有的 `ILogger`。已发布的 `0.1.0-alpha.6` 包尚未包含此工具。
+在应用启动时订阅 `OpcenterSdk.RequestSending` 和 `OpcenterSdk.RequestCompleted`。事件默认保留原始地址和正文。下面使用本地源码提供的 `ODataLogRedactor` 脱敏，再交给调用项目已有的 `ILogger`。已发布的 `0.1.0-alpha.6` 包尚未包含此工具。
 
 ```csharp
 using Microsoft.Extensions.Logging;
 using Opcenter.Sdk;
 
-var redactor = new ODataLogRedactor("UserName", "Val");
+var redactor = new ODataLogRedactor("UserName");
 
 OpcenterSdk.RequestSending += (_, request) =>
 {
@@ -436,13 +480,15 @@ OpcenterSdk.RequestCompleted += (_, outcome) =>
 };
 ```
 
-事件覆盖实体查询、Reading Function 和 Command 的同步及异步调用。自动翻页时每页独立记录，同一次 HTTP 请求的两个事件共用 `RequestId`。GET 的参数在 URL 中，`RequestBody` 为 `null`。Command 请求体包含实际发送的 `command` 包装。
+事件覆盖实体查询、Reading Function 和 Command 的同步及异步调用。自动翻页和 401 重试时每次 HTTP 请求独立记录，同一次请求的两个事件共用 `RequestId`。GET 的参数在 URL 中，`RequestBody` 为 `null`。Command 请求体包含实际发送的 `command` 包装。
 
-`RequestCompleted` 在反序列化和 HTTP 状态检查前触发，所以能记录 HTTP 错误响应。传输失败或取消时可通过 `Exception` 查看原异常，未获得响应时状态码和响应体为 `null`。耗时包含发送和接收响应体，排除 Token 获取、反序列化和日志回调。Token 和 UMC 请求不会触发这两个事件。
+应用启动时可设置 `OpcenterSdk.MaxEventBodyBytes = 0` 关闭事件正文，或设置为 `65536` 分别限制请求和响应的捕获大小。超限正文整体省略，事件中的对应字段为 `null`。默认值为 `int.MaxValue`。此限制仅控制事件，不改变发送内容、反序列化或异常中的原始错误正文。
+
+`RequestCompleted` 在反序列化和抛出 HTTP 状态异常前触发，所以能记录 HTTP 错误响应。传输失败或取消时，`Exception` 与调用方捕获的异常一致。未获得响应时状态码和响应体为 `null`。耗时包含发送和接收响应体，排除 Token 获取、反序列化和日志回调。Token 和 UMC 请求不会触发这两个事件。
 
 事件回调同步执行，不同请求的回调可能并发。订阅方抛出的同步异常不会影响接口结果或其他订阅方。事件不含认证头。
 
-`RedactUrl` 只保留协议、主机、端口和路径，移除查询参数。`RedactBody` 按字段名忽略大小写，递归遮盖 JSON 对象和数组中的 `Password`、`RDnLPassword`、证书、令牌等字段。构造参数可追加现场字段。非 JSON 正文和顶层标量统一输出 `***`。脱敏仅作用于返回的日志文本，无法识别自由文本中夹带的敏感信息。现场无法确定正文内容时，建议只记录路径、状态码、耗时和请求编号。
+`RedactUrl` 只保留协议、主机、端口和路径，移除查询参数。`RedactBody` 按字段名忽略大小写，递归遮盖 JSON 对象和数组中的 `Password`、`RDnLPassword`、`Content`、`Data`、`Val`、证书、令牌等字段。构造参数可追加现场字段。非 JSON 正文和顶层标量统一输出 `***`。脱敏仅作用于返回的日志文本，无法识别自由文本中夹带的敏感信息。现场无法确定正文内容时，建议只记录路径、状态码、耗时和请求编号。
 
 ## 运行测试
 
@@ -468,8 +514,8 @@ OpcenterSdk.RequestCompleted += (_, outcome) =>
 
 | 测试方法 | 配置节 | 验证内容 |
 |---|---|---|
-| `OData` | `OPCenterAPI` | 自动获取 Token，按 ID 排序分页读取一条物料，再按 ID 查询并展开 `Properties`，核对属性归属。 |
-| `SqlSugar` | `DBConnectConfigs` | 使用单个 SQL Server 连接，只执行 `SELECT`。读取带数量和工序的工单、带属性的物料及带 PICore 标准扩展的工序物料需求，核对导航、数量与 Facet 字段。 |
+| `OData` | `OPCenterAPI` | 自动获取 Token，按 ID 排序分页读取物料，核对存在性、计数、可空字段投影和 `Properties` 归属。 |
+| `SqlSugar` | `DBConnectConfigs` | 使用单个 SQL Server 连接，只执行 `SELECT`。构造三种可空布尔值，读取带数量和工序的工单、带属性的物料及带 PICore 标准扩展的工序物料需求，核对导航、数量与 Facet 字段。 |
 | `UMC` | `OPCenterAPI` | 使用同一地址和账号建立独立的 Cookie 会话，读取当前身份、用户及组列表，分别核对一条用户和组的详情。 |
 
 `BaseURL` 填写服务器地址和可选端口，省略协议时默认使用 HTTPS。运行 OData 和 UMC 两项测试的账号需要物料读取权限和 UMC 目录查看权限（`UM_VIEW`）。

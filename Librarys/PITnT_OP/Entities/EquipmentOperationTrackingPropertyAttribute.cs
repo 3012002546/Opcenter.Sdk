@@ -34,7 +34,7 @@ public class EquipmentOperationTrackingPropertyAttribute : Entity<EquipmentOpera
     /// <summary>
     /// The Type of the tracked Property Attribute.
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.UDM_RF.SupportedTypes AttributeType { get; set; }
+    public global::Opcenter.Sdk.Librarys.UDM_RF.SupportedTypes? AttributeType { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by TrackedProperty.

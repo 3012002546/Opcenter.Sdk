@@ -21,7 +21,7 @@ public class AutomationNodeType : Entity<AutomationNodeType>
     /// <summary>
     /// The Opcenter IsCurrent field.
     /// </summary>
-    public bool IsCurrent { get; set; }
+    public bool? IsCurrent { get; set; }
 
     /// <summary>
     /// The natural key identifier of the Automation Node Type. The only characters supported are alphanumeric

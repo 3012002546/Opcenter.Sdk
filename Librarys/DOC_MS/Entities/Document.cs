@@ -19,7 +19,7 @@ public class Document : Entity<Document>
     /// <summary>
     /// The Opcenter IsCurrent field.
     /// </summary>
-    public bool IsCurrent { get; set; }
+    public bool? IsCurrent { get; set; }
 
     /// <summary>
     /// The natural key identifier of the Document. Maximum length: 255 Part of the logical key in the
@@ -85,7 +85,7 @@ public class Document : Entity<Document>
     /// <summary>
     /// The repositoty type of the Document. Default: Local
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.DOC_MS.Reading.DocumentType RepositoryType { get; set; }
+    public global::Opcenter.Sdk.Librarys.DOC_MS.Reading.DocumentType? RepositoryType { get; set; }
 
     /// <summary>
     /// The Opcenter Category field.

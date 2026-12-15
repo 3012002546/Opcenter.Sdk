@@ -39,7 +39,7 @@ public class SignatureConfiguration : Entity<SignatureConfiguration>
     /// One-based index identifing each signature configuration. Part of the logical key in the Opcenter
     /// model.
     /// </summary>
-    public int Index { get; set; }
+    public int? Index { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by ScenarioConfiguration.

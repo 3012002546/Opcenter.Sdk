@@ -35,7 +35,7 @@ public class MTUOperationTrackingProperty : Entity<MTUOperationTrackingProperty>
     /// <summary>
     /// The type of the PropertyValue. Default: String
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.UDM_RF.SupportedTypes PropertyType { get; set; }
+    public global::Opcenter.Sdk.Librarys.UDM_RF.SupportedTypes? PropertyType { get; set; }
 
     /// <summary>
     /// Identifier of the entity referenced by MTUOperationTracking.

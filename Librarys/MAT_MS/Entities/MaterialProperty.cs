@@ -41,7 +41,7 @@ public class MaterialProperty : Entity<MaterialProperty>
     /// <summary>
     /// The type of the Material Property.
     /// </summary>
-    public SupportedTypes PropertyType { get; set; }
+    public SupportedTypes? PropertyType { get; set; }
 
     /// <summary>
     /// The natural key identifier of the Unit of Measure of the property when it represents a quantity.
@@ -62,7 +62,7 @@ public class MaterialProperty : Entity<MaterialProperty>
     /// The facets loaded for this MaterialProperty. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.Material, OpcenterApps.UDM)]
     public List<MaterialPropertyFacet>? Facets
     {
         get => _facets;

@@ -15,7 +15,7 @@ public class StatusTransition : Entity<StatusTransition>
     /// <remarks>
     /// The Opcenter default is false.
     /// </remarks>
-    public bool DoRaiseEvent { get; set; }
+    public bool? DoRaiseEvent { get; set; }
 
     /// <summary>
     /// Flag that defines the visibility of the entity. If set to true, the entity is not
@@ -24,7 +24,7 @@ public class StatusTransition : Entity<StatusTransition>
     /// <remarks>
     /// The Opcenter default is false.
     /// </remarks>
-    public bool IsHidden { get; set; }
+    public bool? IsHidden { get; set; }
 
     /// <summary>
     /// Flag indicating if the Status Transition has been created by the system. If set to true,
@@ -33,7 +33,7 @@ public class StatusTransition : Entity<StatusTransition>
     /// <remarks>
     /// The Opcenter default is false.
     /// </remarks>
-    public bool IsSystemDefined { get; set; }
+    public bool? IsSystemDefined { get; set; }
 
     /// <summary>
     /// Defines the action to move from source Status to target Status.

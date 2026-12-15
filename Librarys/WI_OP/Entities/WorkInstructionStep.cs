@@ -74,13 +74,13 @@ public class WorkInstructionStep : Entity<WorkInstructionStep>
     /// <summary>
     /// Indicates the type of the Work Instruction Step, can be Acknowledge or DataCollection.
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.WI_OP.Reading.WorkInstructionStepType Type { get; set; }
+    public global::Opcenter.Sdk.Librarys.WI_OP.Reading.WorkInstructionStepType? Type { get; set; }
 
     /// <summary>
     /// Flag indicating whether the Work Instruction Step has been completed (True) or not (False). Default:
     /// false
     /// </summary>
-    public bool IsCompleted { get; set; }
+    public bool? IsCompleted { get; set; }
 
     /// <summary>
     /// The Opcenter Items field.

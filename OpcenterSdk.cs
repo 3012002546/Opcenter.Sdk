@@ -15,6 +15,24 @@ public static class OpcenterSdk
     });
 
     private static OpcenterODataClient? _client;
+    private static int _maxEventBodyBytes = int.MaxValue;
+
+    /// <summary>
+    /// Sets the byte limit for each OData event body. Zero disables capture. Oversized bodies are omitted.
+    /// The default preserves full capture for existing subscribers.
+    /// </summary>
+    public static int MaxEventBodyBytes
+    {
+        get => Volatile.Read(ref _maxEventBodyBytes);
+        set
+        {
+            if (value < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(value));
+            }
+            Volatile.Write(ref _maxEventBodyBytes, value);
+        }
+    }
 
     /// <summary>
     /// Raised immediately before an OData HTTP request is sent.
@@ -161,13 +179,15 @@ public static class OpcenterSdk
         return GetClient().QueryReadingFunctionAsync<TRequest, TResponse>(app, functionName, request, query, cancellationToken);
     }
 
-    internal static Task<List<T>> QueryEntitiesAsync<T>(
+    internal static async Task<List<T>> QueryEntitiesAsync<T>(
         string app,
         string entitySet,
         string? query,
         CancellationToken cancellationToken)
     {
-        return GetClient().QueryEntitiesAsync<T>(app, entitySet, query, cancellationToken);
+        var result = await GetClient().ReadCollectionAsync<T>(app, entitySet, query, null, cancellationToken)
+            .ConfigureAwait(false);
+        return result.Value!;
     }
 
     internal static Uri ApplicationRoot => GetClient().ApplicationRoot;
@@ -184,7 +204,7 @@ public static class OpcenterSdk
         return (RequestSending, RequestCompleted);
     }
 
-    private static OpcenterODataClient GetClient()
+    internal static OpcenterODataClient GetClient()
     {
         return Volatile.Read(ref _client)
             ?? throw new InvalidOperationException("Call OpcenterSdk.Configure with the Opcenter server address before sending requests.");

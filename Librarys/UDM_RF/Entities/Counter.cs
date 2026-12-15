@@ -73,7 +73,7 @@ public class Counter : Entity<Counter>
     /// <remarks>
     /// The Opcenter default is false.
     /// </remarks>
-    public bool IsHidden { get; set; }
+    public bool? IsHidden { get; set; }
 
     /// <summary>
     /// Enables a counter to be transactional when set as True. The default value is False.

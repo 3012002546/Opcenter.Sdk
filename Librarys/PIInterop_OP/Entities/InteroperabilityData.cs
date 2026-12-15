@@ -174,7 +174,7 @@ public class InteroperabilityData : Entity<InteroperabilityData>
     /// <summary>
     /// Time (in UTC) when the action is performed.
     /// </summary>
-    public DateTimeOffset Timestamp { get; set; }
+    public DateTimeOffset? Timestamp { get; set; }
 
     /// <summary>
     /// The Opcenter Properties field.

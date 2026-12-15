@@ -41,20 +41,20 @@ public class AutomationNodeTypeParameter : Entity<AutomationNodeTypeParameter>
     /// <summary>
     /// The type of the automation parameter value. Default: String
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.ATN_MS.Reading.DataType DataType { get; set; }
+    public global::Opcenter.Sdk.Librarys.ATN_MS.Reading.DataType? DataType { get; set; }
 
     /// <summary>
     /// If set to True, the Automation Parameter will not be connected to the field devices and it cannot be
     /// modified from the Automation Gateway Server and will assume the value specified in the Default Value
     /// field as a constant. Default: false
     /// </summary>
-    public bool IsStatic { get; set; }
+    public bool? IsStatic { get; set; }
 
     /// <summary>
     /// If set to True, it indicates that the value of the Automation Parameter is restored to its value
     /// directly prior to the restart of the automation system, for example due to a failure. Default: false
     /// </summary>
-    public bool IsPersistent { get; set; }
+    public bool? IsPersistent { get; set; }
 
     /// <summary>
     /// The Opcenter AutomationNodeInstanceParameters field.

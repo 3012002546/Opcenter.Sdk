@@ -35,5 +35,5 @@ public class LabelPrinter : Entity<LabelPrinter>
     /// <summary>
     /// The type of printing action to be made.
     /// </summary>
-    public global::Opcenter.Sdk.Librarys.LBM_MS.Reading.LabelingSystemType LabelingSystem { get; set; }
+    public global::Opcenter.Sdk.Librarys.LBM_MS.Reading.LabelingSystemType? LabelingSystem { get; set; }
 }

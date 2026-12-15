@@ -58,7 +58,7 @@ public class WorkOrderOperationMaterialRequirement : Entity<WorkOrderOperationMa
     /// The facets loaded for this WorkOrderOperationMaterialRequirement. Use OfType to select a particular extension.
     /// </summary>
     [JsonIgnore]
-    [PublishedIn]
+    [PublishedIn(OpcenterApps.MaterialIssuing, OpcenterApps.PICore, OpcenterApps.SBTask, OpcenterApps.UDM)]
     public List<WorkOrderOperationMaterialRequirementFacet>? Facets
     {
         get => _facets;
