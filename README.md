@@ -186,7 +186,7 @@ if (selectedGroup is not null)
 
 `UmcRequestException` 保留 HTTP `StatusCode` 和服务返回的 `ResultCode`。登录失败时，`Message` 包含手册定义的原因，例如账号锁定（`2`）、账号禁用（`3`）、用户名或密码错误（`4`）、必须修改密码（`6`）、密码过期（`7`）或账号过期（`39`）。目录权限不足可检查 `336` 或 `338`。会话过期（`48`）后，重新调用 `ConnectAsync` 建立会话。
 
-**项目事实：** 请求与响应依据 OP2307.0001 安装介质中的 UMC 2.9 SP3《UMC Service Layer API Developer Manual》“Common Response Information”“Authentication”“Users”“Groups”“UMC APIs Error Codes”。组详情路径与随附 UMC Web UI 的 `get_group` 调用一致。**当前证据限制：** SDK 的请求和 Cookie 行为通过本地 HTTP 测试确认，目标部署仍需联调。
+**项目事实：** 请求与响应依据 OP2307.0001 安装介质中的 UMC 2.9 SP3《UMC Service Layer API Developer Manual》“Common Response Information”“Authentication”“Users”“Groups”“UMC APIs Error Codes”。组详情路径与随附 UMC Web UI 的 `get_group` 调用一致。可通过下方的 [UMC 集成测试](#运行测试)验证目标部署的登录和目录查询。
 
 ## OData 查询
 
@@ -403,7 +403,7 @@ var result = await OpcenterSdk.InvokeAsync(
 - **项目事实：** `InvokeAsync` 保留 OP 的 `Succeeded` 和 `Error`。有专用输出的 Command 提供对应的响应类型。HTTP 非成功状态抛出 `HttpRequestException`。可选空值从请求体省略，SDK 对每次调用发出一次 POST。
 - **项目事实：** `OpcenterRequest<T>` 提供 Command 的 `command` 请求包装。响应共同继承 `OpcenterResponse`。`CommandResponse` 保留执行诊断，`OpcenterReadResult<T>` 表示 OData 集合、分页和读取错误。
 - **项目事实：** `Search.Response` 提供关联后续搜索结果的 `RequestId`。
-- **当前证据限制：** ReferenceData 的 79 个 Command 来自 OP2307 App 公开清单。SDK 测试使用模拟 HTTP 响应，实际可用接口与调用权限以目标工厂的 `$openapi` 和现场授权为准。
+- **当前证据限制：** ReferenceData 的 79 个 Command 来自 OP2307 App 公开清单。集成测试不执行 Command，实际可用接口与调用权限以目标工厂的 `$openapi` 和现场授权为准。
 
 自定义 App 的公开 Command 可使用 `new CommandEndpoint<TRequest, TResponse>(app, name)` 定义端点，再通过同一个 `InvokeAsync` 调用。请求和响应类型按该 App 的 `$openapi` 定义。
 
@@ -446,11 +446,9 @@ OpcenterSdk.RequestCompleted += (_, outcome) =>
 
 ## 运行测试
 
-从解决方案目录运行 `dotnet test Opcenter.Sdk.sln --configuration Release`。所有 xUnit 用例集中在 [OpcenterSdkTests.cs](tests/Opcenter.Sdk.Tests/OpcenterSdkTests.cs)，涵盖 Command、Reading Function 和 OData 查询。路由测试逐项读取 [OP2307 实体清单](tests/Opcenter.Sdk.Tests/OP2307.EntitySets.txt)，用模拟 HTTP 请求核对 App 路径和返回的实体类型。
+从解决方案目录运行 `dotnet test Opcenter.Sdk.sln --configuration Release`。[OpcenterSdkTests.cs](tests/Opcenter.Sdk.Tests/OpcenterSdkTests.cs) 只包含三个只读集成测试。单独运行时可加 `--filter "FullyQualifiedName=Opcenter.Sdk.Tests.OpcenterSdkTests.UMC"`，将末尾的 `UMC` 换成相应的方法名。
 
-### OP 和 SQL Server 集成测试
-
-在 `Opcenter.Sdk.sln` 同级目录创建 `appsettings.json`。按需填写 `OPCenterAPI`、`DBConnectConfigs` 中的一项或两项。以下示例使用虚构的 OP 地址和 Windows 数据库身份验证。
+在 `Opcenter.Sdk.sln` 同级目录创建 `appsettings.json`，按需填写以下配置节。示例使用虚构的 OP 地址和 Windows 数据库身份验证。
 
 ```json
 {
@@ -468,7 +466,12 @@ OpcenterSdk.RequestCompleted += (_, outcome) =>
 }
 ```
 
-- `[OpcenterFact]` 用例调用 `ConfigureTestOpcenter()`，由 SDK 自动获取 Token。测试从 Material App 读取一条物料 ID，再按 ID 查询并展开 `Properties`，核对属性归属。请使用有物料读取权限的测试账号。`BaseURL` 填写服务器地址和可选端口，现场使用 HTTP 时显式写 `http://`。SDK 会拼接认证和应用路径。
-- `[SqlServerFact]` 用例通过 `CreateTestDatabaseClient()` 读取单个 SQL Server 连接并调用 `AddOpcenterMappings()`。测试只执行查询，核对工单、物料、流程定义及 Facets。空值和示例扩展等边界样本用 `SELECT` 构造，无需在库中建表或插入记录。
+| 测试方法 | 配置节 | 验证内容 |
+|---|---|---|
+| `OData` | `OPCenterAPI` | 自动获取 Token，按 ID 排序分页读取一条物料，再按 ID 查询并展开 `Properties`，核对属性归属。 |
+| `SqlSugar` | `DBConnectConfigs` | 使用单个 SQL Server 连接，只执行 `SELECT`。读取带数量和工序的工单、带属性的物料及带 PICore 标准扩展的工序物料需求，核对导航、数量与 Facet 字段。 |
+| `UMC` | `OPCenterAPI` | 使用同一地址和账号建立独立的 Cookie 会话，读取当前身份、用户及组列表，分别核对一条用户和组的详情。 |
 
-缺少文件时，xUnit 跳过两组集成测试。只配置一项时，另一组跳过。提供配置后，连接失败或缺少所需样本会导致对应用例失败。根目录的 `appsettings.json` 已由 Git 忽略，测试直接读取本地文件，不复制到构建输出目录。
+`BaseURL` 填写服务器地址和可选端口，省略协议时默认使用 HTTPS。运行 OData 和 UMC 两项测试的账号需要物料读取权限和 UMC 目录查看权限（`UM_VIEW`）。
+
+缺少配置文件时，xUnit 跳过全部三项。缺少某个配置节时，只跳过依赖该节的测试。配置存在但无效、连接失败、权限不足或缺少所需样本时，对应测试失败。根目录的 `appsettings.json` 已由 Git 忽略，测试直接读取本地文件，不复制到构建输出目录。
