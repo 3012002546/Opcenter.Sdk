@@ -141,7 +141,7 @@ internal static class RequestParameterBinder<TRequest> where TRequest : class
                 property.Name.Equals(parameter.Name, StringComparison.OrdinalIgnoreCase));
             // A CLR constructor parameter can omit underscores that are part of the OP field name.
             property ??= RequestProperties.Values.FirstOrDefault(property =>
-                property.Name.Replace("_", string.Empty, StringComparison.Ordinal)
+                property.Name.Replace("_", string.Empty)
                     .Equals(parameter.Name, StringComparison.OrdinalIgnoreCase));
             if (property is not null)
             {

@@ -1,0 +1,21 @@
+{
+  "app": "Site",
+  "sets": {
+    "Items": {
+      "name": "SiteItem",
+      "fields": { "Id": "Guid", "NId": "String", "Name": "String", "Qty": "Decimal" }
+    }
+  },
+  "functions": {
+    "FindItem": {
+      "input": { "NId": { "type": "String", "required": true } },
+      "output": { "Id": "Guid", "NId": "String", "Name": "String" }
+    }
+  },
+  "commands": {
+    "RegisterItem": {
+      "input": { "NId": { "type": "String", "required": true }, "Name": "String" },
+      "output": { "Id": "Guid" }
+    }
+  }
+}

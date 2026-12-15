@@ -10,9 +10,15 @@ public sealed class OpcenterRequestException : HttpRequestException
 {
     internal OpcenterRequestException(ODataRequestEventArgs request, HttpStatusCode? statusCode,
         string? responseBody, HttpRequestException? inner = null)
-        : base(statusCode is null ? $"Opcenter {request.Method} transport failed."
-            : $"Opcenter {request.Method} failed with HTTP {(int)statusCode}.", inner, statusCode)
+#if NETSTANDARD2_0
+        : base(GetMessage(request, statusCode), inner)
+#else
+        : base(GetMessage(request, statusCode), inner, statusCode)
+#endif
     {
+#if NETSTANDARD2_0
+        StatusCode = statusCode;
+#endif
         RequestId = request.RequestId;
         RequestUri = request.RequestUri;
         ResponseBody = responseBody;
@@ -71,6 +77,17 @@ public sealed class OpcenterRequestException : HttpRequestException
     /// Gets the unredacted error response when available.
     /// </summary>
     public string? ResponseBody { get; }
+
+#if NETSTANDARD2_0
+    /// <summary>
+    /// Gets the HTTP response status when available.
+    /// </summary>
+    public HttpStatusCode? StatusCode { get; }
+#endif
+
+    private static string GetMessage(ODataRequestEventArgs request, HttpStatusCode? statusCode)
+        => statusCode is null ? $"Opcenter {request.Method} transport failed."
+            : $"Opcenter {request.Method} failed with HTTP {(int)statusCode}.";
 
     private static string? ReadField(JsonElement error, string name)
     {

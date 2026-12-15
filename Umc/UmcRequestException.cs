@@ -8,8 +8,15 @@ namespace Opcenter.Sdk.Umc;
 public sealed class UmcRequestException : HttpRequestException
 {
     internal UmcRequestException(HttpStatusCode statusCode, int? resultCode)
+#if NETSTANDARD2_0
+        : base(GetMessage(statusCode, resultCode))
+#else
         : base(GetMessage(statusCode, resultCode), null, statusCode)
+#endif
     {
+#if NETSTANDARD2_0
+        StatusCode = statusCode;
+#endif
         ResultCode = resultCode;
     }
 
@@ -17,6 +24,13 @@ public sealed class UmcRequestException : HttpRequestException
     /// The UMC result code, when the response included one.
     /// </summary>
     public int? ResultCode { get; }
+
+#if NETSTANDARD2_0
+    /// <summary>
+    /// Gets the HTTP response status when available.
+    /// </summary>
+    public HttpStatusCode? StatusCode { get; }
+#endif
 
     private static string GetMessage(HttpStatusCode statusCode, int? resultCode)
     {

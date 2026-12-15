@@ -56,11 +56,7 @@ public sealed class UmcClient : IDisposable
         }
 
         var baseAddress = new Uri(OpcenterSdk.ApplicationRoot, ServiceLayerPath);
-        var handler = new SocketsHttpHandler
-        {
-            AllowAutoRedirect = false,
-            PooledConnectionLifetime = TimeSpan.FromMinutes(5)
-        };
+        var handler = OpcenterSdk.CreateHandler();
         var client = new UmcClient(new HttpClient(handler) { BaseAddress = baseAddress });
         try
         {
@@ -162,7 +158,7 @@ public sealed class UmcClient : IDisposable
         JsonElement payload;
         try
         {
-            payload = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: cancellationToken)
+            payload = await OpcenterSdk.GetResponseContent(response).ReadFromJsonAsync<JsonElement>(cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (JsonException) when (!response.IsSuccessStatusCode)

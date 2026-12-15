@@ -1,6 +1,30 @@
 # Opcenter.Sdk
 
-.NET 6 类库，提供 ReferenceData、MasterData 和 OperationalData 的强类型 OData 查询、Command 和 Reading Function。
+面向 OP2307 的客户端 SDK，提供 ReferenceData、MasterData 和 OperationalData 的 OData 查询、Command 和 Reading Function。.NET 核心库还支持 UMC 目录查询，可选的 SqlSugar 包提供 SQL Server 读取映射。
+
+## 从哪里开始
+
+**项目事实：** [核心项目](Opcenter.Sdk.csproj)同时面向 `net6.0` 和 `netstandard2.0`。双目标和原生 JS 支持已在源码中提供，尚未随 NuGet 包发布。
+
+| 需求 | 入口 |
+| --- | --- |
+| 直接调试 OP 接口 | 双击本地 `js/dist/OpcenterSdkDemo.html`，导入配置或填入 Token。认证后按需选择业务接口，确认执行 Command 可能写入现场 |
+| 在浏览器页面接入 JS | 引用 `js/dist/opcenter.sdk.js` 或 `opcenter.sdk.min.js`，任选一个。编辑器类型提示使用 `opcenter.sdk.d.ts`。参见[构建与使用](docs/跨平台SDK实施计划.md#契约生成与浏览器使用) |
+| 仅在 JS 中添加接口 | 调用 [`client.registerApp`](docs/跨平台SDK实施计划.md#在浏览器运行时注册)，或在调试台的“接口扩展”导入 [JSON 示例](js/demo/site.example.json)。无需重建 SDK |
+| .NET 服务与 Xamarin | [配置 OP 地址](#配置-op-地址)、[查询](#odata-查询)、[读取函数](#调用-reading-function)、[命令](#调用-command)、[旧语法与真机验证范围](docs/跨平台SDK实施计划.md#双目标与旧调用方) |
+| 维护内置契约 | [C# 和 JS 共用的接口定义](docs/跨平台SDK实施计划.md#向-c-和-js-同时添加内置接口) |
+
+### 生成浏览器 SDK
+
+在 SDK 仓库根目录打开 PowerShell，执行 [Build-Js.ps1](Build-Js.ps1)。需要能构建并运行 .NET 6 的 SDK 和运行时，以及 Node.js 和 npm。执行浏览器测试还需要 Chrome。
+
+```powershell
+.\Build-Js.ps1
+```
+
+加 `-Test` 可在生成后执行类型检查与本机浏览器测试。已缓存全部 NuGet 和 npm 依赖时，可用 `.\Build-Js.ps1 -Offline -Test` 离线生成并验证。脚本使用 `npm ci` 按锁文件重建 `js/node_modules`，不执行现场集成测试。
+
+`js/dist/` 是本地生成目录，Git 不跟踪其中的文件。输出包括普通脚本、压缩脚本、类型声明和单文件调试台。调试台已内嵌 SDK，使用时无需 Node.js。
 
 **项目事实：** [实体清单](tests/Opcenter.Sdk.Tests/OP2307.EntitySets.txt)每行对应一个查询入口，依次列出实体的完整 CLR 类型名、SDK 查询属性和 OP2307 发布的 `App/EntitySet`。例如，`Apps.PICoreApp.Materials` 查询 `PICore/MAT_Material`，返回 `Opcenter.Sdk.Librarys.MAT_MS.Entities.Material`。
 
@@ -492,7 +516,16 @@ OpcenterSdk.RequestCompleted += (_, outcome) =>
 
 ## 运行测试
 
-从解决方案目录运行 `dotnet test Opcenter.Sdk.sln --configuration Release`。[OpcenterSdkTests.cs](tests/Opcenter.Sdk.Tests/OpcenterSdkTests.cs) 只包含三个只读集成测试。单独运行时可加 `--filter "FullyQualifiedName=Opcenter.Sdk.Tests.OpcenterSdkTests.UMC"`，将末尾的 `UMC` 换成相应的方法名。
+**项目事实：** [兼容测试项目](tests/Legacy/Legacy.csproj)只编译离线用例，使用 C# 7.3 调用 `netstandard2.0` 目标程序集。默认宿主是 .NET 6，在具备 .NET Framework 4.7.2 目标包的 Windows 上可用第二条命令同时测试两种宿主。
+
+```powershell
+dotnet test tests/Legacy/Legacy.csproj -c Release
+dotnet test tests/Legacy/Legacy.csproj -c Release -p:TestNetFramework=true
+```
+
+**通用规则：** 全量回归使用不含真实配置的隔离副本。运行现场测试前应检查本地方法体，尤其是 `OData()` 中是否有写入命令。
+
+从解决方案目录运行 `dotnet test Opcenter.Sdk.sln --configuration Release`。[OpcenterSdkTests.cs](tests/Opcenter.Sdk.Tests/OpcenterSdkTests.cs) 包含离线契约用例和三个集成测试。单独运行时可加 `--filter "FullyQualifiedName=Opcenter.Sdk.Tests.OpcenterSdkTests.UMC"`，将末尾的 `UMC` 换成相应的方法名。
 
 在 `Opcenter.Sdk.sln` 同级目录创建 `appsettings.json`，按需填写以下配置节。示例使用虚构的 OP 地址和 Windows 数据库身份验证。
 

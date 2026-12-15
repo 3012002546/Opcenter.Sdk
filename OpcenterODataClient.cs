@@ -30,7 +30,7 @@ public sealed class OpcenterODataClient
 
     private static JsonSerializerOptions GetReadOptions<T>(string? query)
     {
-        return query is not null && query.Contains("Facets", StringComparison.Ordinal)
+        return query is not null && query.IndexOf("Facets", StringComparison.Ordinal) >= 0
             ? ExpandedResponse<T>.Options : ODataJson;
     }
 
@@ -170,7 +170,7 @@ public sealed class OpcenterODataClient
 
         var options = query?.TrimStart('?');
         if (options is not null && options.Split('&').Any(option =>
-            string.Equals(Uri.UnescapeDataString(option.Split('=', 2)[0]), "@x", StringComparison.Ordinal)))
+            string.Equals(Uri.UnescapeDataString(option.Split(new[] { '=' }, 2)[0]), "@x", StringComparison.Ordinal)))
         {
             throw new ArgumentException("The @x alias is reserved for Reading Function parameters.", nameof(query));
         }
@@ -322,8 +322,13 @@ public sealed class OpcenterODataClient
         catch (Exception exception)
         {
             timer?.Stop();
+#if NETSTANDARD2_0
+            HttpStatusCode? status = null;
+#else
+            var status = (exception as HttpRequestException)?.StatusCode;
+#endif
             var failure = exception is HttpRequestException transport
-                ? new OpcenterRequestException(request, transport.StatusCode, null, transport) : null;
+                ? new OpcenterRequestException(request, status, null, transport) : null;
             if (timer is not null)
             {
                 Notify(completed, new ODataRequestCompletedEventArgs(request, null, null, timer.Elapsed, failure ?? exception));
@@ -343,9 +348,10 @@ public sealed class OpcenterODataClient
             _tokenProvider?.Invalidate(token);
         }
 
-        var captureResponse = timer is not null && bodyLimit > 0 && result.Content.Headers.ContentLength <= bodyLimit;
+        var content = OpcenterSdk.GetResponseContent(result);
+        var captureResponse = timer is not null && bodyLimit > 0 && content.Headers.ContentLength <= bodyLimit;
         var body = captureResponse || !result.IsSuccessStatusCode
-            ? await CaptureResponseBodyAsync(result.Content).ConfigureAwait(false) : null;
+            ? await CaptureResponseBodyAsync(content).ConfigureAwait(false) : null;
         if (timer is not null)
         {
             Notify(completed, new ODataRequestCompletedEventArgs(request, result.StatusCode,

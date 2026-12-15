@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https: http:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Opcenter SDK · 接口调试台</title>
+<style>
+:root {--ink:#182d39;--muted:#607480;--line:#dfe7e9;--teal:#007e75;--pale:#e6f6f2;--mono:Consolas,"SFMono-Regular",monospace}
+* {box-sizing:border-box}
+body {margin:0;background:#f3f6f7;color:var(--ink);font:14px/1.55 "Segoe UI","Microsoft YaHei",sans-serif}
+h1,h2,h3,p,pre {margin:0} h1 {font-size:28px;letter-spacing:-.7px} h2 {font-size:18px} h3 {font-size:14px}
+svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,input,select {font:inherit;color:inherit} button,select {cursor:pointer} button {background:none;border:none;font-weight:550;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button:disabled {opacity:.4;cursor:default} button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible {outline:3px solid #41bdb4;outline-offset:2px}
+button:hover:not(:disabled) {color:var(--teal)}
+input:not([type=checkbox]),select,.btn {min-height:39px;border:1px solid #cddadd;background:white;border-radius:7px;padding:7px 12px;min-width:0}
+input:not([type=checkbox]) {width:100%} select {padding-right:6px}
+input::placeholder {color:#81919b}
+.btn.primary {background:var(--teal);color:white;border-color:var(--teal);padding-inline:18px}
+.btn.primary:hover:not(:disabled) {background:#00675f;color:white}
+.row,.between {display:flex;align-items:center;gap:12px}.between {justify-content:space-between}.grow {flex:1;min-width:0}
+.wrap {max-width:1232px;margin:auto;padding:0 32px}
+header {background:white;border-bottom:1px solid var(--line)} header .wrap {height:66px}
+.brand {font-size:19px;font-weight:700;gap:10px;letter-spacing:-.4px}.brand svg {height:33px;width:33px}
+.brand span {font-size:15px;font-weight:500;border-left:1px solid #cad6da;padding-left:13px;margin-left:3px;color:#49616e;letter-spacing:0}
+.meta,.small,small {font-size:13px;color:var(--muted)}.meta {gap:20px}
+#authStatus {color:var(--teal);gap:8px}#authStatus:before {content:"";width:7px;height:7px;border-radius:50%;background:#14aa85;display:inline-block}
+#authStatus.expired {color:#b44831}#authStatus.expired:before {background:#b44831}
+.intro {margin:26px 0 19px;flex-wrap:wrap}.intro p {margin-top:4px;color:var(--muted)}
+.badge,.verb {padding:3px 9px;border-radius:5px;font-size:12px;background:var(--pale);color:#007168;font-weight:600;display:inline-flex;gap:5px;align-items:center}
+.badge svg {width:14px;height:14px} .verb {font:700 12px var(--mono);padding:4px 7px}
+.post {background:#fff0db;color:#9c500b}
+nav {display:flex;gap:30px;border-bottom:1px solid #d6e1e4;margin-bottom:20px;overflow:auto}
+nav button {white-space:nowrap;height:46px;border-bottom:3px solid transparent;color:#536773;gap:8px;padding:0 3px}
+nav button[aria-pressed=true] {border-color:var(--teal);color:var(--teal)}
+.layout {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start;padding-bottom:32px}
+.card {background:white;border:1px solid var(--line);box-shadow:0 3px 9px #162d3c04;border-radius:13px;overflow:hidden;min-width:0}
+.panel {padding:22px 23px}.title {margin-bottom:19px}.title .row {gap:9px}
+.title .hint {color:var(--muted);font-size:12px}
+.toggle {display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;white-space:nowrap}
+.toggle input {margin:0;appearance:none;border-radius:18px;background:#b0bfc3;width:32px;height:18px;cursor:pointer;transition:.16s}
+.toggle input:checked {background:var(--teal)}
+.toggle input:before {content:"";display:block;background:white;width:14px;height:14px;margin:2px;border-radius:50%;transition:.16s}
+.toggle input:checked:before {transform:translateX(14px)}
+.table {border:1px solid var(--line);border-radius:9px;overflow:auto;max-height:350px}
+.mono,code {font:13px var(--mono)}
+.square {min-width:29px;min-height:29px;padding:2px 7px;border:1px solid var(--line);background:white;border-radius:6px}
+.facet {background:#f7fafa;border:1px solid var(--line);padding:14px 16px;border-radius:9px}
+.link {color:var(--teal);font-size:13px}
+details {margin-top:11px;border-top:1px dashed #d6e3e4;padding-top:9px;color:#345463;overflow-wrap:anywhere}
+summary {cursor:pointer;font:600 13px var(--mono);color:#23665f;line-height:1.6}
+details p {font-size:13px;margin-top:5px}
+.stack {display:grid;gap:17px;min-width:0}
+.dark {background:#132633;color:#dcecf1;border:none}
+.bar {border-bottom:1px solid #2c414e;gap:4px;padding:0 18px}
+.bar .row {gap:21px}.bar button {font-size:13px;height:49px;border-bottom:2px solid transparent;color:#a9bec9}
+.bar button:hover:not(:disabled),.bar button[aria-pressed=true] {color:#e9ffff;border-color:#59d7be}
+.bar #copy {font-size:12px;gap:5px}.bar svg {width:15px;height:15px}
+pre {white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;height:258px;overflow:auto;padding:17px 20px;font:13px/1.74 var(--mono);scrollbar-color:#52717f transparent}
+.kw {color:#bcabff}.val {color:#9fe9ce}.fn {color:#85cfff}.cm {color:#8caab7}.num {color:#ffca8d}
+.foot {border-top:1px solid #2c414e;color:#adc3cc;padding:11px 18px;font:12px var(--mono);overflow-wrap:anywhere}
+#status {color:#80e2c6;white-space:nowrap}#status.bad {color:#ed967b}
+.log h3 {padding:15px 18px;border-bottom:1px solid var(--line)}
+#history {overflow:auto;max-height:205px}.entry {padding:12px 18px;width:100%;display:flex;justify-content:flex-start;text-align:left;font:13px var(--mono);border-bottom:1px solid #e8edef}
+.entry:last-child {border:none}.entry .grow {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.entry time {color:var(--muted);font-size:12px}.entry b {color:#047866}.entry b.err {color:#b54d37}
+.entry:hover,.entry[aria-pressed=true] {background:#f0f9f7}.entry[aria-pressed=true] {box-shadow:inset 3px 0 var(--teal)}
+.entry i {font-style:normal;min-width:42px;text-align:center;color:var(--teal);font-weight:600}
+.entry i[data-method=POST] {color:#a55f12}
+.help {padding:12px 18px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
+.label {display:grid;gap:6px;font-size:13px;font-weight:600}.label input,.label select {font-weight:400;width:100%}
+.note {font-size:13px;line-height:1.8;color:#506974}
+.notice {background:var(--pale);color:#05685d;border-radius:8px;padding:13px 15px;overflow-wrap:anywhere;font-size:13px}
+.notice.warn {background:#fff3e9;color:#99401b}
+.empty {padding:30px 12px;text-align:center;color:var(--muted)}
+.info {padding:6px 0;gap:4px;border-bottom:1px solid var(--line);font-size:13px;flex-wrap:wrap;overflow-wrap:anywhere}.info span {color:var(--muted)}
+#failure {margin-bottom:15px}
+[hidden] {display:none!important}
+#connection {margin-bottom:14px;flex-wrap:wrap;overflow-wrap:anywhere;background:#e4eff7;color:#284e65}
+#connection button {text-decoration:underline}
+#progress {margin-bottom:14px}
+.actions {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.import-box {background:#f6f9fa;border:1px dashed #bdcfd5;padding:13px 15px;border-radius:9px}
+.import-box .actions {margin-bottom:8px}
+.import-box .note {overflow-wrap:anywhere;line-height:1.6}
+#server:read-only {background:#f4f7f8}
+#httpWarning label {display:block;margin-top:6px}
+#panel[aria-busy=true] {opacity:.68}
+
+textarea{resize:vertical;font:13px/1.6 var(--mono);background:#f7fafb;color:var(--ink);border:1px solid #ccdadd;border-radius:7px;padding:12px;width:100%;min-height:116px}
+textarea:focus-visible{outline:3px solid #41bdb4;outline-offset:2px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+select,.label,.stack>*{min-width:0;max-width:100%}.label select{font-size:13px}
+.hintline{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.catalog{max-height:195px;overflow:auto;margin-top:6px}
+.catalog code{color:#125d5b;overflow-wrap:anywhere}
+#arguments{min-height:146px}
+#definition{min-height:300px}
+#registered:empty{display:none}
+#registered .link{overflow-wrap:anywhere;max-width:100%}
+#registered .actions{margin-top:8px}
+#result:empty{display:none}
+table{border-collapse:collapse;width:100%;font-size:13px;text-align:left}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;max-width:215px;text-overflow:ellipsis;overflow:hidden}
+th{position:sticky;top:0;color:#47606c;background:#f3f7f8}
+tr[data-index]{cursor:pointer}tr[data-index]:hover,tr.selected{background:var(--pale)}
+pre.detail{height:auto;max-height:240px;padding:10px 0;color:#324e60;font-size:12px}
+dialog{width:min(560px,94vw);border:none;border-radius:14px;padding:22px;color:var(--ink)}
+dialog::backdrop{background:#0d222e85}
+dialog pre{background:#f5f7f8;border-radius:8px;height:auto;max-height:32vh;overflow:auto}
+#confirmUrl{overflow-wrap:anywhere;color:#536875}
+.btn.danger{background:#a63826;color:white;border-color:#a63826}.btn.danger:hover:not(:disabled){background:#872b1e;color:white}
+.result-title{margin:6px 0 10px}
+.actions select{width:auto}
+#history:empty:after{content:"还没有业务请求";display:block;padding:20px;color:var(--muted);font-size:13px}
+
+@media(max-width:1020px) {
+  .wrap {padding:0 18px}
+  .layout {grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px}
+  .panel {padding:17px}
+  .bar {padding:0 13px}
+  .bar .row {gap:12px}
+}
+@media(max-width:860px) {
+  .layout {grid-template-columns:1fr}
+  .intro {margin-top:18px}
+  .intro p {font-size:13px}
+  nav {gap:21px}
+  pre {height:auto;max-height:360px;min-height:174px}
+}
+@media(max-width:560px) {
+  .wrap {padding:0 12px}
+  .panel {padding:14px}
+  .brand {font-size:16px;gap:6px}
+  .brand span {font-size:12px;padding-left:7px}
+  .brand svg {height:26px;width:26px}
+  .meta {gap:11px;font-size:12px}
+  .meta button:last-child span,.title .hint {display:none}
+  .intro {gap:4px}
+  .intro p {margin-bottom:5px}
+  h1 {font-size:23px}
+  nav {display:grid;grid-template-columns:1fr 1.25fr;gap:0 10px}
+  nav button {justify-content:flex-start;height:39px;font-size:13px;gap:5px}
+  .pair {grid-template-columns:1fr}
+  .facet,.entry {padding:12px}
+  .bar .row {gap:14px}
+  .bar button,.link {font-size:12px}
+  .bar #copy {font-size:0;gap:0}
+  pre {font-size:12px;padding:14px}
+  .title {flex-wrap:wrap;gap:4px}
+  .title h2 {font-size:16px;overflow-wrap:anywhere}
+  .title .row {min-width:0}
+  .entry time {font-size:11px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap between">
+<div class="brand row"><svg viewBox="0 0 36 36" style="stroke:none" aria-hidden="true"><path fill="#02766d" d="M18 14 35 23 18 33 1 23Z"/><path fill="#17a893" stroke="#fff" d="M18 8 35 17 18 27 1 17Z"/><path fill="#52ceaf" stroke="#fff" d="M18 2 35 11 18 21 1 11Z"/><path fill="#087c72" d="m18 7 8 4-8 4-8-4Z"/></svg>Opcenter<span>JavaScript SDK</span></div>
+<div class="row meta"><button id="authStatus">等待认证</button><button id="reset" aria-label="重置"><i data-icon="reset"></i><span>重置</span></button></div>
+</div></header>
+<main class="wrap">
+<div class="between intro"><div><h1>OP 接口调试台</h1><p>选择已发布的接口，查看 SDK 代码、请求与响应。</p></div>
+<span class="badge"><i data-icon="layers"></i>OP2307</span></div>
+<div id="connection" class="notice between" hidden><span id="destination"></span><div class="row"><button id="settings">连接设置</button><button id="disconnect">断开并清除</button></div></div>
+<nav aria-label="接口类型">
+<button data-tab="auth"><i data-icon="key"></i>连接设置</button>
+<button data-tab="sets"><i data-icon="cube"></i>通用查询</button>
+<button data-tab="functions"><i data-icon="book"></i>Reading Function</button>
+<button data-tab="commands"><i data-icon="send"></i>Command</button>
+<button data-tab="extensions"><i data-icon="layers"></i>接口扩展</button>
+</nav>
+<noscript>请使用支持 JavaScript 的现代浏览器打开此文件。</noscript>
+<div id="failure" class="notice warn" role="alert" hidden></div>
+<div id="progress" class="notice between" role="status" hidden><span id="progressText">正在读取 OP 数据…</span><button id="cancel">取消请求</button></div>
+<div class="layout">
+<section class="panel card" id="panel" aria-label="接口参数"></section>
+<aside class="stack">
+<section class="card dark" aria-label="调用详情">
+<div class="between bar"><div class="row"><button data-view="code">JS 代码</button><button data-view="request">HTTP 请求</button><button data-view="response">响应 JSON</button></div>
+<button id="copy" aria-label="复制当前内容"><i data-icon="copy"></i><span>复制</span></button></div>
+<pre id="source" tabindex="0"></pre><div class="between foot"><span id="route"></span><strong id="status"></strong></div>
+</section>
+<section class="card log"><h3 class="between">调用记录 <small id="count"></small></h3><div id="history"></div><div class="help">选择一条记录查看详情。令牌已隐藏，记录仅保留在本页。</div></section>
+</aside>
+</div>
+</main>
+<dialog id="confirmCommand" aria-labelledby="confirmTitle">
+<div class="stack">
+<h2 id="confirmTitle">确认执行 Command</h2>
+<div class="notice warn">将向以下 OP 服务发送一次真实命令，可能更改现场数据。请核对目标、参数和操作权限。敏感值已隐藏。</div>
+<code id="confirmUrl"></code><pre id="confirmBody"></pre>
+<div class="between"><button id="back" class="btn" autofocus>返回修改</button><button id="send" class="btn danger">确认执行</button></div>
+</div>
+</dialog>
+<script>
+"use strict";
+const catalogs = new WeakMap();
+let catalog;
+(function (fetch) {
+/* SDK */
+})(dispatchFetch);
+/* DEMO */
+</script>
+</body>
+</html>

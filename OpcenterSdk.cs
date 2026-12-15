@@ -8,11 +8,22 @@ namespace Opcenter.Sdk;
 /// </summary>
 public static class OpcenterSdk
 {
-    private static readonly HttpClient DefaultHttpClient = new(new SocketsHttpHandler
+    private static readonly HttpClient DefaultHttpClient = new(CreateHandler());
+
+#if NETSTANDARD2_0
+    internal static HttpClientHandler CreateHandler() => new() { AllowAutoRedirect = false };
+#else
+    internal static SocketsHttpHandler CreateHandler() => new()
     {
         PooledConnectionLifetime = TimeSpan.FromMinutes(5),
         AllowAutoRedirect = false
-    });
+    };
+#endif
+
+    // Older handlers may leave Content null. Match .NET 6's empty body semantics
+    // and let the response dispose the replacement along with its other content.
+    internal static HttpContent GetResponseContent(HttpResponseMessage response)
+        => response.Content ??= new ByteArrayContent(Array.Empty<byte>());
 
     private static OpcenterODataClient? _client;
     private static int _maxEventBodyBytes = int.MaxValue;
@@ -77,7 +88,7 @@ public static class OpcenterSdk
             address = $"[{ipAddress}]";
         }
 
-        var serverUrl = address.Contains("://", StringComparison.Ordinal) ? address : $"https://{address}";
+        var serverUrl = address.IndexOf("://", StringComparison.Ordinal) >= 0 ? address : $"https://{address}";
         if (!Uri.TryCreate(serverUrl, UriKind.Absolute, out var server)
             || server.Scheme is not ("http" or "https")
             || string.IsNullOrEmpty(server.Host)
@@ -106,7 +117,7 @@ public static class OpcenterSdk
         {
             ArgumentNullException.ThrowIfNull(username);
             ArgumentNullException.ThrowIfNull(password);
-            tokenProvider = new OpcenterTokenProvider(transport, applicationRoot, username, password);
+            tokenProvider = new OpcenterTokenProvider(transport, applicationRoot, username!, password!);
         }
 
         Volatile.Write(ref _client, new OpcenterODataClient(transport, applicationRoot, tokenProvider,

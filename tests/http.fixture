@@ -1,0 +1,12 @@
+{
+  "id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+  "filter": "O'Brien & Co",
+  "query": "/sit-svc/Line%201/Application/Material/odata/Material?$filter=contains%28Name%2C%27O%27%27Brien%20%26%20Co%27%29&$expand=Facets",
+  "rows": {"value":[{"Name":null,"Facets":[]}]},
+  "command": "/sit-svc/Line%201/Application/Material/odata/UpdateMaterial",
+  "body": {"command":{"Id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","Name":"sample"}},
+  "failure": {"Succeeded":false,"Error":{"ErrorCode":42,"ErrorMessage":"blocked"}},
+  "function": "/sit-svc/Line%201/Application/Configuration/odata/GetConfigurationKeyList(function=@x)?@x=%7B%22ConfigurationAppDomain_Id%22%3A%22aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee%22%7D&$top=1",
+  "keys": {"value":[{"IsProtected":false}]},
+  "error": {"error":{"code":"denied","message":"unauthorized"}}
+}

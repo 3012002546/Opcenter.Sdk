@@ -91,11 +91,15 @@ internal sealed class OpcenterTokenProvider
         using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
-            throw new HttpRequestException($"Opcenter token request failed with HTTP {(int)response.StatusCode}.",
-                null, response.StatusCode);
+            var message = $"Opcenter token request failed with HTTP {(int)response.StatusCode}.";
+#if NETSTANDARD2_0
+            throw new HttpRequestException(message) { Data = { ["StatusCode"] = response.StatusCode } };
+#else
+            throw new HttpRequestException(message, null, response.StatusCode);
+#endif
         }
 
-        var token = await response.Content.ReadFromJsonAsync<TokenResult>(cancellationToken: cancellationToken)
+        var token = await OpcenterSdk.GetResponseContent(response).ReadFromJsonAsync<TokenResult>(cancellationToken: cancellationToken)
             .ConfigureAwait(false);
         if (token is null || string.IsNullOrWhiteSpace(token.Value))
         {
@@ -106,7 +110,7 @@ internal sealed class OpcenterTokenProvider
         var renewAfter = validSeconds > 0
             ? requestedAt.AddSeconds(validSeconds - Math.Min(30, validSeconds / 10.0))
             : requestedAt;
-        return new AccessToken(token.Value, renewAfter);
+        return new AccessToken(token.Value!, renewAfter);
     }
 
     private static AuthenticationHeaderValue? ReadClientAuthorization(HttpClient httpClient)

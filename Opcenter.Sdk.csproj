@@ -1,13 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net6.0</TargetFramework>
+    <TargetFrameworks>net6.0;netstandard2.0</TargetFrameworks>
+    <LangVersion>10.0</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**;Opcenter.Sdk.SqlSugar/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**;tools/**;js/**;Opcenter.Sdk.SqlSugar/**</DefaultItemExcludes>
     <IsPackable>true</IsPackable>
     <PackageId>Opcenter.Sdk</PackageId>
     <Version>$(OpcenterSdkPackageVersion)</Version>
     <Description>Client library scaffold for Siemens Opcenter Execution Process.</Description>
   </PropertyGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+    <PackageReference Include="System.Net.Http.Json" Version="8.0.1" />
+    <PackageReference Include="System.Text.Json" Version="8.0.6" />
+  </ItemGroup>
 </Project>

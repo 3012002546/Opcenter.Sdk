@@ -30,7 +30,7 @@ internal static class ODataFilter
 
     private static string StringLiteral(string value)
     {
-        return $"'{value.Replace("'", "''", StringComparison.Ordinal)}'";
+        return $"'{value.Replace("'", "''")}'";
     }
 
     private static string TranslateBinary(BinaryExpression expression, ParameterExpression entity)
@@ -264,8 +264,8 @@ internal static class ODataFilter
             DateTimeOffset timestamp => timestamp.ToString("O", CultureInfo.InvariantCulture),
             byte or sbyte or short or ushort or int or uint or long or ulong or decimal =>
                 Convert.ToString(value, CultureInfo.InvariantCulture)!,
-            float number when float.IsFinite(number) => number.ToString("R", CultureInfo.InvariantCulture),
-            double number when double.IsFinite(number) => number.ToString("R", CultureInfo.InvariantCulture),
+            float number when !float.IsNaN(number) && !float.IsInfinity(number) => number.ToString("R", CultureInfo.InvariantCulture),
+            double number when !double.IsNaN(number) && !double.IsInfinity(number) => number.ToString("R", CultureInfo.InvariantCulture),
             _ => throw new NotSupportedException($"OData filters do not support values of type {value.GetType().Name}.")
         };
     }

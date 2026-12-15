@@ -49,18 +49,26 @@ public sealed class ODataLogRedactor
 
         try
         {
-            using var document = JsonDocument.Parse(body);
+            using var document = JsonDocument.Parse(body!);
             if (document.RootElement.ValueKind is not (JsonValueKind.Object or JsonValueKind.Array))
             {
                 return Mask;
             }
 
+#if NETSTANDARD2_0
+            using var buffer = new MemoryStream();
+#else
             var buffer = new ArrayBufferWriter<byte>();
+#endif
             using (var writer = new Utf8JsonWriter(buffer))
             {
                 WriteElement(writer, document.RootElement);
             }
+#if NETSTANDARD2_0
+            return Encoding.UTF8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length);
+#else
             return Encoding.UTF8.GetString(buffer.WrittenSpan);
+#endif
         }
         catch (JsonException)
         {

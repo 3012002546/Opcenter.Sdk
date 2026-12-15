@@ -1,0 +1,13 @@
+{
+  "name": "opcenter-sdk-browser-tools",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "tsc --strict --noEmit --target ES2020 dist/opcenter.sdk.d.ts test/types.ts && node test/browser.mjs && node test/demo.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.56.1",
+    "terser": "5.44.1",
+    "typescript": "5.9.3"
+  }
+}

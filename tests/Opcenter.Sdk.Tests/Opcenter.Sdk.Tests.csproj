@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="../http.fixture" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../Opcenter.Sdk.csproj" />
     <ProjectReference Include="../../Opcenter.Sdk.SqlSugar/Opcenter.Sdk.SqlSugar.csproj" />
   </ItemGroup>

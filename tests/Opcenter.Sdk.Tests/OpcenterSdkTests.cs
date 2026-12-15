@@ -1,18 +1,229 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
+using Opcenter.Sdk.Apps.Configuration.ReadingFunctions;
+using Opcenter.Sdk.Apps.Material.Commands;
+#if !LEGACY
 using System.Data;
-using System.Text.Json;
-using Opcenter.Sdk.Librarys.MAT_MS.Entities;
 using Opcenter.Sdk.Librarys.PICore_OP.Facets;
 using Opcenter.Sdk.Librarys.UDM_OP.Entities;
 using Opcenter.Sdk.SqlSugar;
 using Opcenter.Sdk.Umc;
 using global::SqlSugar;
-using Xunit;
 using DbType = global::SqlSugar.DbType;
+#endif
+using System.Text.Json;
+using Opcenter.Sdk.Librarys.MAT_MS.Entities;
+using Xunit;
 
+#if LEGACY
+namespace Opcenter.Sdk.Tests
+{
+#else
 namespace Opcenter.Sdk.Tests;
+#endif
 
 public sealed class OpcenterSdkTests : IDisposable
 {
+#if !LEGACY
+#nullable disable warnings
+#endif
+    [Fact]
+    public void StandardInitModifierResolvesToTheLoadedSdkSetter()
+    {
+        var modifier = Type.GetType("System.Runtime.CompilerServices.IsExternalInit, Opcenter.Sdk", true);
+        var setter = typeof(UpdateMaterial.Request).GetProperty(nameof(UpdateMaterial.Request.Name)).SetMethod;
+        Assert.Equal(modifier, Assert.Single(setter.ReturnParameter.GetRequiredCustomModifiers()));
+    }
+
+    [Fact]
+    public async Task HttpContractsPreserveRoutesAndDoNotRetryCommands()
+    {
+#if LEGACY
+        Assert.Equal(".NETStandard,Version=v2.0", ((System.Runtime.Versioning.TargetFrameworkAttribute)
+            Attribute.GetCustomAttribute(typeof(Material).Assembly, typeof(System.Runtime.Versioning.TargetFrameworkAttribute))).FrameworkName);
+#endif
+        using (var data = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "http.fixture"))))
+        using (var client = new HttpClient(new OfflineHandler(data.RootElement)))
+        {
+            client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Basic", "bW9jaw==");
+            OpcenterSdk.Configure("op.example.com", "Line 1", client, "mock", "mock");
+            var id = data.RootElement.GetProperty("id").GetGuid();
+            var term = data.RootElement.GetProperty("filter").GetString();
+            var query = Material.Queryable().Where(m => m.Name.Contains(term)).Includes(m => m.Facets);
+            Assert.Empty(Assert.Single(await query.ToListAsync()).Facets);
+            Assert.Equal("nId", Assert.Throws<ArgumentNullException>(() => new CreateMaterial.Request(null, "01")).ParamName);
+            await Assert.ThrowsAnyAsync<ArgumentException>(() => UpdateMaterial.SendCommand(new { Name = "sample" }));
+            var result = await UpdateMaterial.SendCommand(new { id, Name = "sample" });
+            Assert.False(result.Succeeded);
+            Assert.Equal(42, result.Error.ErrorCode);
+            var keys = await GetConfigurationKeyList.QueryAsync(new GetConfigurationKeyList.Request(id), "$top=1");
+            Assert.False(Assert.Single(keys.Value).IsProtected);
+            var error = await Assert.ThrowsAsync<OpcenterRequestException>(() => UpdateMaterial.SendCommand(new { id, Name = "sample" }));
+            Assert.Equal(System.Net.HttpStatusCode.Unauthorized, error.StatusCode);
+            Assert.Equal("denied", error.ErrorCode);
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => query.ToListAsync(new CancellationToken(true)));
+        }
+    }
+
+    [Fact]
+    public async Task PagedProjectionRefreshesOnceAndKeepsTheQueryOnTheSameHost()
+    {
+        var handler = new SequenceHandler(
+            Json("{\"access_token\":\"first\"}"), new HttpResponseMessage(HttpStatusCode.Unauthorized),
+            Json("{\"access_token\":\"second\"}"),
+            Json("{\"value\":[{\"NId\":\"A\"}],\"@odata.nextLink\":\"?page=2\"}"),
+            Json("{\"value\":[{\"NId\":\"B\"}]}"),
+            Json("{\"value\":[],\"@odata.nextLink\":\"https://other.invalid/next\"}"));
+        using (var client = new HttpClient(handler))
+        {
+            OpcenterSdk.Configure("op.example.com", "Line 1", client, "mock", "mock");
+            var query = Material.Queryable().OrderBy(m => m.Id);
+            var rows = await query.ToListAsync(m => new { m.NId });
+            Assert.Equal("A", rows[0].NId);
+            Assert.Equal("B", rows[1].NId);
+            Assert.Equal("Bearer second", handler.Authorization);
+            Assert.Equal("?page=2", handler.Uri.Query);
+            await Assert.ThrowsAsync<JsonException>(() => query.ToListAsync());
+            Assert.Equal(6, handler.Count);
+        }
+    }
+
+    [Fact]
+    public async Task ExpandedFacetsAndCommandEventsSurviveBufferedJsonReads()
+    {
+        const string type = "Siemens.OpcenterEX.FN.MasterData.MaterialLabeling_MS.MSModel.DataModel.MaterialLabeling";
+        var handler = new SequenceHandler(
+            Json("{\"value\":[{\"Facets\":[{\"EntityType\":\"" + type + "\",\"SampleLabelTemplate\":\"sample\"}]}]}"),
+            Json("{\"Succeeded\":true}"));
+        using (var client = new HttpClient(handler))
+        {
+            OpcenterSdk.Configure("op.example.com", httpClient: client);
+            var item = Assert.Single(await Material.Queryable().Includes(m => m.Facets).ToListAsync());
+            var facet = Assert.IsType<Librarys.MaterialLabeling_MS.Facets.MaterialLabeling>(Assert.Single(item.Facets));
+            Assert.Equal("sample", facet.SampleLabelTemplate);
+            ODataRequestCompletedEventArgs completed = null;
+            EventHandler<ODataRequestCompletedEventArgs> capture = (_, e) => completed = e;
+            OpcenterSdk.RequestCompleted += capture;
+            try
+            {
+                Assert.True((await UpdateMaterial.SendCommand(new { Id = Guid.NewGuid(), Name = "sample" })).Succeeded);
+                Assert.DoesNotContain("sample", new ODataLogRedactor("Name").RedactBody(completed.Request.RequestBody));
+                Assert.Contains("sample", completed.Request.RequestBody);
+                Assert.Contains("Succeeded", completed.ResponseBody);
+            }
+            finally
+            {
+                OpcenterSdk.RequestCompleted -= capture;
+            }
+        }
+    }
+
+    [Fact]
+    public async Task EmptyHttpErrorsPreserveStatusForAuthenticationAndQueries()
+    {
+        using (var client = new HttpClient(new SequenceHandler(
+            new HttpResponseMessage(HttpStatusCode.Forbidden), new HttpResponseMessage(HttpStatusCode.NotFound))))
+        {
+            OpcenterSdk.Configure("op.example.com", httpClient: client, username: "mock", password: "mock");
+            var auth = await Assert.ThrowsAsync<HttpRequestException>(() => Material.Queryable().ToListAsync());
+#if LEGACY
+            Assert.Equal(HttpStatusCode.Forbidden, auth.Data["StatusCode"]);
+#else
+            Assert.Equal(HttpStatusCode.Forbidden, auth.StatusCode);
+#endif
+            OpcenterSdk.Configure("op.example.com", httpClient: client);
+            var error = await Assert.ThrowsAsync<OpcenterRequestException>(() => Material.Queryable().ToListAsync());
+            Assert.Equal(HttpStatusCode.NotFound, error.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task EmptySuccessfulResponsesCannotBeMistakenForValidResults()
+    {
+        var handler = new SequenceHandler(new HttpResponseMessage(), new HttpResponseMessage(), new HttpResponseMessage());
+        using (var client = new HttpClient(handler))
+        {
+            OpcenterSdk.Configure("op.example.com", httpClient: client, username: "mock", password: "mock");
+            await Assert.ThrowsAnyAsync<JsonException>(() => Material.Queryable().ToListAsync());
+            OpcenterSdk.Configure("op.example.com", httpClient: client);
+            await Assert.ThrowsAnyAsync<JsonException>(() => Material.Queryable().ToListAsync());
+            await Assert.ThrowsAnyAsync<JsonException>(() => UpdateMaterial.SendCommand(new { Id = Guid.NewGuid() }));
+            Assert.Equal(3, handler.Count);
+        }
+    }
+
+    private static HttpResponseMessage Json(string json)
+        => new HttpResponseMessage { Content = new StringContent(json) };
+
+    private sealed class SequenceHandler : HttpMessageHandler
+    {
+        private readonly HttpResponseMessage[] _responses;
+
+        internal SequenceHandler(params HttpResponseMessage[] responses) => _responses = responses;
+
+        internal int Count { get; private set; }
+
+        internal Uri Uri { get; private set; }
+
+        internal string Authorization { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            Uri = request.RequestUri;
+            Authorization = request.Headers.Authorization?.ToString();
+            return Task.FromResult(_responses[Count++]);
+        }
+    }
+
+    private sealed class OfflineHandler : HttpMessageHandler
+    {
+        private readonly JsonElement _data;
+        private int _attempt;
+
+        internal OfflineHandler(JsonElement data) => _data = data;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            var index = _attempt++;
+            var path = request.RequestUri.PathAndQuery;
+            if (index == 0)
+            {
+                Assert.Equal(HttpMethod.Post, request.Method);
+                Assert.Equal("Basic", request.Headers.Authorization.Scheme);
+                Assert.Equal("/sit-auth/OAuth/Token", path);
+                return new HttpResponseMessage { Content = new StringContent("{\"access_token\":\"offline\"}") };
+            }
+            Assert.Equal("Bearer offline", request.Headers.Authorization.ToString());
+            var route = new[] { "", "query", "command", "function", "command" }[index];
+            Assert.Equal(_data.GetProperty(route).GetString(), path);
+            Assert.Equal(route == "command" ? HttpMethod.Post : HttpMethod.Get, request.Method);
+            if (route == "command")
+            {
+                // Reflection order varies by host and by previously accessed properties.
+                using (var actual = JsonDocument.Parse(await request.Content.ReadAsStringAsync()))
+                {
+                    Assert.Equal("command", Assert.Single(actual.RootElement.EnumerateObject()).Name);
+                    var expected = _data.GetProperty("body").GetProperty("command");
+                    var command = actual.RootElement.GetProperty("command");
+                    Assert.Equal(expected.EnumerateObject().OrderBy(p => p.Name).Select(p => (p.Name, p.Value.GetRawText())),
+                        command.EnumerateObject().OrderBy(p => p.Name).Select(p => (p.Name, p.Value.GetRawText())));
+                }
+            }
+            var key = new[] { "", "rows", "failure", "keys", "error" }[index];
+            return new HttpResponseMessage(index == 4 ? System.Net.HttpStatusCode.Unauthorized : System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent(_data.GetProperty(key).GetRawText())
+            };
+        }
+    }
+
+#if !LEGACY
+#nullable restore warnings
     private const string OpcenterSection = "OPCenterAPI";
     private const string DatabaseSection = "DBConnectConfigs";
     private static readonly Lazy<JsonElement> TestSettings = new(LoadTestSettings);
@@ -218,4 +429,8 @@ public sealed class OpcenterSdkTests : IDisposable
         };
         return db;
     }
+#else
+    void IDisposable.Dispose() => OpcenterSdk.Configure("opcenter.test");
+}
+#endif
 }

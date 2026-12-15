@@ -8,16 +8,18 @@ internal static class ODataQueryOptions
 
         var pairs = new List<string>(options.Count);
         var names = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var (name, value) in options)
+        foreach (var pair in options)
         {
-            var option = name.StartsWith('$') || name.StartsWith('@') ? name : $"${name}";
+            var name = pair.Key;
+            var value = pair.Value;
+            var option = name.Length > 0 && name[0] is '$' or '@' ? name : $"${name}";
             if (option.Length == 1 || !option.Skip(1).All(character => char.IsLetterOrDigit(character) || character == '_')
                 || !names.Add(option))
             {
                 throw new ArgumentException($"Invalid or repeated OData option '{name}'.", nameof(options));
             }
 
-            pairs.Add($"{option[0]}{Uri.EscapeDataString(option[1..])}={Uri.EscapeDataString(value)}");
+            pairs.Add($"{option[0]}{Uri.EscapeDataString(option.Substring(1))}={Uri.EscapeDataString(value)}");
         }
 
         return string.Join("&", pairs);
