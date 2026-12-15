@@ -91,6 +91,7 @@ public sealed class OpcenterODataClient
         where TResponse : CommandResponse
     {
         ArgumentNullException.ThrowIfNull(endpoint);
+        RequestParameterBinder<TRequest>.ValidateCommand(request);
 
         var body = new OpcenterRequest<TRequest>(request);
         var commandPath = $"{endpoint.App}/odata/{endpoint.Name}";

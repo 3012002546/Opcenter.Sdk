@@ -44,8 +44,10 @@ List<Material> piMaterials = await Apps.PICoreApp.Materials.Queryable().ToListAs
 `Opcenter.Sdk.SqlSugar` 为核心 SDK 的实体提供 SQL Server 读取映射，依赖同版本的 `Opcenter.Sdk` 和 `SqlSugarCore 5.1.4.167`。配置包含两个 SDK 包的 NuGet 源后，在调用项目目录执行以下命令。使用源码时，也可以直接引用 `Opcenter.Sdk.SqlSugar/Opcenter.Sdk.SqlSugar.csproj`。
 
 ```powershell
-dotnet add package Opcenter.Sdk.SqlSugar --version 0.1.0-alpha.1
+dotnet add package Opcenter.Sdk.SqlSugar --version 0.1.0-alpha.6
 ```
+
+两个 SDK 项目共用 [Directory.Build.props](Directory.Build.props) 中的 `OpcenterSdkPackageVersion`。上面的命令安装已发布的版本。使用本地尚未发布的改动时，请通过项目引用验证。
 
 创建 SqlSugar 客户端前，在连接配置的 `ConfigureExternalServices` 上调用 `AddOpcenterMappings()`。已有 SqlSugar 回调时，沿用同一个 `ConfigureExternalServices` 实例追加注册。下面使用应用配置提供的 `connectionString`，按工单编号查询未逻辑删除的工单，并加载工序导航。
 
@@ -71,6 +73,17 @@ var orders = await db.Queryable<WorkOrder>()
 ```
 
 需要少数列时，用 `Select(order => new { order.Id, order.NId })` 投影到匿名对象或独立 DTO。SQL Server 查询使用数据库连接和读取权限，OP 业务写入继续通过对应的 Command。已注册的实体、物理表、导航和同表值对象见[实体映射清单](docs/Entity.SqlSugar.md)。
+
+部分数据库列允许 `NULL`，对应的 SDK 属性使用非可空类型。直接读取实体时，`Material.IsCurrent` 的空值可能表现为 `false`。需要区分未设置、否和是时，在执行查询前投影为 `bool?`。读取完整实体后再转换已经无法恢复空值。
+
+```csharp
+using Opcenter.Sdk.Librarys.MAT_MS.Entities;
+
+var materials = await db.Queryable<Material>()
+    .Where(m => m.IsDeleted == 0)
+    .Select(m => new { m.NId, IsCurrent = (bool?)m.IsCurrent })
+    .ToListAsync();
+```
 
 ## 配置 OP 地址
 
@@ -168,7 +181,9 @@ var page = await ConfigurationKey.Queryable()
 
 - 连续 `Where` 使用 `and`，`WhereIF` 仅在条件为真时追加筛选。`Where` 支持比较、逻辑运算、导航路径、可空属性及常用字符串函数。数组和 `List<T>` 的 `Contains` 转译为 `eq/or`，空集合转译为 `false`。字符串函数和日期部件按 OData 服务的规则执行。
 - `Includes` 选择要通过 `$expand` 加载的导航属性。可以多次调用或一次传入多个导航属性。
-- `Select` 只选择服务端返回的字段，结果仍是原实体类型。`Skip`、`Take` 生成服务端分页选项，筛选和排序按 OData 的求值顺序执行。
+- `OrderBy` 和 `ThenBy` 及其降序方法支持按字符串长度和日期部件排序。例如 `OrderBy(x => x.Name!.Length).ThenByDescending(x => x.CreatedOn.Year)` 生成 `$orderby=length(Name),year(CreatedOn) desc`，函数支持情况取决于目标服务。
+- `Select` 只选择服务端返回的字段，结果仍是原实体类型。`Select(x => x.ConcurrencyToken!.Value)` 对应 `$select=ConcurrencyToken`。投影字符串长度、日期部件或集合的 `Count` 会在发送前抛出 `NotSupportedException`。
+- `Skip`、`Take` 生成服务端分页选项，筛选和排序按 OData 的求值顺序执行。
 - `ToList` 与 `ToListAsync` 沿同一实体集的 `@odata.nextLink` 读取后续页。`ToPage` 与 `ToPageAsync` 返回当前页及 `Count`、`NextLink`，`FirstOrDefault` 与 `FirstOrDefaultAsync` 请求最多一条。
 - 复杂集合量词 `Any/All`、枚举字面量和聚合需要核对目标 App 的元数据及服务能力。现场支持的查询可通过原始字符串或字典传入。无法转换的表达式抛出 `NotSupportedException`。
 
@@ -302,7 +317,7 @@ else
 }
 ```
 
-`CallCommand` 和 `SendCommand` 均支持匿名对象、继承 `EntityBase` 的 OP 实体和 `命令名.Request`。匿名对象和实体的顶层属性按名称匹配，忽略大小写。实体只发送命令定义中的字段，匿名对象包含未知字段时会报错。缺少必填参数会在发送前报错。
+`CallCommand` 和 `SendCommand` 均支持匿名对象、继承 `EntityBase` 的 OP 实体和强类型请求。匿名对象和实体的顶层属性按名称匹配，忽略大小写。实体只发送命令定义中的字段，匿名对象包含未知字段时会报错。缺少构造函数要求的顶层参数，或对应属性为 `null`，会在发送前抛出 `ArgumentException`。强类型请求通过 `InvokeAsync` 直接调用时也会检查必填值。
 
 ```csharp
 using Opcenter.Sdk.Apps.Configuration.Commands;
@@ -344,27 +359,30 @@ var result = await OpcenterSdk.InvokeAsync(
 
 ## 记录 OData 请求日志
 
-在应用启动时订阅 `OpcenterSdk.RequestSending` 和 `OpcenterSdk.RequestCompleted`。下面使用调用项目已有的 `ILogger` 记录日志。
+在应用启动时订阅 `OpcenterSdk.RequestSending` 和 `OpcenterSdk.RequestCompleted`。事件保留原始地址和正文。下面使用本地源码提供的 `ODataLogRedactor` 脱敏，再交给调用项目已有的 `ILogger`。已发布的 `0.1.0-alpha.6` 包尚未包含此工具。
 
 ```csharp
 using Microsoft.Extensions.Logging;
 using Opcenter.Sdk;
 
+var redactor = new ODataLogRedactor("UserName", "Val");
+
 OpcenterSdk.RequestSending += (_, request) =>
 {
     logger.LogInformation(
         "OData 发送 {RequestId} {Method} {Url} 请求体 {RequestBody}",
-        request.RequestId, request.Method, request.RequestUri.AbsoluteUri, request.RequestBody);
+        request.RequestId, request.Method, ODataLogRedactor.RedactUrl(request.RequestUri),
+        redactor.RedactBody(request.RequestBody));
 };
 
 OpcenterSdk.RequestCompleted += (_, outcome) =>
 {
     var request = outcome.Request;
     logger.LogInformation(
-        outcome.Exception,
-        "OData 完成 {RequestId} {Method} {Url} 状态码 {StatusCode} 耗时 {ElapsedMs} 毫秒 请求体 {RequestBody} 响应体 {ResponseBody}",
-        request.RequestId, request.Method, request.RequestUri.AbsoluteUri, (int?)outcome.StatusCode,
-        outcome.Elapsed.TotalMilliseconds, request.RequestBody, outcome.ResponseBody);
+        "OData 完成 {RequestId} {Method} {Url} 状态码 {StatusCode} 耗时 {ElapsedMs} 毫秒 异常 {ExceptionType} 请求体 {RequestBody} 响应体 {ResponseBody}",
+        request.RequestId, request.Method, ODataLogRedactor.RedactUrl(request.RequestUri), (int?)outcome.StatusCode,
+        outcome.Elapsed.TotalMilliseconds, outcome.Exception?.GetType().Name,
+        redactor.RedactBody(request.RequestBody), redactor.RedactBody(outcome.ResponseBody));
 };
 ```
 
@@ -372,7 +390,9 @@ OpcenterSdk.RequestCompleted += (_, outcome) =>
 
 `RequestCompleted` 在反序列化和 HTTP 状态检查前触发，所以能记录 HTTP 错误响应。传输失败或取消时可通过 `Exception` 查看原异常，未获得响应时状态码和响应体为 `null`。耗时包含发送和接收响应体，排除 Token 获取、反序列化和日志回调。Token 和 UMC 请求不会触发这两个事件。
 
-事件回调同步执行，不同请求的回调可能并发。订阅方抛出的同步异常不会影响接口结果或其他订阅方。事件不含认证头，调用方可以按项目的日志配置对 URL 和正文脱敏。
+事件回调同步执行，不同请求的回调可能并发。订阅方抛出的同步异常不会影响接口结果或其他订阅方。事件不含认证头。
+
+`RedactUrl` 只保留协议、主机、端口和路径，移除查询参数。`RedactBody` 按字段名忽略大小写，递归遮盖 JSON 对象和数组中的 `Password`、`RDnLPassword`、证书、令牌等字段。构造参数可追加现场字段。非 JSON 正文和顶层标量统一输出 `***`。脱敏仅作用于返回的日志文本，无法识别自由文本中夹带的敏感信息。现场无法确定正文内容时，建议只记录路径、状态码、耗时和请求编号。
 
 ## 运行测试
 

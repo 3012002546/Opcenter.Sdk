@@ -71,6 +71,77 @@ public sealed class OpcenterSdkTests
     }
 
     [Fact]
+    public async Task MissingRequiredCommandValuesAreRejectedBeforeSendingThroughAnyEntryPoint()
+    {
+        var sent = 0;
+        using var client = Configure(_ =>
+        {
+            sent++;
+            return Task.FromResult("{\"Succeeded\":true}");
+        });
+        var invalid = new AddConfigurationAppDomain.Request("initial") { NId = null! };
+        var bound = new AddConfigurationAppDomain(invalid);
+        var endpoint = AddConfigurationAppDomain.Endpoint;
+        var direct = new OpcenterODataClient(client, new Uri("https://opcenter.test/sit-svc/Application/"));
+
+        Assert.Throws<ArgumentException>(() => AddConfigurationAppDomain.CallCommand(new { Name = "missing" }));
+        Assert.Throws<ArgumentException>(() => AddConfigurationAppDomain.CallCommand(new { nid = (string?)null }));
+        Assert.Throws<ArgumentException>(() => bound.CallCommand());
+        var error = await Assert.ThrowsAsync<ArgumentException>(() => AddConfigurationAppDomain.SendCommand(invalid));
+        Assert.Contains("NId", error.Message);
+        await Assert.ThrowsAsync<ArgumentException>(() => OpcenterSdk.InvokeAsync(endpoint, invalid));
+        await Assert.ThrowsAsync<ArgumentException>(() => direct.InvokeAsync(endpoint, invalid));
+        Assert.Equal(0, sent);
+
+        var valid = new AddConfigurationKeyRequest("Key", "Boolean", "Runtime", false, false, Guid.Parse(Id));
+        Assert.True((await AddConfigurationKey.SendCommand(valid)).Succeeded);
+        Assert.Equal(1, sent);
+    }
+
+    [Fact]
+    public void EntityQueryTranslatesSortFunctionsAndProjectsNullableValuesAsFields()
+    {
+        var query = Material.Queryable()
+            .Where(row => row.Name!.Length > 2)
+            .OrderBy(row => row.Name!.Length)
+            .ThenByDescending(row => row.CreatedOn.Year)
+            .ThenBy(row => row.ConcurrencyToken!.Value)
+            .Select(row => new { row.Name, row.ConcurrencyToken!.Value });
+
+        Assert.Equal("$filter=length(Name) gt 2&$orderby=length(Name),year(CreatedOn) desc,ConcurrencyToken"
+            + "&$select=Name,ConcurrencyToken", Uri.UnescapeDataString(query.ToUrl()));
+
+        var nested = WorkOrderOperationMaterialRequirement.Queryable()
+            .OrderByDescending(row => row.Quantity!.QuantityValue!.Value)
+            .Select(row => row.Quantity!.QuantityValue!.Value);
+        Assert.Equal("$orderby=Quantity/QuantityValue desc&$select=Quantity/QuantityValue",
+            Uri.UnescapeDataString(nested.ToUrl()));
+    }
+
+    [Fact]
+    public void EntityQueryKeepsNestedComparisonsGrouped()
+    {
+        var query = Material.Queryable().Where(row => row.IsCurrent == (row.Name == "test"));
+        Assert.Equal("$filter=IsCurrent eq (Name eq 'test')", Uri.UnescapeDataString(query.ToUrl()));
+
+        var both = Material.Queryable().Where(row => (row.Name != null) == (row.CreatedOn.Year > 2020));
+        Assert.Equal("$filter=(Name ne null) eq (year(CreatedOn) gt 2020)", Uri.UnescapeDataString(both.ToUrl()));
+    }
+
+    [Fact]
+    public void EntityQueryRejectsClrMembersThatAreNotODataFields()
+    {
+        var query = Material.Queryable();
+        Assert.Throws<NotSupportedException>(() => query.Select(row => row.MaterialGroups!.Count));
+        Assert.Throws<NotSupportedException>(() => query.Select(row => row.CreatedOn.Year));
+        Assert.Throws<NotSupportedException>(() => query.Select(row => row.Name!.Length));
+        Assert.Throws<NotSupportedException>(() => query.Select(row => row.ConcurrencyToken.HasValue));
+        Assert.Throws<NotSupportedException>(() => query.OrderBy(row => row.MaterialGroups!.Count));
+        Assert.Throws<NotSupportedException>(() => query.Where(row => row.Properties!.Count > 0));
+        Assert.Throws<NotSupportedException>(() => query.OrderBy(row => DateTimeOffset.UtcNow.Year));
+    }
+
+    [Fact]
     public void EntityQueryCombinesFiltersAndIncludes()
     {
         using var client = Configure(request =>
@@ -167,6 +238,57 @@ public sealed class OpcenterSdkTests
 
         Assert.Equal(2, requestCount);
         Assert.EndsWith("/odata/ConfigurationKey", Assert.Single(requests).RequestUri.AbsolutePath);
+    }
+
+    [Fact]
+    public async Task ODataLogRedactionPreservesOriginalWireDataAndEventSnapshots()
+    {
+        const string response = "{\"Succeeded\":true,\"Details\":[{\"rDnLpAsSwOrD\":\"response-marker\","
+            + "\"ServerCertificates\":[\"certificate-marker\"],\"CustomField\":{\"Value\":\"private-marker\"}}]}";
+        string? sent = null;
+        using var client = Configure(async request =>
+        {
+            sent = await request.Content!.ReadAsStringAsync();
+            return response;
+        });
+        ODataRequestCompletedEventArgs? completed = null;
+        EventHandler<ODataRequestCompletedEventArgs> onCompleted = (_, outcome) => completed = outcome;
+        OpcenterSdk.RequestCompleted += onCompleted;
+        try
+        {
+            var result = await Apps.Automation.Commands.UpdateAutomationChannel.SendCommand(
+                new { Id = Guid.Parse(Id), Password = "request-marker" });
+            Assert.True(result.Succeeded);
+        }
+        finally
+        {
+            OpcenterSdk.RequestCompleted -= onCompleted;
+        }
+
+        Assert.NotNull(completed);
+        var redactor = new ODataLogRedactor("customfield");
+        using var logged = JsonDocument.Parse(redactor.RedactBody(completed.Request.RequestBody)!);
+        var command = logged.RootElement.GetProperty("command");
+        Assert.Equal("***", command.GetProperty("Password").GetString());
+        Assert.Equal(Guid.Parse(Id), command.GetProperty("Id").GetGuid());
+        Assert.DoesNotContain("marker", redactor.RedactBody(completed.ResponseBody)!);
+        Assert.Contains("request-marker", sent!);
+        Assert.Equal(sent, completed.Request.RequestBody);
+        Assert.Equal(response, completed.ResponseBody);
+    }
+
+    [Fact]
+    public void ODataLogRedactionWithholdsQueryArgumentsAndUnstructuredBodies()
+    {
+        var uri = new Uri("https://user:example@opcenter.test:8443/App/odata/Function(function=@x)?@x=private#fragment");
+        Assert.Equal("https://opcenter.test:8443/App/odata/Function(function=@x)", ODataLogRedactor.RedactUrl(uri));
+        var redactor = new ODataLogRedactor();
+        Assert.Null(redactor.RedactBody(null));
+        Assert.Equal("***", redactor.RedactBody("<html>private</html>"));
+        Assert.Equal("***", redactor.RedactBody("{\"Password\":\"private"));
+        Assert.Equal("***", redactor.RedactBody("\"private\""));
+        Assert.DoesNotContain("private", redactor.RedactBody(
+            "{\"@odata.nextLink\":\"https://opcenter.test/?$filter=private\",\"value\":[{\"Token\":\"private\"}]}")!);
     }
 
     [Fact]
@@ -1098,6 +1220,22 @@ public sealed class OpcenterSdkTests
         Assert.Contains("[MandatoryInspection_643555723]", engine, StringComparison.Ordinal);
         Assert.Contains("[TimeBasedInspectio_2085175551]", engine, StringComparison.Ordinal);
         Assert.Contains("[TimeBasedInspection_899176184]", engine, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SqlSugarNullableProjectionKeepsMissingMaterialRevisionFlagDistinctFromFalse()
+    {
+        using var db = CreateMaterialMappingClient();
+        db.Ado.ExecuteCommand("INSERT INTO dbo.Material_Siemens_Si_170253665 (Id, NId, IsDeleted, IsCurrent) VALUES "
+            + "('1', 'A', 0, NULL), ('2', 'B', 0, 0), ('3', 'C', 0, 1)");
+
+        var materials = await db.Queryable<Material>()
+            .Where(m => m.IsDeleted == 0)
+            .OrderBy(m => m.NId)
+            .Select(m => new { m.NId, IsCurrent = (bool?)m.IsCurrent })
+            .ToListAsync();
+
+        Assert.Equal(new bool?[] { null, false, true }, materials.Select(m => m.IsCurrent));
     }
 
     [Fact]

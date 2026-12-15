@@ -44,10 +44,18 @@ internal static class ODataFilter
             _ => throw Unsupported(expression)
         };
 
-        var left = Translate(expression.Left, entity);
-        var right = Translate(expression.Right, entity);
+        var logical = expression.NodeType is ExpressionType.AndAlso or ExpressionType.OrElse;
+        string Operand(Expression operand)
+        {
+            var text = Translate(operand, entity);
+            return !logical && operand is BinaryExpression { NodeType: not (ExpressionType.AndAlso or ExpressionType.OrElse) }
+                ? $"({text})" : text;
+        }
+
+        var left = Operand(expression.Left);
+        var right = Operand(expression.Right);
         var comparison = $"{left} {operation} {right}";
-        return expression.NodeType is ExpressionType.AndAlso or ExpressionType.OrElse ? $"({comparison})" : comparison;
+        return logical ? $"({comparison})" : comparison;
     }
 
     private static string TranslateMethod(MethodCallExpression call, ParameterExpression entity)
@@ -145,20 +153,45 @@ internal static class ODataFilter
                     : Translate(instance, entity);
             }
 
-            if (instance.Type == typeof(string) && member.Member.Name == nameof(string.Length))
+            if (GetMemberFunction(member) is { } function)
             {
-                return $"length({Translate(instance, entity)})";
-            }
-
-            if (instance.Type == typeof(DateTimeOffset) && member.Member.Name is nameof(DateTimeOffset.Year)
-                or nameof(DateTimeOffset.Month) or nameof(DateTimeOffset.Day) or nameof(DateTimeOffset.Hour)
-                or nameof(DateTimeOffset.Minute) or nameof(DateTimeOffset.Second))
-            {
-                return $"{member.Member.Name.ToLowerInvariant()}({Translate(instance, entity)})";
+                return $"{function}({Translate(instance, entity)})";
             }
         }
 
         return GetPropertyPath(member, entity) ?? FormatLiteral(ReadValue(member));
+    }
+
+    private static string? GetMemberFunction(MemberExpression member)
+    {
+        if (member.Expression?.Type == typeof(string) && member.Member.Name == nameof(string.Length))
+        {
+            return "length";
+        }
+
+        return member.Expression?.Type == typeof(DateTimeOffset) && member.Member.Name is nameof(DateTimeOffset.Year)
+            or nameof(DateTimeOffset.Month) or nameof(DateTimeOffset.Day) or nameof(DateTimeOffset.Hour)
+            or nameof(DateTimeOffset.Minute) or nameof(DateTimeOffset.Second)
+            ? member.Member.Name.ToLowerInvariant() : null;
+    }
+
+    internal static string GetSortKey(Expression expression, ParameterExpression entity)
+    {
+        if (expression is MemberExpression member)
+        {
+            if (GetMemberFunction(member) is { } function && member.Expression is MemberExpression source
+                && GetPropertyPath(source, entity) is { } argument)
+            {
+                return $"{function}({argument})";
+            }
+
+            if (GetPropertyPath(member, entity) is { } path)
+            {
+                return path;
+            }
+        }
+
+        throw new NotSupportedException($"'{expression}' does not select a supported OData sort key.");
     }
 
     internal static string? GetPropertyPath(MemberExpression member, ParameterExpression entity)
@@ -175,7 +208,24 @@ internal static class ODataFilter
         }
 
         var parent = member.Expression is MemberExpression parentMember ? GetPropertyPath(parentMember, entity) : null;
-        return parent is null ? null : $"{parent}/{name}";
+        if (parent is null)
+        {
+            return null;
+        }
+
+        var owner = member.Expression.Type;
+        if (Nullable.GetUnderlyingType(owner) is not null && property.Name == nameof(Nullable<int>.Value))
+        {
+            return parent;
+        }
+
+        // CLR members of scalar values and collections are not OData path segments.
+        if (owner.IsValueType || typeof(IEnumerable).IsAssignableFrom(owner))
+        {
+            throw new NotSupportedException($"'{member}' is not an OData property path.");
+        }
+
+        return $"{parent}/{name}";
     }
 
     private static object? ReadValue(Expression? expression)

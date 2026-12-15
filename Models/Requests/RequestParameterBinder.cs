@@ -18,6 +18,20 @@ internal static class RequestParameterBinder<TRequest> where TRequest : class
 
     private static readonly HashSet<string> RequiredParameters = GetRequiredParameters();
 
+    internal static void ValidateCommand(TRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        foreach (var name in RequiredParameters)
+        {
+            var property = RequestProperties[name];
+            if (!property.PropertyType.IsValueType || Nullable.GetUnderlyingType(property.PropertyType) is not null)
+            {
+                RequireValue(property.GetValue(request), "command", name, nameof(request));
+            }
+        }
+    }
+
     internal static TRequest BindCommand(object parameters)
     {
         if (parameters is TRequest request)
@@ -64,12 +78,13 @@ internal static class RequestParameterBinder<TRequest> where TRequest : class
             }
 
             var value = property.GetValue(parameters);
-            if (value is null && RequiredParameters.Contains(name))
+            var wireName = GetWireName(RequestProperties[name]);
+            if (RequiredParameters.Contains(wireName))
             {
-                throw new ArgumentException($"The {kind} parameter '{name}' requires a value.", nameof(parameters));
+                RequireValue(value, kind, wireName, nameof(parameters));
             }
 
-            values.Add(GetWireName(RequestProperties[name]), value);
+            values.Add(wireName, value);
         }
 
         var missing = RequiredParameters.FirstOrDefault(remaining.Contains);
@@ -79,6 +94,14 @@ internal static class RequestParameterBinder<TRequest> where TRequest : class
         }
 
         return values;
+    }
+
+    private static void RequireValue(object? value, string kind, string name, string parameterName)
+    {
+        if (value is null)
+        {
+            throw new ArgumentException($"The {kind} parameter '{name}' requires a value.", parameterName);
+        }
     }
 
     private static HashSet<string> GetRequiredParameters()

@@ -351,7 +351,7 @@ public sealed class ODataEntityQuery<TEntity> where TEntity : EntityBase
             throw new NotSupportedException($"'{selector}' does not select a sortable scalar property.");
         }
 
-        var path = GetPath(expression, selector.Parameters[0]);
+        var path = ODataFilter.GetSortKey(expression, selector.Parameters[0]);
         var order = descending ? $"{path} desc" : path;
         return new ODataEntityQuery<TEntity>(_options with { OrderBy = thenBy ? $"{_options.OrderBy},{order}" : order });
     }
