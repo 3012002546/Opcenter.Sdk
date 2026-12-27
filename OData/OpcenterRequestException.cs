@@ -54,6 +54,11 @@ public sealed class OpcenterRequestException : HttpRequestException
     }
 
     /// <summary>
+    /// A status-based category suitable for client diagnostics.
+    /// </summary>
+    public OpcenterErrorCategory Category => OpcenterFailure.FromException(this).Category;
+
+    /// <summary>
     /// Identifies the HTTP attempt in the SDK request events.
     /// </summary>
     public Guid RequestId { get; }

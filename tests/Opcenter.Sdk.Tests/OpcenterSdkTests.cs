@@ -157,6 +157,129 @@ public sealed class OpcenterSdkTests : IDisposable
         }
     }
 
+    private const string Schema = @"<edmx:Edmx Version='4.0' xmlns:edmx='http://docs.oasis-open.org/odata/ns/edmx'>
+  <edmx:DataServices>
+    <Schema Namespace='Example' Alias='E' xmlns='http://docs.oasis-open.org/odata/ns/edm'>
+      <EntityType Name='Root' Abstract='true'>
+        <Key><PropertyRef Name='Id'/></Key>
+        <Property Name='Id' Type='Edm.Guid' Nullable='false'/>
+      </EntityType>
+      <EntityType Name='Part' BaseType='E.Root'>
+        <Property Name='Code' Type='Edm.String' MaxLength='40'/>
+        <Property Name='Weight' Type='Edm.Decimal' Precision='12' Scale='3'/>
+        <Property Name='Detail' Type='E.Detail'/>
+        <NavigationProperty Name='Children' Type='Collection(E.Part)'/>
+      </EntityType>
+      <EnumType Name='State'><Member Name='Ready' Value='2'/></EnumType>
+      <ComplexType Name='Detail'><Property Name='Status' Type='E.State'/></ComplexType>
+      <Function Name='Find'><Parameter Name='Code' Type='Edm.String'/><ReturnType Type='Collection(E.Part)'/></Function>
+      <Action Name='Approve'><Parameter Name='Id' Type='Edm.Guid'/></Action>
+      <EntityContainer Name='App'><EntitySet Name='Parts' EntityType='E.Part'/></EntityContainer>
+    </Schema>
+  </edmx:DataServices>
+</edmx:Edmx>";
+
+    [Fact]
+    public async Task MetadataPreservesAliasesInheritedKeysAndTypedDeclarationsAfterTokenRefresh()
+    {
+        var handler = new SequenceHandler(Json("{\"access_token\":\"first\"}"),
+            new HttpResponseMessage(HttpStatusCode.Unauthorized), Json("{\"access_token\":\"second\"}"), Json(Schema));
+        using (var client = new HttpClient(handler))
+        {
+            OpcenterSdk.Configure("op.invalid", "Line 1", client, "mock", "mock");
+            var metadata = await OpcenterSdk.GetMetadataAsync("PartsApp");
+            Assert.Equal(4, handler.Count);
+            Assert.Equal("Bearer second", handler.Authorization);
+            Assert.Equal("/sit-svc/Line%201/Application/PartsApp/odata/$metadata", handler.Uri.AbsolutePath);
+            var part = metadata.GetEntity("Parts");
+            Assert.NotNull(part);
+            Assert.Null(metadata.GetEntity("Part"));
+            Assert.Equal("Example.Root", part.BaseType);
+            Assert.Equal("Id", Assert.Single(part.Keys));
+            Assert.False(part.Properties.Single(p => p.Name == "Id").Nullable);
+            Assert.Equal(40, part.Properties.Single(p => p.Name == "Code").MaxLength);
+            var weight = part.Properties.Single(p => p.Name == "Weight");
+            Assert.Equal(12, weight.Precision);
+            Assert.Equal(3, weight.Scale);
+            Assert.Equal("Collection(Example.Part)", Assert.Single(part.NavigationProperties).Type);
+            Assert.Equal("Example.Detail", Assert.Single(metadata.ComplexTypes).Name);
+            Assert.Equal(2L, Assert.Single(metadata.EnumTypes).Members["Ready"]);
+            Assert.Equal("Collection(Example.Part)", Assert.Single(metadata.Functions).ReturnType);
+            Assert.Equal("Id", Assert.Single(Assert.Single(metadata.Actions).Parameters).Name);
+        }
+    }
+
+    [Fact]
+    public async Task ProbeChecksOnlyOnePageAndNeverDisclosesRowsOrCredentials()
+    {
+        var handler = new SequenceHandler(Json("{\"access_token\":\"token-secret\"}"), Json(Schema),
+            Json("{\"value\":[{\"Code\":\"private-row\"}],\"@odata.nextLink\":\"next\"}"), Json(Schema));
+        using (var client = new HttpClient(handler))
+        {
+            OpcenterSdk.Configure("op.invalid", null, client, "tester", "secret");
+            var result = await OpcenterSdk.CheckConnectionAsync("PartsApp", "Parts");
+            Assert.True(result.Succeeded);
+            Assert.True(result.Authentication.Succeeded);
+            Assert.Equal(1, result.Metadata.EntityCount);
+            Assert.Equal(1, result.Query.ReturnedCount);
+            Assert.DoesNotContain("secret", JsonSerializer.Serialize(result));
+            Assert.DoesNotContain("private-row", JsonSerializer.Serialize(result));
+            Assert.Equal("/sit-svc/Application/PartsApp/odata/Parts?$top=1", handler.Uri.PathAndQuery);
+            Assert.Equal(3, handler.Count);
+            var unknown = await OpcenterSdk.CheckConnectionAsync("PartsApp", "Absent");
+            Assert.False(unknown.Succeeded);
+            Assert.Equal(OpcenterErrorCategory.NotFound, unknown.Failure.Category);
+            Assert.Equal(4, handler.Count);
+            await Assert.ThrowsAsync<ArgumentException>(() => OpcenterSdk.GetMetadataAsync("../PartsApp"));
+            await Assert.ThrowsAsync<ArgumentException>(() => OpcenterSdk.CheckConnectionAsync("PartsApp", "Parts?x"));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                OpcenterSdk.CheckConnectionAsync("PartsApp", cancellationToken: new CancellationToken(true)));
+            Assert.Equal(4, handler.Count);
+        }
+    }
+
+    [Theory]
+    [InlineData("<html>login</html>")]
+    [InlineData("<!DOCTYPE doc [<!ENTITY x 'private'>]><doc>&x;</doc>")]
+    [InlineData("<Edmx/>")]
+    [InlineData("<broken")]
+    public async Task SuccessfulHttpStatusWithInvalidMetadataCannotPassProbe(string xml)
+    {
+        using (var client = new HttpClient(new SequenceHandler(Json(xml))))
+        {
+            OpcenterSdk.Configure("op.invalid", httpClient: client);
+            var result = await OpcenterSdk.CheckConnectionAsync("PartsApp");
+            Assert.False(result.Succeeded);
+            Assert.False(result.Metadata.Succeeded);
+            Assert.Null(result.Query);
+            Assert.Equal(OpcenterErrorCategory.InvalidResponse, result.Failure.Category);
+        }
+    }
+
+    [Fact]
+    public async Task ProbeDistinguishesOAuthRejectionFromEntityPermissionAndInvalidRows()
+    {
+        var handler = new SequenceHandler(new HttpResponseMessage(HttpStatusCode.BadRequest), Json(Schema),
+            new HttpResponseMessage(HttpStatusCode.Forbidden), Json(Schema), Json("{}"));
+        using (var client = new HttpClient(handler))
+        {
+            OpcenterSdk.Configure("op.invalid", null, client, "tester", "mock");
+            var auth = await OpcenterSdk.CheckConnectionAsync("PartsApp");
+            Assert.Equal(OpcenterErrorCategory.Authentication, auth.Failure.Category);
+            Assert.False(auth.Authentication.Succeeded);
+            Assert.Null(auth.Metadata);
+            OpcenterSdk.Configure("op.invalid", httpClient: client);
+            var query = await OpcenterSdk.CheckConnectionAsync("PartsApp", "Parts");
+            Assert.Equal(OpcenterErrorCategory.Forbidden, query.Failure.Category);
+            Assert.Equal(403, query.Failure.HttpStatusCode);
+            Assert.False(query.Query.Succeeded);
+            Assert.Equal(OpcenterErrorCategory.InvalidResponse,
+                (await OpcenterSdk.CheckConnectionAsync("PartsApp", "Parts")).Failure.Category);
+            Assert.False(OpcenterFailure.FromException(new TimeoutException()).Retryable);
+            Assert.True(OpcenterFailure.FromException(new TimeoutException(), readOnly: true).Retryable);
+        }
+    }
+
     private static HttpResponseMessage Json(string json)
         => new HttpResponseMessage { Content = new StringContent(json) };
 

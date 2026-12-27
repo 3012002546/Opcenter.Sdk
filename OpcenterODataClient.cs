@@ -10,7 +10,7 @@ namespace Opcenter.Sdk;
 /// <summary>
 /// Sends queries and public commands through the Opcenter OData Service Layer.
 /// </summary>
-public sealed class OpcenterODataClient
+public sealed partial class OpcenterODataClient
 {
     private static readonly JsonSerializerOptions ODataJson = new()
     {
@@ -260,26 +260,30 @@ public sealed class OpcenterODataClient
     private async Task<OpcenterReadResult<T>> ReadPageAsync<T>(
         Uri address, JsonSerializerOptions options, CancellationToken cancellationToken)
     {
+        using var result = await GetAsync(address, cancellationToken).ConfigureAwait(false);
+        return await result.Content.ReadFromJsonAsync<OpcenterReadResult<T>>(options, cancellationToken)
+            .ConfigureAwait(false) ?? throw new JsonException("Opcenter returned an empty OData query result.");
+    }
+
+    private async Task<HttpResponseMessage> GetAsync(Uri address, CancellationToken cancellationToken)
+    {
+        async Task<HttpResponseMessage> Once()
+        {
+            using var message = new HttpRequestMessage(HttpMethod.Get, address);
+            return await SendAsync(message, cancellationToken).ConfigureAwait(false);
+        }
+
         try
         {
-            return await ReadPageOnceAsync<T>(address, options, cancellationToken).ConfigureAwait(false);
+            return await Once().ConfigureAwait(false);
         }
         catch (OpcenterRequestException error) when (_tokenProvider is not null
             && error.StatusCode == HttpStatusCode.Unauthorized && error.InnerException is null)
         {
             // SendAsync invalidated this token. Only retry SDK-authenticated reads, never a command.
             cancellationToken.ThrowIfCancellationRequested();
-            return await ReadPageOnceAsync<T>(address, options, cancellationToken).ConfigureAwait(false);
+            return await Once().ConfigureAwait(false);
         }
-    }
-
-    private async Task<OpcenterReadResult<T>> ReadPageOnceAsync<T>(
-        Uri address, JsonSerializerOptions options, CancellationToken cancellationToken)
-    {
-        using var message = new HttpRequestMessage(HttpMethod.Get, address);
-        using var result = await SendAsync(message, cancellationToken).ConfigureAwait(false);
-        return await result.Content.ReadFromJsonAsync<OpcenterReadResult<T>>(options, cancellationToken)
-            .ConfigureAwait(false) ?? throw new JsonException("Opcenter returned an empty OData query result.");
     }
 
     private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage message, CancellationToken cancellationToken)

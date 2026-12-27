@@ -4,14 +4,14 @@
 
 ## 从哪里开始
 
-**项目事实：** [核心项目](Opcenter.Sdk.csproj)同时面向 `net6.0` 和 `netstandard2.0`。双目标和原生 JS 支持已在源码中提供，尚未随 NuGet 包发布。
+**项目事实：** [核心包 0.1.0-alpha.8](https://github.com/3012002546/Opcenter.Sdk/releases/tag/v0.1.0-alpha.8) 同时支持 `net6.0` 和 `netstandard2.0`，提供 [OData 元数据、连接检测](#检查连接和读取-odata-元数据)和[异常分类](#odata-请求异常)。SqlSugar 映射包面向 `net6.0`。原生 JS 通过独立脚本生成。
 
 | 需求 | 入口 |
 | --- | --- |
 | 直接调试 OP 接口 | 双击本地 `js/dist/OpcenterSdkDemo.html`，导入配置或填入 Token。认证后按需选择业务接口，确认执行 Command 可能写入现场 |
 | 在浏览器页面接入 JS | 引用 `js/dist/opcenter.sdk.js` 或 `opcenter.sdk.min.js`，任选一个。编辑器类型提示使用 `opcenter.sdk.d.ts`。参见[构建与使用](docs/跨平台SDK实施计划.md#契约生成与浏览器使用) |
 | 仅在 JS 中添加接口 | 调用 [`client.registerApp`](docs/跨平台SDK实施计划.md#在浏览器运行时注册)，或在调试台的“接口扩展”导入 [JSON 示例](js/demo/site.example.json)。无需重建 SDK |
-| .NET 服务与 Xamarin | [配置 OP 地址](#配置-op-地址)、[查询](#odata-查询)、[读取函数](#调用-reading-function)、[命令](#调用-command)、[旧语法与真机验证范围](docs/跨平台SDK实施计划.md#双目标与旧调用方) |
+| .NET 服务与 Xamarin | [配置 OP 地址](#配置-op-地址)、[连接检测与元数据](#检查连接和读取-odata-元数据)、[查询](#odata-查询)、[读取函数](#调用-reading-function)、[命令](#调用-command)、[旧语法与真机验证范围](docs/跨平台SDK实施计划.md#双目标与旧调用方) |
 | 维护内置契约 | [C# 和 JS 共用的接口定义](docs/跨平台SDK实施计划.md#向-c-和-js-同时添加内置接口) |
 
 ### 生成浏览器 SDK
@@ -25,6 +25,40 @@
 加 `-Test` 可在生成后执行类型检查与本机浏览器测试。已缓存全部 NuGet 和 npm 依赖时，可用 `.\Build-Js.ps1 -Offline -Test` 离线生成并验证。脚本使用 `npm ci` 按锁文件重建 `js/node_modules`，不执行现场集成测试。
 
 `js/dist/` 是本地生成目录，Git 不跟踪其中的文件。输出包括普通脚本、压缩脚本、类型声明和单文件调试台。调试台已内嵌 SDK，使用时无需 Node.js。
+
+## 安装 0.1.0-alpha.8
+
+从 [GitHub Release v0.1.0-alpha.8](https://github.com/3012002546/Opcenter.Sdk/releases/tag/v0.1.0-alpha.8) 下载所需的 NuGet 包，放入同一目录。
+
+|下载|适用场景|
+|---|---|
+|[Opcenter.Sdk.0.1.0-alpha.8.nupkg](https://github.com/3012002546/Opcenter.Sdk/releases/download/v0.1.0-alpha.8/Opcenter.Sdk.0.1.0-alpha.8.nupkg)|.NET 客户端或 [Opcenter.Mcp](https://github.com/3012002546/Opcenter.Mcp)，需要还原 `Microsoft.OData.Edm 7.23.2`|
+|[Opcenter.Sdk.SqlSugar.0.1.0-alpha.8.nupkg](https://github.com/3012002546/Opcenter.Sdk/releases/download/v0.1.0-alpha.8/Opcenter.Sdk.SqlSugar.0.1.0-alpha.8.nupkg)|需要 SQL Server 映射时，与同版本核心包一起下载|
+
+也可在 SDK 仓库根目录从源码打包。只使用核心包时可跳过第二条命令。
+
+```powershell
+dotnet pack Opcenter.Sdk.csproj -c Release -o ./artifacts
+dotnet pack Opcenter.Sdk.SqlSugar/Opcenter.Sdk.SqlSugar.csproj -c Release -o ./artifacts
+```
+
+将下载目录或生成的 `artifacts` 目录添加为本地 NuGet 源，同时保留可还原依赖的源。以下安装命令在调用项目目录执行。
+
+只使用 OData、Command、Reading Function 或 UMC 时，安装核心包。
+
+```powershell
+dotnet add package Opcenter.Sdk --version 0.1.0-alpha.8
+```
+
+使用 SQL Server 映射时，准备两个包并安装 `Opcenter.Sdk.SqlSugar`。它会引入核心包，还需保留可还原 `SqlSugarCore 5.1.4.167` 的 NuGet 源。已有项目直接引用了两个 SDK 包时，先升级核心包，再升级映射包。
+
+```powershell
+dotnet add package Opcenter.Sdk.SqlSugar --version 0.1.0-alpha.8
+```
+
+**升级注意**　`0.1.0-alpha.7` 将 121 个实体的 205 个值类型属性改为可空，影响 OData 和 SqlSugar 调用方。请按[属性清单](docs/Entity.SqlSugar.md#值类型属性的空值处理)检查条件判断、DTO 和赋值，处理空值后重新编译。例如，只查当前版本的物料时使用 `m.IsCurrent == true`。
+
+## 实体与查询入口
 
 **项目事实：** [实体清单](tests/Opcenter.Sdk.Tests/OP2307.EntitySets.txt)每行对应一个查询入口，依次列出实体的完整 CLR 类型名、SDK 查询属性和 OP2307 发布的 `App/EntitySet`。例如，`Apps.PICoreApp.Materials` 查询 `PICore/MAT_Material`，返回 `Opcenter.Sdk.Librarys.MAT_MS.Entities.Material`。
 
@@ -65,13 +99,7 @@ List<Material> piMaterials = await Apps.PICoreApp.Materials.Queryable().ToListAs
 
 ## SQL Server 查询
 
-`Opcenter.Sdk.SqlSugar` 为核心 SDK 的实体提供 SQL Server 读取映射，依赖同版本的 `Opcenter.Sdk` 和 `SqlSugarCore 5.1.4.167`。配置包含两个 SDK 包的 NuGet 源后，在调用项目目录执行以下命令。使用源码时，也可以直接引用 `Opcenter.Sdk.SqlSugar/Opcenter.Sdk.SqlSugar.csproj`。
-
-```powershell
-dotnet add package Opcenter.Sdk.SqlSugar --version 0.1.0-alpha.6
-```
-
-两个 SDK 项目共用 [Directory.Build.props](Directory.Build.props) 中的 `OpcenterSdkPackageVersion`。上面的命令安装已发布的版本。当前源码和本地包版本为 `0.1.0-alpha.7`。使用本地包时，将两个 `.nupkg` 所在的目录添加为 NuGet 源，再指定 `--version 0.1.0-alpha.7` 安装。已有项目升级前请检查下方的可空属性变更。
+`Opcenter.Sdk.SqlSugar` 为核心 SDK 的实体提供 SQL Server 读取映射。使用源码时，可以直接引用 `Opcenter.Sdk.SqlSugar/Opcenter.Sdk.SqlSugar.csproj`。两个 SDK 项目共用 [Directory.Build.props](Directory.Build.props) 中的 `OpcenterSdkPackageVersion`。
 
 创建 SqlSugar 客户端前，在连接配置的 `ConfigureExternalServices` 上调用 `AddOpcenterMappings()`。已有 SqlSugar 回调时，沿用同一个 `ConfigureExternalServices` 实例追加注册。下面使用应用配置提供的 `connectionString`，按工单编号查询未逻辑删除的工单，并加载工序导航。
 
@@ -98,7 +126,7 @@ var orders = await db.Queryable<WorkOrder>()
 
 需要少数列时，用 `Select(order => new { order.Id, order.NId })` 投影到匿名对象或独立 DTO。SQL Server 查询使用数据库连接和读取权限，OP 业务写入继续通过对应的 Command。已注册的实体、物理表、导航和同表值对象见[实体映射清单](docs/Entity.SqlSugar.md)。
 
-**升级注意**　当前源码将 121 个实体的 205 个值类型属性改为可空，已发布的 `0.1.0-alpha.6` 尚未包含这些变更。使用新源码时，需重新编译调用项目，按[属性清单](docs/Entity.SqlSugar.md#值类型属性的空值处理)检查条件判断、DTO 和赋值。以 `Material.IsCurrent` 为例，完整实体和投影都能保留 `null`、`false`、`true`。只查当前版本可使用 `m.IsCurrent == true`，查未设置的记录用 `m.IsCurrent == null`。OData 使用相同的实体类型，未选择的字段也可能为 `null`。
+`Material.IsCurrent` 在完整实体和投影中都能保留 `null`、`false`、`true` 三种取值。查未设置的记录用 `m.IsCurrent == null`。OData 使用相同的实体类型，未选择的字段也可能为 `null`。
 
 ```csharp
 using Opcenter.Sdk.Librarys.MAT_MS.Entities;
@@ -111,7 +139,7 @@ var materials = await db.Queryable<Material>()
 
 ### 加载 Facets
 
-此功能在当前源码中，已发布的 `0.1.0-alpha.6` 尚未包含。沿用上面的 SqlSugar 客户端，同一个根实体的扩展统一从 `Facets` 读取。下面用工序 ID 和物料编号定位需求，查询返回后再用 LINQ 的 `OfType<T>()` 选取 PICore 扩展。
+沿用上面的 SqlSugar 客户端，同一个根实体的扩展统一从 `Facets` 读取。下面用工序 ID 和物料编号定位需求，查询返回后再用 LINQ 的 `OfType<T>()` 选取 PICore 扩展。
 
 ```csharp
 using System.Linq;
@@ -174,6 +202,37 @@ Command POST 和 OData GET 发送前检查令牌，并随请求发送 `Authoriza
 Token 请求的表单包含 `grant_type=password`、`scope=global`、`username` 和 `password`。SDK 优先使用传入 `HttpClient` 上的 Basic 请求头，其次使用 `OPCENTER_OAUTH_CLIENT_ID` 和 `OPCENTER_OAUTH_CLIENT_SECRET`。默认使用 `Configure` 的用户名、密码，将 `用户名:密码` 的 UTF-8 字节进行 Base64 编码后放入 Basic 请求头。已配置独立 OAuth 客户端的流程见 OP2307《Development and Configuration Guide》§4.6.1。
 
 已有统一认证处理的应用可通过 `httpClient` 传入已配置认证的客户端。
+
+## 检查连接和读取 OData 元数据
+
+**项目事实：** 从 `0.1.0-alpha.8` 起，.NET SDK 的 `OpcenterSdk` 和 `OpcenterODataClient` 都提供以下两个异步方法。先按[配置 OP 地址](#配置-op-地址)建立连接。示例假设目标工厂已发布 `Material` App 和同名实体集合。
+
+```csharp
+using Opcenter.Sdk;
+
+var check = await OpcenterSdk.CheckConnectionAsync("Material", "Material");
+if (!check.Succeeded)
+{
+    Console.WriteLine($"{check.Failure?.Category} {check.Failure?.Suggestion}");
+    return;
+}
+
+Console.WriteLine($"实体集合数 {check.Metadata?.EntityCount}，试读行数 {check.Query?.ReturnedCount}");
+var model = await OpcenterSdk.GetMetadataAsync("Material");
+var entity = model.GetEntity("Material");
+if (entity != null)
+{
+    Console.WriteLine($"{entity.Name} 主键 {string.Join(", ", entity.Keys)}");
+    foreach (var field in entity.Properties)
+        Console.WriteLine($"{field.Name} {field.Type} Nullable={field.Nullable} MaxLength={field.MaxLength}");
+}
+```
+
+- `CheckConnectionAsync(app)` 检查 SDK 令牌获取并实时读取该 App 的 `$metadata`。传入发布集合名 `entity` 后再执行一次 `$top=1`，不跟随续页，不在报告中返回记录。空集合也能通过试读。报告包含各阶段耗时和总耗时，未执行的阶段为 `null`。令牌可以复用，调用方自行认证时 `Authentication` 为空。
+- `GetMetadataAsync(app)` 每次发起独立 GET。按实体集合的发布名调用 `GetEntity`，也可遍历 `EntitySets`、`EntityTypes`、`ComplexTypes`、`EnumTypes`、`Functions` 和 `Actions`。类型保留基类、继承字段、主键、导航属性和可用的长度及精度信息。只读本地文件时可调用 `OpcenterMetadataParser.Parse(app, stream)`，流由调用方关闭。
+- SDK 使用 `Microsoft.OData.Edm 7.23.2` 解析 OData V4 EDMX，兼容两个目标框架，禁用 DTD 和外部实体。缺少实体容器、登录页或无效 XML 会导致 `InvalidDataException`。调用方取消检测时仍抛出取消异常。
+
+**当前证据限制：** 试读成功只证明该账号可以执行本次读取。元数据中的操作声明可能不完整，无法据此确定 Command 权限、业务状态或审批条件。
 
 ## 查询 UMC 目录
 
@@ -261,9 +320,11 @@ var page = await ConfigurationKey.Queryable()
 - `ToList` 与 `ToListAsync` 沿同一实体集的 `@odata.nextLink` 读取后续页。`ToPage` 与 `ToPageAsync` 返回当前页及 `Count`、`NextLink`，`FirstOrDefault` 与 `FirstOrDefaultAsync` 请求最多一条。
 - 复杂集合量词 `Any/All`、枚举字面量和聚合需要核对目标 App 的元数据及服务能力。现场支持的查询可通过原始字符串或字典传入。无法转换的表达式抛出 `NotSupportedException`。
 
-当前源码还提供以下异步查询方法。已发布的 `0.1.0-alpha.6` 尚未包含这些方法。
+下面按物料编号和 ID 排序，分别查询是否有记录、记录总数、第一页和前 20 条记录的指定字段。
 
 ```csharp
+using Opcenter.Sdk.Librarys.MAT_MS.Entities;
+
 var query = Material.Queryable().Where(m => m.IsCurrent == true)
     .OrderBy(m => m.NId).ThenBy(m => m.Id);
 var exists = await query.AnyAsync();
@@ -300,7 +361,7 @@ var result = await ConfigurationKey.Queryable()
 
 ### OData 展开 Facets
 
-当前源码支持通过 `Includes(m => m.Facets)` 展开根实体的扩展，已发布的 `0.1.0-alpha.6` 尚未包含此功能。
+在支持 `Facets` 导航的 App 中，`Includes(m => m.Facets)` 会生成 `$expand=Facets`。
 
 ```csharp
 using Opcenter.Sdk.Librarys.MAT_MS.Entities;
@@ -473,11 +534,13 @@ var result = await OpcenterSdk.InvokeAsync(
 
 ## OData 请求异常
 
-当前源码中，实体查询、Reading Function 和 Command 的 HTTP 非成功响应或传输层 `HttpRequestException` 会抛出其派生类 `OpcenterRequestException`。可通过 `RequestId` 关联事件，读取 `StatusCode`、`ErrorCode`、`ErrorMessage`，传输异常保留在 `InnerException`。原始 `RequestUri` 和 `ResponseBody` 可能包含机密数据，日志应先脱敏。HTTP 成功但 Command 的 `Succeeded` 为 `false` 时仍返回业务结果。取消、获取令牌失败和 UMC 请求保留各自的异常处理。
+实体查询、Reading Function 和 Command 的 HTTP 非成功响应或传输层 `HttpRequestException` 会抛出其派生类 `OpcenterRequestException`。可通过 `RequestId` 关联事件，读取 `StatusCode`、`ErrorCode`、`ErrorMessage`，传输异常保留在 `InnerException`。原始 `RequestUri` 和 `ResponseBody` 可能包含机密数据，日志应先脱敏。HTTP 成功但 Command 的 `Succeeded` 为 `false` 时仍返回业务结果。取消、获取令牌失败和 UMC 请求保留各自的异常处理。
+
+使用 `OpcenterRequestException.Category` 读取错误分类。调用 `OpcenterFailure.FromException(ex, readOnly: true)` 可得到适合向工具返回的分类、HTTP 状态、请求标识和处理建议，不复制原始异常消息、地址或响应正文。只在只读请求中传入 `readOnly: true`。`Retryable` 仅是重试建议。SDK 对使用内置认证的 GET 收到 401 后最多刷新并重试一次，Command 不自动重发。
 
 ## 记录 OData 请求日志
 
-在应用启动时订阅 `OpcenterSdk.RequestSending` 和 `OpcenterSdk.RequestCompleted`。事件默认保留原始地址和正文。下面使用本地源码提供的 `ODataLogRedactor` 脱敏，再交给调用项目已有的 `ILogger`。已发布的 `0.1.0-alpha.6` 包尚未包含此工具。
+在应用启动时订阅 `OpcenterSdk.RequestSending` 和 `OpcenterSdk.RequestCompleted`。事件默认保留原始地址和正文。下面使用 `ODataLogRedactor` 脱敏，再交给调用项目已有的 `ILogger`。
 
 ```csharp
 using Microsoft.Extensions.Logging;
@@ -516,6 +579,12 @@ OpcenterSdk.RequestCompleted += (_, outcome) =>
 
 ## 运行测试
 
+快速验证新接口可仅运行内存 HTTP 用例，覆盖元数据解析、401 刷新、试读、错误分类和脱敏，无需现场凭据。
+
+```powershell
+dotnet test tests/Opcenter.Sdk.Tests/Opcenter.Sdk.Tests.csproj -c Release --filter "FullyQualifiedName~Metadata|FullyQualifiedName~Probe"
+```
+
 **项目事实：** [兼容测试项目](tests/Legacy/Legacy.csproj)只编译离线用例，使用 C# 7.3 调用 `netstandard2.0` 目标程序集。默认宿主是 .NET 6，在具备 .NET Framework 4.7.2 目标包的 Windows 上可用第二条命令同时测试两种宿主。
 
 ```powershell
@@ -525,7 +594,9 @@ dotnet test tests/Legacy/Legacy.csproj -c Release -p:TestNetFramework=true
 
 **通用规则：** 全量回归使用不含真实配置的隔离副本。运行现场测试前应检查本地方法体，尤其是 `OData()` 中是否有写入命令。
 
-从解决方案目录运行 `dotnet test Opcenter.Sdk.sln --configuration Release`。[OpcenterSdkTests.cs](tests/Opcenter.Sdk.Tests/OpcenterSdkTests.cs) 包含离线契约用例和三个集成测试。单独运行时可加 `--filter "FullyQualifiedName=Opcenter.Sdk.Tests.OpcenterSdkTests.UMC"`，将末尾的 `UMC` 换成相应的方法名。
+### 发布版集成测试
+
+发布标签 `v0.1.0-alpha.8` 中的 [OpcenterSdkTests.cs](https://github.com/3012002546/Opcenter.Sdk/blob/v0.1.0-alpha.8/tests/Opcenter.Sdk.Tests/OpcenterSdkTests.cs) 包含三个只读集成测试。运行前请确认本地测试没有加入写入命令。从解决方案目录运行 `dotnet test Opcenter.Sdk.sln --configuration Release`。单独运行时可加 `--filter "FullyQualifiedName=Opcenter.Sdk.Tests.OpcenterSdkTests.UMC"`，将末尾的 `UMC` 换成相应的方法名。
 
 在 `Opcenter.Sdk.sln` 同级目录创建 `appsettings.json`，按需填写以下配置节。示例使用虚构的 OP 地址和 Windows 数据库身份验证。
 
@@ -547,7 +618,7 @@ dotnet test tests/Legacy/Legacy.csproj -c Release -p:TestNetFramework=true
 
 | 测试方法 | 配置节 | 验证内容 |
 |---|---|---|
-| `OData` | `OPCenterAPI` | 自动获取 Token，按 ID 排序分页读取物料，核对存在性、计数、可空字段投影和 `Properties` 归属。 |
+| `OData` | `OPCenterAPI` | 自动获取 Token，查询物料与工单，核对分页、存在性、计数、可空字段投影、`$expand=Facets` 地址以及 `Properties` 和 `Facets` 的物料归属。 |
 | `SqlSugar` | `DBConnectConfigs` | 使用单个 SQL Server 连接，只执行 `SELECT`。构造三种可空布尔值，读取带数量和工序的工单、带属性的物料及带 PICore 标准扩展的工序物料需求，核对导航、数量与 Facet 字段。 |
 | `UMC` | `OPCenterAPI` | 使用同一地址和账号建立独立的 Cookie 会话，读取当前身份、用户及组列表，分别核对一条用户和组的详情。 |
 

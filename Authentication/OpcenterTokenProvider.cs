@@ -93,9 +93,9 @@ internal sealed class OpcenterTokenProvider
         {
             var message = $"Opcenter token request failed with HTTP {(int)response.StatusCode}.";
 #if NETSTANDARD2_0
-            throw new HttpRequestException(message) { Data = { ["StatusCode"] = response.StatusCode } };
+            throw new HttpRequestException(message) { Data = { ["StatusCode"] = response.StatusCode, ["Opcenter.Token"] = true } };
 #else
-            throw new HttpRequestException(message, null, response.StatusCode);
+            throw new HttpRequestException(message, null, response.StatusCode) { Data = { ["Opcenter.Token"] = true } };
 #endif
         }
 

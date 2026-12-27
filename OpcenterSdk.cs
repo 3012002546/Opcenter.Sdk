@@ -179,6 +179,19 @@ public static class OpcenterSdk
         return GetClient().QueryAsync<T>(app, entitySet, query, cancellationToken);
     }
 
+    /// <summary>
+    /// Reads the current OData V4 schema for a single App.
+    /// </summary>
+    public static Task<OpcenterMetadata> GetMetadataAsync(string app, CancellationToken cancellationToken = default)
+        => GetClient().GetMetadataAsync(app, cancellationToken);
+
+    /// <summary>
+    /// Checks the current connection and optionally reads one entity without returning its values.
+    /// </summary>
+    public static Task<OpcenterConnectionResult> CheckConnectionAsync(string app, string? entity = null,
+        CancellationToken cancellationToken = default)
+        => GetClient().CheckConnectionAsync(app, entity, cancellationToken);
+
     internal static Task<OpcenterReadResult<TResponse>> QueryReadingFunctionAsync<TRequest, TResponse>(
         string app,
         string functionName,
