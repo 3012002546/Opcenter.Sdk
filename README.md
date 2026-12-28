@@ -1,6 +1,6 @@
 # Opcenter.Sdk
 
-面向 OP2307 的客户端 SDK，提供 ReferenceData、MasterData 和 OperationalData 的 OData 查询、Command 和 Reading Function。.NET 核心库还支持 UMC 目录查询，可选的 SqlSugar 包提供 SQL Server 读取映射。
+Opcenter 客户端 SDK，提供 ReferenceData、MasterData 和 OperationalData 的 OData 查询、Command 和 Reading Function。.NET 核心库还支持 UMC 目录查询，可选的 SqlSugar 包提供 SQL Server 读取映射。
 
 ## 从哪里开始
 
@@ -8,6 +8,7 @@
 
 | 需求 | 入口 |
 | --- | --- |
+| 查看现场 OData 元数据 | [列出集合与字段](#列出实体集合并查看字段)、[核对字段后查询](#先核对字段再查询数据)、[查看操作声明](#查看-reading-function-和-command-的声明)、[离线解析 EDMX](#离线解析已保存的元数据) |
 | 直接调试 OP 接口 | 双击本地 `js/dist/OpcenterSdkDemo.html`，导入配置或填入 Token。认证后按需选择业务接口，确认执行 Command 可能写入现场 |
 | 在浏览器页面接入 JS | 引用 `js/dist/opcenter.sdk.js` 或 `opcenter.sdk.min.js`，任选一个。编辑器类型提示使用 `opcenter.sdk.d.ts`。参见[构建与使用](docs/跨平台SDK实施计划.md#契约生成与浏览器使用) |
 | 仅在 JS 中添加接口 | 调用 [`client.registerApp`](docs/跨平台SDK实施计划.md#在浏览器运行时注册)，或在调试台的“接口扩展”导入 [JSON 示例](js/demo/site.example.json)。无需重建 SDK |
@@ -60,7 +61,7 @@ dotnet add package Opcenter.Sdk.SqlSugar --version 0.1.0-alpha.8
 
 ## 实体与查询入口
 
-**项目事实：** [实体清单](tests/Opcenter.Sdk.Tests/OP2307.EntitySets.txt)每行对应一个查询入口，依次列出实体的完整 CLR 类型名、SDK 查询属性和 OP2307 发布的 `App/EntitySet`。例如，`Apps.PICoreApp.Materials` 查询 `PICore/MAT_Material`，返回 `Opcenter.Sdk.Librarys.MAT_MS.Entities.Material`。
+**项目事实：** [测试项目](tests/Opcenter.Sdk.Tests)中的 `*.EntitySets.txt` 清单每行对应一个查询入口，依次列出实体的完整 CLR 类型名、SDK 查询属性和对应的 `App/EntitySet`。例如，`Apps.PICoreApp.Materials` 查询 `PICore/MAT_Material`，返回 `Opcenter.Sdk.Librarys.MAT_MS.Entities.Material`。
 
 | 域 | 功能块实体类型 | App 查询入口 |
 |---|---:|---:|
@@ -81,7 +82,7 @@ dotnet add package Opcenter.Sdk.SqlSugar --version 0.1.0-alpha.8
 | App 自有契约 | `Apps/<App>/Contracts/` | `Opcenter.Sdk.Apps.<App>.Contracts` |
 | 功能块与平台的参数、返回值和枚举 | `Librarys/<来源>/` | `Opcenter.Sdk.Librarys.<来源>`，存在不同契约时细分 `Reading`、`Contracts` |
 
-实体按来源功能块定义。同一来源的实体可以从多个 App 查询，每个入口使用该 App 在 OP2307 中实际发布的 EntitySet 名称。下面两个查询都返回同一个 `Material` 类型。
+实体按来源功能块定义。同一来源的实体可以从多个 App 查询，每个入口使用对应 App 的 EntitySet 发布名。下面两个查询都返回同一个 `Material` 类型。
 
 ```csharp
 using Apps = Opcenter.Sdk.Apps;
@@ -199,15 +200,118 @@ OpcenterSdk.Configure("192.0.2.10", username: username, password: password);
 
 Command POST 和 OData GET 发送前检查令牌，并随请求发送 `Authorization: Bearer`。缓存缺失或即将过期时，SDK 复用 `Configure` 的服务器地址向 `/sit-auth/OAuth/Token` 重新取令牌。有效期优先使用服务端的 `expires_in`，缺省时按 500 秒计算。使用 SDK 管理的令牌收到 HTTP 401 时，实体查询和 Reading Function 的 GET 会重新取令牌并重试当前页一次。Command 只使旧令牌失效，不自动重发。由调用方自行管理认证时，SDK 不重试。
 
-Token 请求的表单包含 `grant_type=password`、`scope=global`、`username` 和 `password`。SDK 优先使用传入 `HttpClient` 上的 Basic 请求头，其次使用 `OPCENTER_OAUTH_CLIENT_ID` 和 `OPCENTER_OAUTH_CLIENT_SECRET`。默认使用 `Configure` 的用户名、密码，将 `用户名:密码` 的 UTF-8 字节进行 Base64 编码后放入 Basic 请求头。已配置独立 OAuth 客户端的流程见 OP2307《Development and Configuration Guide》§4.6.1。
+Token 请求的表单包含 `grant_type=password`、`scope=global`、`username` 和 `password`。SDK 优先使用传入 `HttpClient` 上的 Basic 请求头，其次使用 `OPCENTER_OAUTH_CLIENT_ID` 和 `OPCENTER_OAUTH_CLIENT_SECRET`。默认使用 `Configure` 的用户名、密码，将 `用户名:密码` 的 UTF-8 字节进行 Base64 编码后放入 Basic 请求头。独立 OAuth 客户端的配置流程请参阅部署版本对应的《Development and Configuration Guide》。
 
 已有统一认证处理的应用可通过 `httpClient` 传入已配置认证的客户端。
 
 ## 检查连接和读取 OData 元数据
 
-**项目事实：** 从 `0.1.0-alpha.8` 起，.NET SDK 的 `OpcenterSdk` 和 `OpcenterODataClient` 都提供以下两个异步方法。先按[配置 OP 地址](#配置-op-地址)建立连接。示例假设目标工厂已发布 `Material` App 和同名实体集合。
+**项目事实：** 从 `0.1.0-alpha.8` 起，`OpcenterSdk` 和 `OpcenterODataClient` 都提供 `GetMetadataAsync` 和 `CheckConnectionAsync`。在线示例先按[配置 OP 地址](#配置-op-地址)完成一次初始化。只想查看模型时，直接调用 `GetMetadataAsync` 即可。
+
+### 列出实体集合并查看字段
+
+例如，项目要从 `PICore` 查询物料，先确认集合的发布名和可用字段。下面的 .NET 6 示例只请求一次 `PICore/odata/$metadata`，后续遍历和查找都在内存中完成，不读取物料记录。
 
 ```csharp
+using System;
+using System.Linq;
+using Opcenter.Sdk;
+
+const string app = "PICore";
+const string entitySet = "MAT_Material";
+var model = await OpcenterSdk.GetMetadataAsync(app);
+
+foreach (var set in model.EntitySets.OrderBy(s => s.Name))
+    Console.WriteLine($"{set.Name} -> {set.EntityType.Name}");
+
+var entity = model.GetEntity(entitySet);
+if (entity == null)
+{
+    Console.WriteLine($"{app} 的元数据中没有 {entitySet}，请核对上面列出的集合名。");
+    return;
+}
+
+Console.WriteLine($"类型 {entity.Name}，基类 {entity.BaseType ?? "无"}");
+Console.WriteLine($"主键 {string.Join(", ", entity.Keys)}");
+foreach (var p in entity.Properties)
+{
+    Console.WriteLine($"{p.Name} {p.Type} Nullable={p.Nullable} " +
+        $"MaxLength={p.MaxLength} Precision={p.Precision} Scale={p.Scale}");
+}
+
+foreach (var nav in entity.NavigationProperties)
+    Console.WriteLine($"导航 {nav.Name} -> {nav.Type}");
+```
+
+`GetEntity` 按区分大小写的 **EntitySet 发布名** 查找，找不到时返回 `null`。同一个物料类型在不同 App 下的[查询入口](#实体与查询入口)可以使用不同的发布名。接入二开 App 时，先替换 `app`，再从 `model.EntitySets` 中选择现场发布的名称，无需预先定义 C# 实体。
+
+| App | 获取元数据 | 查找物料集合 |
+|---|---|---|
+| Material | `await OpcenterSdk.GetMetadataAsync("Material")` | `model.GetEntity("Material")` |
+| PICore | `await OpcenterSdk.GetMetadataAsync("PICore")` | `model.GetEntity("MAT_Material")` |
+
+`Properties` 包含继承字段，导航属性单独列在 `NavigationProperties`。长度、精度或小数位数为空时，表示未取得对应的具体约束。需要查看完整类型定义时，可遍历 `model.EntityTypes`、`model.ComplexTypes` 和 `model.EnumTypes`。
+
+### 先核对字段再查询数据
+
+接上例，确认当前 App 同时声明了 `Id` 和 `NId` 后，再发出一次业务查询。检查失败时列出缺失字段并停止，避免直接拼出无效的 `$select`。
+
+```csharp
+var select = new[] { "Id", "NId" };
+var missing = select.Except(entity.Properties.Select(p => p.Name), StringComparer.Ordinal).ToArray();
+if (missing.Length > 0)
+{
+    Console.WriteLine($"缺少字段 {string.Join(", ", missing)}");
+    return;
+}
+
+var page = await OpcenterSdk.QueryAsync<System.Text.Json.JsonElement>(
+    app, entitySet, $"$select={string.Join(",", select)}&$top=5");
+if (page.Succeeded)
+    Console.WriteLine($"本页读取 {page.Value.Count} 条记录");
+else
+    Console.WriteLine("查询失败，请核对 OP 返回的业务错误。");
+```
+
+### 查看 Reading Function 和 Command 的声明
+
+以下代码复用第一段的 `model`，只打印 OData Function 和 Action 的名称、绑定方式、参数及返回类型，不执行操作。
+
+```csharp
+void PrintOperation(string kind, OperationMetadata op)
+{
+    var argsText = string.Join(", ", op.Parameters.Select(p => $"{p.Name} {p.Type}"));
+    Console.WriteLine($"{kind} {op.Name}({argsText}) -> {op.ReturnType ?? "void"} IsBound={op.IsBound}");
+}
+
+foreach (var op in model.Functions)
+    PrintOperation("Function", op);
+foreach (var op in model.Actions)
+    PrintOperation("Action", op);
+```
+
+**当前证据限制：** 现场的 `$metadata` 可能只声明部分操作。未列出某个名称时，仍需核对部署的服务接口。已列出的操作也要经过 OP 权限和业务校验。实际调用见[读取函数](#调用-reading-function)和[命令](#调用-command)。
+
+### 离线解析已保存的元数据
+
+已有现场导出的 OData V4 EDMX 文件时，可直接解析，无需配置连接。示例中的 `PICore` 用于标识文件所属 App，流由调用方关闭。
+
+```csharp
+using System;
+using System.IO;
+using Opcenter.Sdk;
+
+using var stream = File.OpenRead("PICore.edmx");
+var model = OpcenterMetadataParser.Parse("PICore", stream);
+Console.WriteLine($"{model.App} 共声明 {model.EntitySets.Count} 个实体集合");
+```
+
+SDK 使用 `Microsoft.OData.Edm 7.23.2` 解析元数据，禁用 DTD 和外部实体。缺少实体容器、收到 HTML 登录页或 XML 格式错误时会抛出 `InvalidDataException`。
+
+### 检查连接并试读一条记录
+
+```csharp
+using System;
 using Opcenter.Sdk;
 
 var check = await OpcenterSdk.CheckConnectionAsync("Material", "Material");
@@ -218,21 +322,11 @@ if (!check.Succeeded)
 }
 
 Console.WriteLine($"实体集合数 {check.Metadata?.EntityCount}，试读行数 {check.Query?.ReturnedCount}");
-var model = await OpcenterSdk.GetMetadataAsync("Material");
-var entity = model.GetEntity("Material");
-if (entity != null)
-{
-    Console.WriteLine($"{entity.Name} 主键 {string.Join(", ", entity.Keys)}");
-    foreach (var field in entity.Properties)
-        Console.WriteLine($"{field.Name} {field.Type} Nullable={field.Nullable} MaxLength={field.MaxLength}");
-}
 ```
 
-- `CheckConnectionAsync(app)` 检查 SDK 令牌获取并实时读取该 App 的 `$metadata`。传入发布集合名 `entity` 后再执行一次 `$top=1`，不跟随续页，不在报告中返回记录。空集合也能通过试读。报告包含各阶段耗时和总耗时，未执行的阶段为 `null`。令牌可以复用，调用方自行认证时 `Authentication` 为空。
-- `GetMetadataAsync(app)` 每次发起独立 GET。按实体集合的发布名调用 `GetEntity`，也可遍历 `EntitySets`、`EntityTypes`、`ComplexTypes`、`EnumTypes`、`Functions` 和 `Actions`。类型保留基类、继承字段、主键、导航属性和可用的长度及精度信息。只读本地文件时可调用 `OpcenterMetadataParser.Parse(app, stream)`，流由调用方关闭。
-- SDK 使用 `Microsoft.OData.Edm 7.23.2` 解析 OData V4 EDMX，兼容两个目标框架，禁用 DTD 和外部实体。缺少实体容器、登录页或无效 XML 会导致 `InvalidDataException`。调用方取消检测时仍抛出取消异常。
+只调用 `CheckConnectionAsync("Material")` 时，SDK 检查令牌获取并实时读取元数据。传入第二个参数后再按集合名执行一次 `$top=1`，不跟随续页，报告只包含条数和诊断信息。空集合也能通过试读。令牌可以复用，调用方自行认证时 `Authentication` 为空。调用方取消检测时仍抛出取消异常。
 
-**当前证据限制：** 试读成功只证明该账号可以执行本次读取。元数据中的操作声明可能不完整，无法据此确定 Command 权限、业务状态或审批条件。
+检测结果不包含模型。随后调用 `GetMetadataAsync` 会再次请求元数据。
 
 ## 查询 UMC 目录
 
@@ -269,15 +363,15 @@ if (selectedGroup is not null)
 
 `UmcRequestException` 保留 HTTP `StatusCode` 和服务返回的 `ResultCode`。登录失败时，`Message` 包含手册定义的原因，例如账号锁定（`2`）、账号禁用（`3`）、用户名或密码错误（`4`）、必须修改密码（`6`）、密码过期（`7`）或账号过期（`39`）。目录权限不足可检查 `336` 或 `338`。会话过期（`48`）后，重新调用 `ConnectAsync` 建立会话。
 
-**项目事实：** 请求与响应依据 OP2307.0001 安装介质中的 UMC 2.9 SP3《UMC Service Layer API Developer Manual》“Common Response Information”“Authentication”“Users”“Groups”“UMC APIs Error Codes”。组详情路径与随附 UMC Web UI 的 `get_group` 调用一致。可通过下方的 [UMC 集成测试](#运行测试)验证目标部署的登录和目录查询。
+**项目事实：** 请求与响应依据 UMC 2.9 SP3《UMC Service Layer API Developer Manual》“Common Response Information”“Authentication”“Users”“Groups”“UMC APIs Error Codes”。组详情路径与随附 UMC Web UI 的 `get_group` 调用一致。可通过下方的 [UMC 集成测试](#运行测试)验证目标部署的登录和目录查询。
 
 ## OData 查询
 
 `QueryableEntity<TEntity>` 继承 `EntityBase`，查询目标也须继承 `EntityBase` 并声明所属 App。`ConfigurationKey` 通过 `Entity<ConfigurationKey>` 保留完整的实体系统字段，仍可直接用 `ConfigurationKey.Queryable()`。所有调用共用 `OpcenterSdk.Configure` 设置的连接和 Token。
 
-SDK 的 22 个 ReferenceData 实体均采用这个模式。`Configuration_RF` 使用 `Configuration`，`UDM_RF` 使用 `Reference`，`ProductionContext_RF` 使用 `PICore`。App 与实体名称已和相应的 OP2307 App 读取模型核对。
+SDK 的 22 个 ReferenceData 实体均采用这个模式。`Configuration_RF` 使用 `Configuration`，`UDM_RF` 使用 `Reference`，`ProductionContext_RF` 使用 `PICore`。App 与实体名称已和对应 App 的读取模型核对。
 
-**项目事实：** `Opcenter.Sdk.Librarys.MAT_MS.Entities` 中的 `Material`、`MaterialGroup`、`MaterialProperty`、`MaterialTemplate`、`MaterialTemplateProperty` 默认查询 `Material` App。字段及导航关系依据 OP2307 的 *MAT_MS Reference Guide*、*Material App Reference Guide* 的 `Entities` 和 `OP2307_Code_19of21` 的 `DataModel/ReadingModel`。属性类型枚举依据 *UDM_RF Reference Guide* 的 `SupportedTypes`。
+**项目事实：** `Opcenter.Sdk.Librarys.MAT_MS.Entities` 中的 `Material`、`MaterialGroup`、`MaterialProperty`、`MaterialTemplate`、`MaterialTemplateProperty` 默认查询 `Material` App。字段及导航关系依据 *MAT_MS Reference Guide*、*Material App Reference Guide* 的 `Entities` 和发布模型中的 `DataModel/ReadingModel`。属性类型枚举依据 *UDM_RF Reference Guide* 的 `SupportedTypes`。
 
 ```csharp
 using Opcenter.Sdk.Librarys.Configuration_RF.Entities;
@@ -528,7 +622,7 @@ var result = await OpcenterSdk.InvokeAsync(
 - **项目事实：** `InvokeAsync` 保留 OP 的 `Succeeded` 和 `Error`。有专用输出的 Command 提供对应的响应类型。可选空值从请求体省略，SDK 对每次调用发出一次 POST。
 - **项目事实：** `OpcenterRequest<T>` 提供 Command 的 `command` 请求包装。响应共同继承 `OpcenterResponse`。`CommandResponse` 保留执行诊断，`OpcenterReadResult<T>` 表示 OData 集合、分页和读取错误。
 - **项目事实：** `Search.Response` 提供关联后续搜索结果的 `RequestId`。
-- **当前证据限制：** ReferenceData 的 79 个 Command 来自 OP2307 App 公开清单。集成测试不执行 Command，实际可用接口与调用权限以目标工厂的 `$openapi` 和现场授权为准。
+- **当前证据限制：** ReferenceData 的 79 个 Command 来自各 App 的公开命令清单。集成测试不执行 Command，实际可用接口与调用权限以目标工厂的 `$openapi` 和现场授权为准。
 
 自定义 App 的公开 Command 可使用 `new CommandEndpoint<TRequest, TResponse>(app, name)` 定义端点，再通过同一个 `InvokeAsync` 调用。请求和响应类型按该 App 的 `$openapi` 定义。
 
