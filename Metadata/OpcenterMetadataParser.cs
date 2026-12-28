@@ -36,12 +36,16 @@ public static class OpcenterMetadataParser
                 if (!entities.TryGetValue(set.EntityType().FullName(), out var type)) throw InvalidMetadata();
                 return new EntitySetMetadata(set.Name, type);
             }).ToArray();
+            var imports = model.EntityContainer.Elements.OfType<IEdmOperationImport>()
+                .ToLookup(i => i.Operation, i => i.Name);
+            OperationMetadata Published(IEdmOperation op) =>
+                Operation(op) with { Imports = imports[op].ToArray() };
             return new OpcenterMetadata(app, sets, entities.Values.ToArray(),
                 elements.OfType<IEdmComplexType>().Select(Describe).ToArray(),
                 elements.OfType<IEdmEnumType>().Select(e => new EnumMetadata(e.FullName(),
                     e.Members.ToDictionary(m => m.Name, m => m.Value.Value))).ToArray(),
-                elements.OfType<IEdmFunction>().Select(Operation).ToArray(),
-                elements.OfType<IEdmAction>().Select(Operation).ToArray());
+                elements.OfType<IEdmFunction>().Select(Published).ToArray(),
+                elements.OfType<IEdmAction>().Select(Published).ToArray());
         }
         catch (Exception ex) when (ex is XmlException or ArgumentException or InvalidOperationException or FormatException)
         {

@@ -31,7 +31,7 @@ public sealed class UmcClient : IDisposable
     }
 
     /// <summary>
-    /// Signs in to the UMC Service Layer on the server set by <see cref="OpcenterSdk.Configure"/>.
+    /// Signs in to the UMC Service Layer on the server set by <see cref="OpcenterSdk.Configure(string,string,HttpClient,string,string)"/>.
     /// </summary>
     /// <param name="username">
     /// The UMC user name.

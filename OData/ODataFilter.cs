@@ -6,23 +6,35 @@ using System.Text.Json.Serialization;
 
 namespace Opcenter.Sdk;
 
-internal static class ODataFilter
+internal sealed class ODataFilter
 {
-    internal static string Translate(Expression expression, ParameterExpression entity)
+    private readonly ParameterExpression _entity;
+    private readonly List<DynamicField>? _fields;
+
+    private ODataFilter(ParameterExpression entity, List<DynamicField>? fields)
+    {
+        _entity = entity;
+        _fields = fields;
+    }
+
+    internal static string Translate(Expression expression, ParameterExpression entity, List<DynamicField>? fields = null)
+        => new ODataFilter(entity, fields).Translate(expression);
+
+    private string Translate(Expression expression)
     {
         return expression switch
         {
-            BinaryExpression binary => TranslateBinary(binary, entity),
+            BinaryExpression binary => TranslateBinary(binary),
             UnaryExpression { NodeType: ExpressionType.Not, Method: null } unary =>
-                $"not ({Translate(unary.Operand, entity)})",
+                $"not ({Translate(unary.Operand)})",
             UnaryExpression { NodeType: ExpressionType.Convert, Method: null } unary
-                when Nullable.GetUnderlyingType(unary.Type) == unary.Operand.Type => Translate(unary.Operand, entity),
+                when Nullable.GetUnderlyingType(unary.Type) == unary.Operand.Type => Translate(unary.Operand),
             // The compiler inserts decimal.op_Implicit for integer literals in quantity comparisons.
             UnaryExpression { NodeType: ExpressionType.Convert, Method.Name: "op_Implicit" } unary
                 when unary.Method.DeclaringType == typeof(decimal) && unary.Type == typeof(decimal)
-                => Translate(unary.Operand, entity),
-            MethodCallExpression call => TranslateMethod(call, entity),
-            MemberExpression member => TranslateMember(member, entity),
+                => Translate(unary.Operand),
+            MethodCallExpression call => TranslateMethod(call),
+            MemberExpression member => TranslateMember(member),
             ConstantExpression constant => FormatLiteral(constant.Value),
             _ => throw Unsupported(expression)
         };
@@ -33,7 +45,7 @@ internal static class ODataFilter
         return $"'{value.Replace("'", "''")}'";
     }
 
-    private static string TranslateBinary(BinaryExpression expression, ParameterExpression entity)
+    private string TranslateBinary(BinaryExpression expression)
     {
         var operation = expression.NodeType switch
         {
@@ -58,7 +70,7 @@ internal static class ODataFilter
                 operand = conversion.Operand;
             }
 
-            var text = Translate(operand, entity);
+            var text = Translate(operand);
             return !logical && operand is BinaryExpression { NodeType: not (ExpressionType.AndAlso or ExpressionType.OrElse) }
                 ? $"({text})" : text;
         }
@@ -69,40 +81,47 @@ internal static class ODataFilter
         return logical ? $"({comparison})" : comparison;
     }
 
-    private static string TranslateMethod(MethodCallExpression call, ParameterExpression entity)
+    private string TranslateMethod(MethodCallExpression call)
     {
+        if (_fields != null && call.Object == _entity)
+        {
+            var field = DynamicField.From(call, _entity);
+            _fields.Add(field);
+            return field.Name;
+        }
+
         if (call.Method.DeclaringType == typeof(string))
         {
-            return TranslateStringMethod(call, entity);
+            return TranslateStringMethod(call);
         }
 
         if (call.Method.DeclaringType == typeof(Enumerable) && call.Method.Name == nameof(Enumerable.Contains)
             && call.Arguments.Count == 2)
         {
-            return TranslateMembership(call.Arguments[0], call.Arguments[1], entity);
+            return TranslateMembership(call.Arguments[0], call.Arguments[1]);
         }
 
         if (call.Object is not null && call.Method.DeclaringType is { IsGenericType: true } listType
             && listType.GetGenericTypeDefinition() == typeof(List<>) && call.Method.Name == nameof(List<int>.Contains))
         {
-            return TranslateMembership(call.Object, call.Arguments[0], entity);
+            return TranslateMembership(call.Object, call.Arguments[0]);
         }
 
         throw Unsupported(call);
     }
 
-    private static string TranslateStringMethod(MethodCallExpression call, ParameterExpression entity)
+    private string TranslateStringMethod(MethodCallExpression call)
     {
         if (call.Object is null)
         {
             if (call.Method.Name == nameof(string.Equals) && call.Arguments.Count == 2)
             {
-                return $"({Translate(call.Arguments[0], entity)} eq {Translate(call.Arguments[1], entity)})";
+                return $"({Translate(call.Arguments[0])} eq {Translate(call.Arguments[1])})";
             }
 
             if (call.Method.Name is nameof(string.IsNullOrEmpty) or nameof(string.IsNullOrWhiteSpace))
             {
-                var value = Translate(call.Arguments[0], entity);
+                var value = Translate(call.Arguments[0]);
                 var text = call.Method.Name == nameof(string.IsNullOrWhiteSpace) ? $"trim({value})" : value;
                 return $"({value} eq null or {text} eq '')";
             }
@@ -124,15 +143,15 @@ internal static class ODataFilter
             _ => throw Unsupported(call)
         };
 
-        var instance = Translate(call.Object, entity);
+        var instance = Translate(call.Object);
         return function is null
-            ? $"({instance} eq {Translate(call.Arguments[0], entity)})"
-            : $"{function}({string.Join(",", call.Arguments.Select(argument => Translate(argument, entity)).Prepend(instance))})";
+            ? $"({instance} eq {Translate(call.Arguments[0])})"
+            : $"{function}({string.Join(",", call.Arguments.Select(argument => Translate(argument)).Prepend(instance))})";
     }
 
-    private static string TranslateMembership(Expression source, Expression item, ParameterExpression entity)
+    private string TranslateMembership(Expression source, Expression item)
     {
-        var property = Translate(item, entity);
+        var property = Translate(item);
         var literals = ReadList(source).Select(FormatLiteral).Distinct(StringComparer.Ordinal).ToArray();
         return literals.Length == 0 ? "false" : $"({string.Join(" or ", literals.Select(value => $"{property} eq {value}"))})";
     }
@@ -153,24 +172,24 @@ internal static class ODataFilter
         throw Unsupported(source);
     }
 
-    private static string TranslateMember(MemberExpression member, ParameterExpression entity)
+    private string TranslateMember(MemberExpression member)
     {
         if (member.Expression is { } instance)
         {
             if (Nullable.GetUnderlyingType(instance.Type) is not null)
             {
                 return member.Member.Name == nameof(Nullable<int>.HasValue)
-                    ? $"({Translate(instance, entity)} ne null)"
-                    : Translate(instance, entity);
+                    ? $"({Translate(instance)} ne null)"
+                    : Translate(instance);
             }
 
             if (GetMemberFunction(member) is { } function)
             {
-                return $"{function}({Translate(instance, entity)})";
+                return $"{function}({Translate(instance)})";
             }
         }
 
-        return GetPropertyPath(member, entity) ?? FormatLiteral(ReadValue(member));
+        return GetPropertyPath(member, _entity) ?? FormatLiteral(ReadValue(member));
     }
 
     private static string? GetMemberFunction(MemberExpression member)
@@ -253,7 +272,7 @@ internal static class ODataFilter
         };
     }
 
-    private static string FormatLiteral(object? value)
+    internal static string FormatLiteral(object? value)
     {
         return value switch
         {

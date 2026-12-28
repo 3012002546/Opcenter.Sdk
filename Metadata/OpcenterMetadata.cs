@@ -22,7 +22,13 @@ public sealed record EntitySetMetadata(string Name, EntityMetadata EntityType);
 /// An OData function or action declaration, not proof of a callable OP endpoint.
 /// </summary>
 public sealed record OperationMetadata(string Name, bool IsBound, IReadOnlyList<PropertyMetadata> Parameters,
-    string? ReturnType);
+    string? ReturnType)
+{
+    /// <summary>
+    /// The names exposed by the entity container for this particular overload.
+    /// </summary>
+    public IReadOnlyList<string> Imports { get; init; } = Array.Empty<string>();
+}
 
 /// <summary>
 /// A named enumeration with its member names and numeric values.

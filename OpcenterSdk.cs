@@ -6,7 +6,7 @@ namespace Opcenter.Sdk;
 /// <summary>
 /// Configures the shared Opcenter connection for OData queries and commands.
 /// </summary>
-public static class OpcenterSdk
+public static partial class OpcenterSdk
 {
     private static readonly HttpClient DefaultHttpClient = new(CreateHandler());
 
@@ -79,6 +79,10 @@ public static class OpcenterSdk
         HttpClient? httpClient = null,
         string? username = null,
         string? password = null)
+        => ConfigureCore(serverAddress, plantId, httpClient, username, password, new OpcenterOptions());
+
+    private static void ConfigureCore(string serverAddress, string? plantId, HttpClient? httpClient,
+        string? username, string? password, OpcenterOptions options)
     {
         ArgumentNullException.ThrowIfNull(serverAddress);
 
@@ -120,8 +124,10 @@ public static class OpcenterSdk
             tokenProvider = new OpcenterTokenProvider(transport, applicationRoot, username!, password!);
         }
 
-        Volatile.Write(ref _client, new OpcenterODataClient(transport, applicationRoot, tokenProvider,
-            requiresSdkToken: httpClient is null));
+        var client = new OpcenterODataClient(transport, applicationRoot, tokenProvider,
+            requiresSdkToken: httpClient is null);
+        client.SetDiscoveryOptions(options);
+        Volatile.Write(ref _client, client);
     }
 
     /// <summary>

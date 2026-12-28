@@ -280,6 +280,449 @@ public sealed class OpcenterSdkTests : IDisposable
         }
     }
 
+    private const string DiscoveryEdm = @"<edmx:Edmx Version='4.0' xmlns:edmx='http://docs.oasis-open.org/odata/ns/edmx'>
+  <edmx:DataServices>
+    <Schema Namespace='Demo' Alias='D' xmlns='http://docs.oasis-open.org/odata/ns/edm'>
+      <EntityType Name='Item'>
+        <Key><PropertyRef Name='Id'/></Key>
+        <Property Name='Id' Type='Edm.Guid' Nullable='false'/>
+        <Property Name='Code' Type='Edm.String' MaxLength='40'/>
+        <NavigationProperty Name='Parts' Type='Collection(D.Item)'/>
+      </EntityType>
+      <ComplexType Name='Line'><Property Name='Key' Type='Edm.String' MaxLength='6' Nullable='false'/></ComplexType>
+      <ComplexType Name='Input'>
+        <Property Name='Lines' Type='Collection(D.Line)'/>
+        <Property Name='Active' Type='Edm.Boolean' Nullable='false'/>
+        <Property Name='Count' Type='Edm.Int32'/>
+        <Property Name='Note' Type='Edm.String'/>
+        <Property Name='ActiveFlag0' Type='Edm.Boolean'/>
+      </ComplexType>
+      <ComplexType Name='Filter'><Property Name='Text' Type='Edm.String' Nullable='false'/></ComplexType>
+      <Function Name='Find'><Parameter Name='function' Type='D.Filter'/><ReturnType Type='Collection(D.Item)'/></Function>
+      <Action Name='Internal'><Parameter Name='command' Type='D.Input'/></Action>
+      <EntityContainer Name='App'>
+        <EntitySet Name='Items' EntityType='D.Item'/>
+        <ActionImport Name='PostItems' Action='D.Internal'/>
+        <FunctionImport Name='FindItems' Function='D.Find'/>
+      </EntityContainer>
+    </Schema>
+  </edmx:DataServices>
+</edmx:Edmx>";
+
+    private const string DiscoveryApi = @"{
+        'openapi':'3.0.3','info':{'title':'example','version':'1'},
+        'components':{'schemas':{'Line':{'type':'object','properties':{'Key':{'type':'string','maxLength':6}},
+            'required':['Key']}}},
+        'paths':{'/Shop/odata/PostItems':{'post':{
+            'summary':'sample',
+            'requestBody':{'content':{'application/json':{'schema':{
+                'properties':{'command':{'type':'object','properties':{
+                    'Active':{'type':'boolean'},'Count':{'type':'integer'},'Note':{'type':'string'},
+                    'Lines':{'type':'array','items':{'$ref':'#/components/schemas/Line'}}
+                }}},'required':['Active','Lines']
+            }}}},
+            'responses':{'200':{'content':{'application/json':{'schema':{
+                'properties':{'Succeeded':{'type':'boolean'}}
+            }}}}}
+        }}}
+    }";
+
+    private sealed class DiscoveryServer : HttpMessageHandler
+    {
+        internal string Edm = DiscoveryEdm;
+        internal string Api = DiscoveryApi.Replace('\'', '"');
+        internal string Solution;
+        internal string CommandResponse = "{\"Succeeded\":true,\"Id\":42}";
+        internal int Reads, Writes;
+        internal HttpStatusCode Status = HttpStatusCode.OK;
+        internal HttpStatusCode ApiStatus = HttpStatusCode.OK;
+        internal string Body, Last, Query;
+        internal bool Timeout;
+        internal bool Pause;
+        internal TaskCompletionSource<bool> Resume = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Last = request.RequestUri.AbsolutePath;
+            if (request.Method == HttpMethod.Post)
+            {
+                Interlocked.Increment(ref Writes);
+                Body = await request.Content.ReadAsStringAsync();
+                if (Timeout) throw new TaskCanceledException();
+                var result = Json(CommandResponse);
+                result.StatusCode = Status;
+                return result;
+            }
+
+            Interlocked.Increment(ref Reads);
+            if (Pause) await Resume.Task;
+            if (Last.Contains("/Broken/")) return new HttpResponseMessage(HttpStatusCode.Forbidden);
+            if (Last.EndsWith("/$metadata")) return Json(Edm);
+            if (Last.EndsWith("/$openapi"))
+            {
+                if (ApiStatus != HttpStatusCode.OK) return new HttpResponseMessage(ApiStatus);
+                return Json(Last.EndsWith("/Application/$openapi") && Solution != null ? Solution : Api);
+            }
+            var query = request.RequestUri.Query;
+            if (query.Contains("skiptoken")) return Json("{\"value\":[{\"Code\":\"B\"}]}");
+            Query = Uri.UnescapeDataString(query);
+            return Json("{\"@odata.count\":2,\"@odata.nextLink\":\"?$skiptoken=two\",\"value\":[{\"Code\":\"A\",\"Optional\":null,\"Parts\":[],\"Info\":{\"N\":1}}]}");
+        }
+    }
+
+    [Fact]
+    public async Task DiscoveryAllLoadsTheSummaryOnceAndReportsPartialFailuresWithoutDiscardingGoodApps()
+    {
+        var server = new DiscoveryServer();
+        server.Solution = server.Api.Replace("\"paths\":{", "\"paths\":{\"/Broken/odata/Run\":{\"post\":{}},");
+        using (var http = new HttpClient(server))
+        {
+            OpcenterSdk.Configure("demo.invalid", "Plant 1", http);
+            var report = await OpcenterSdk.InitializeAsync();
+            Assert.Equal(3, server.Reads);
+            Assert.Equal(2, report.Apps.Count);
+            Assert.Equal("Broken", Assert.Single(report.Issues).App);
+            Assert.NotNull(report.GetCommand("Broken", "Run").Issue);
+            Assert.Null(report.GetCommand("Shop", "PostItems").Issue);
+            server.Solution = server.Api;
+            await OpcenterSdk.RefreshAsync();
+            Assert.Single(OpcenterSdk.Catalog.Apps);
+            Assert.Equal(5, server.Reads);
+            await OpcenterSdk.DiscoverAllAsync();
+            Assert.Equal(5, server.Reads);
+            server.ApiStatus = HttpStatusCode.ServiceUnavailable;
+            var failed = await OpcenterSdk.RefreshAsync();
+            Assert.Null(Assert.Single(failed.Issues).App);
+            Assert.Empty(failed.Apps);
+            Assert.Single(OpcenterSdk.Catalog.Apps);
+            OpcenterSdk.Configure("demo.invalid", "Plant 2", http);
+            Assert.Empty(OpcenterSdk.Catalog.Apps);
+        }
+    }
+
+    [Fact]
+    public async Task DynamicCallsKeepIdentityAndReadOnlyAppsSeparateFromTheSolutionInventory()
+    {
+        var handler = new DiscoveryServer { ApiStatus = HttpStatusCode.NotFound };
+        using (var http = new HttpClient(handler))
+        {
+            OpcenterSdk.Configure("demo.invalid", httpClient: http);
+            var record = await OpcenterSdk.Queryable("Shop", "Items").FirstOrDefaultAsync();
+            Assert.Equal("A", record.Get<string>("Code"));
+            Assert.Equal(3, handler.Reads);
+            Assert.Equal("Shop", Assert.Single(OpcenterSdk.Catalog.Apps).Key);
+            Assert.Equal(ContractStatus.Unverifiable,
+                (await OpcenterSdk.CheckContractAsync("Shop", "PostItems", "known")).Status);
+            OpcenterSdk.Configure("demo.invalid", httpClient: http, username: "second", password: "mock");
+            Assert.Empty(OpcenterSdk.Catalog.Apps);
+            Assert.Equal(5, handler.Reads);
+            Assert.Equal(0, handler.Writes);
+        }
+    }
+
+    [Fact]
+    public async Task DiscoveryScopesIsolateAppsRefreshAndClearWithoutBackgroundRequests()
+    {
+        var handler = new DiscoveryServer();
+        using (var http = new HttpClient(handler))
+        {
+            OpcenterSdk.Configure(o => { o.ServerAddress = "demo.invalid"; o.HttpClient = http; });
+            Assert.Empty(OpcenterSdk.Catalog.Apps);
+            Assert.Equal(0, handler.Reads);
+            var all = await OpcenterSdk.InitializeAsync();
+            Assert.Empty(all.Issues);
+            Assert.Single(all.Apps);
+            Assert.Equal(2, handler.Reads);
+            Assert.Equal("Demo.Internal", all.GetCommand("Shop", "PostItems").Operations.Single().Name);
+            Assert.Equal("FindItems", Assert.Single(all.ReadingFunctions).Name);
+            Assert.Null(all.Commands.Single().Issue);
+            Assert.Equal(3, all.CompareWithBuiltIn().Count());
+            await OpcenterSdk.RefreshAsync();
+            Assert.Equal(4, handler.Reads);
+            OpcenterSdk.Configure(o =>
+            {
+                o.ServerAddress = "demo.invalid";
+                o.HttpClient = http;
+                o.LoadMode = AppLoadMode.Specified;
+                o.Apps = new[] { "Shop", "Shop", "Broken" };
+            });
+            Assert.Empty(OpcenterSdk.Catalog.Apps);
+            var specified = await OpcenterSdk.InitializeAsync();
+            Assert.Equal(2, specified.Apps.Count);
+            Assert.Equal(2, specified.Issues.Count);
+            Assert.All(specified.Issues, issue => Assert.Equal(OpcenterErrorCategory.Forbidden, issue.Failure.Category));
+            Assert.Single(OpcenterSdk.Catalog.Apps);
+            Assert.Equal(8, handler.Reads);
+            var refresh = await OpcenterSdk.RefreshAsync();
+            Assert.Equal(2, refresh.Apps.Count);
+            Assert.Equal(12, handler.Reads);
+            await OpcenterSdk.LoadAppAsync("Shop");
+            OpcenterSdk.ClearCache("Shop");
+            Assert.Empty(OpcenterSdk.Catalog.Apps);
+            Assert.Equal(12, handler.Reads);
+            OpcenterSdk.Configure(o =>
+            {
+                o.ServerAddress = "demo.invalid";
+                o.HttpClient = http;
+                o.LoadMode = AppLoadMode.OnDemand;
+            });
+            await OpcenterSdk.InitializeAsync();
+            await OpcenterSdk.RefreshAsync();
+            Assert.Equal(12, handler.Reads);
+            handler.Pause = true;
+            var requests = Enumerable.Range(0, 6).Select(i => OpcenterSdk.LoadAppAsync("Shop")).ToArray();
+            handler.Resume.SetResult(true);
+            await Task.WhenAll(requests);
+            Assert.Equal(14, handler.Reads);
+            await OpcenterSdk.RefreshAsync();
+            Assert.Equal(16, handler.Reads);
+            OpcenterSdk.ClearCache();
+            Assert.Empty(OpcenterSdk.Catalog.Apps);
+            Assert.Equal(16, handler.Reads);
+            OpcenterSdk.Configure(o =>
+            {
+                o.ServerAddress = "demo.invalid";
+                o.HttpClient = http;
+                o.CacheDuration = TimeSpan.Zero;
+            });
+            await OpcenterSdk.LoadAppAsync("Shop");
+            await OpcenterSdk.LoadAppAsync("Shop");
+            Assert.Equal(20, handler.Reads);
+        }
+    }
+
+    [Fact]
+    public async Task DiscoveryVersionsFollowOnlyReferencedTypesAndNeverValidateWithStaleDocuments()
+    {
+        var server = new DiscoveryServer();
+        using (var client = new HttpClient(server))
+        {
+            OpcenterSdk.Configure("demo.invalid", httpClient: client);
+            var first = await OpcenterSdk.DiscoverAsync("Shop");
+            var expected = first.GetCommand("Shop", "PostItems").ContractVersion;
+            server.Edm = server.Edm.Replace("MaxLength='40'", "MaxLength='20'");
+            server.Api = server.Api.Replace("sample", "updated").Replace("\"Active\",\"Lines\"", "\"Lines\",\"Active\"")
+                .Replace("\"type\":\"string\",\"maxLength\":6", "\"maxLength\":6,\"type\":\"string\"");
+            var check = await OpcenterSdk.CheckContractAsync("Shop", "PostItems", expected);
+            Assert.Equal(ContractStatus.Unchanged, check.Status);
+            var second = OpcenterSdk.Catalog;
+            Assert.NotEqual(first.CatalogVersion, second.CatalogVersion);
+            Assert.DoesNotContain(first.Compare(second), d => d.Kind == ContractKind.Command);
+            server.Edm = server.Edm.Replace("MaxLength='6'", "MaxLength='7'");
+            Assert.Equal(ContractStatus.Changed, (await OpcenterSdk.CheckContractAsync("Shop", "PostItems", expected)).Status);
+            Assert.Contains(second.Compare(OpcenterSdk.Catalog), d => d.Path == "Demo.Line.Key");
+            var current = OpcenterSdk.Catalog.GetCommand("Shop", "PostItems").ContractVersion;
+            server.Api = server.Api.Replace("\"maxLength\":6", "\"maxLength\":5");
+            Assert.Equal(ContractStatus.Changed, (await OpcenterSdk.CheckContractAsync("Shop", "PostItems", current)).Status);
+            Assert.Equal(ContractStatus.Missing, (await OpcenterSdk.CheckContractAsync("Shop", "Deleted", current)).Status);
+            server.ApiStatus = HttpStatusCode.ServiceUnavailable;
+            var cached = OpcenterSdk.Catalog.CatalogVersion;
+            Assert.Equal(ContractStatus.Unverifiable, (await OpcenterSdk.CheckContractAsync("Shop", "PostItems", current)).Status);
+            Assert.Equal(cached, OpcenterSdk.Catalog.CatalogVersion);
+            await Assert.ThrowsAsync<InvalidDataException>(() => OpcenterSdk.CallCommandAsync(
+                "Shop", "PostItems", new { Active = true, Lines = new object[0] }));
+            Assert.Equal(0, server.Writes);
+        }
+    }
+
+    [Fact]
+    public async Task DynamicQueryValidatesFieldsProjectsAndFollowsSameCollectionPages()
+    {
+        var server = new DiscoveryServer();
+        using (var client = new HttpClient(server))
+        {
+            OpcenterSdk.Configure("demo.invalid", httpClient: client);
+            var rows = await OpcenterSdk.Queryable("Shop", "Items").Where("Code", "O'Brien")
+                .Includes("Parts").Select(item => new { Code = item.Get<string>("Code") }).Take(2).ToListAsync();
+            Assert.Equal(new[] { "A", "B" }, rows.Select(r => r.Code));
+            Assert.Contains("$filter=Code eq 'O''Brien'", server.Query);
+            Assert.Contains("$expand=Parts", server.Query);
+            Assert.Contains("$select=Code", server.Query);
+            var row = await OpcenterSdk.Queryable("Shop", "Items").FirstOrDefaultAsync();
+            Assert.True(row.Contains("Optional"));
+            Assert.Null(row.Get<string>("Optional"));
+            Assert.Throws<JsonException>(() => row.Get<int>("Optional"));
+            Assert.False(row.TryGet<int>("Missing", out _));
+            Assert.Empty(row.GetList("Parts"));
+            Assert.Equal(1, row.GetObject("Info").Get<int>("N"));
+            var reads = server.Reads;
+            await Assert.ThrowsAsync<ArgumentException>(() => OpcenterSdk.Queryable("Shop", "Items").Select("Unknown").ToListAsync());
+            await Assert.ThrowsAsync<ArgumentException>(() => OpcenterSdk.Queryable("Shop", "Items").Includes("Code").ToListAsync());
+            await Assert.ThrowsAsync<ArgumentException>(() => OpcenterSdk.LoadAppAsync("../Shop"));
+            Assert.Equal(reads, server.Reads);
+            var page = await OpcenterSdk.CallReadingFunctionAsync("Shop", "FindItems",
+                new System.Collections.Generic.Dictionary<string, object> { { "Text", "x" } });
+            Assert.Equal(2L, page.Count);
+            Assert.Equal("A", page.Value.Single().Get<string>("Code"));
+            Assert.EndsWith("/FindItems(function=@x)", server.Last);
+            Assert.Contains("@x={\"Text\":\"x\"}", server.Query);
+            await Assert.ThrowsAsync<ArgumentException>(() => OpcenterSdk.CallReadingFunctionAsync("Shop", "FindItems", new { Text = "x" }, "@x=other"));
+        }
+    }
+
+    [Fact]
+    public async Task DynamicPredicatesPreserveGroupsEscapingAndOrderingThroughProjection()
+    {
+        var server = new DiscoveryServer();
+        server.Edm = server.Edm.Replace("<NavigationProperty Name='Parts'",
+            "<Property Name='Active' Type='Edm.Boolean'/><Property Name='Count' Type='Edm.Int32'/>" +
+            "<NavigationProperty Name='Parts'");
+        using (var client = new HttpClient(server))
+        {
+            OpcenterSdk.Configure("demo.invalid", httpClient: client);
+            var keyword = "O'Brien & Co";
+            var codes = new[] { "A", "B's", "A" };
+            var rows = await OpcenterSdk.Queryable("Shop", "Items")
+                .Where(s => (s.Get<string>("Code").Contains(keyword) || s.Get<string>("Code").StartsWith("A"))
+                         && s.Get<bool?>("Active") == true)
+                .WhereIF(false, s => s.Get<string>("Ignored") == "skip")
+                .WhereIF(codes.Length > 0, s => codes.Contains(s.Get<string>("Code")))
+                .Where(s => s.Get<int?>("Count") >= 2 && s.Get<int?>("Count") < 10)
+                .OrderByDescending(s => s.Get<int?>("Count"))
+                .Select(s => new { Name = s.Get<string>("Code") })
+                .Take(2).ToListAsync();
+
+            Assert.Equal(new[] { "A", "B" }, rows.Select(r => r.Name));
+            Assert.Contains("$filter=(((contains(Code,'O''Brien & Co') or startswith(Code,'A')) and Active eq true))" +
+                " and ((Code eq 'A' or Code eq 'B''s')) and ((Count ge 2 and Count lt 10))", server.Query);
+            Assert.Contains("$orderby=Count desc", server.Query);
+            Assert.Contains("$select=Code", server.Query);
+            Assert.DoesNotContain("Ignored", server.Query);
+
+            await OpcenterSdk.Queryable("Shop", "Items")
+                .Where("Code", "A").Where("Code ne 'B'")
+                .Where(s => s.Get<bool?>("Active") != null && !s.Get<string>("Code").EndsWith("Z"))
+                .OrderByDescending(s => s.Get<Guid>("Id")).OrderBy(s => s.Get<string>("Code"))
+                .FirstOrDefaultAsync();
+            Assert.Contains("$filter=(Code eq 'A') and (Code ne 'B') and ((Active ne null and not (endswith(Code,'Z'))))", server.Query);
+            Assert.Contains("$orderby=Code", server.Query);
+            Assert.DoesNotContain("desc", server.Query);
+        }
+    }
+
+    [Fact]
+    public async Task DynamicPredicatesRejectUnknownFieldsAndInvalidTypesBeforeReadingRows()
+    {
+        var server = new DiscoveryServer();
+        using (var client = new HttpClient(server))
+        {
+            OpcenterSdk.Configure("demo.invalid", httpClient: client);
+            await OpcenterSdk.DiscoverAsync("Shop");
+            var reads = server.Reads;
+            var field = "Code";
+            var query = OpcenterSdk.Queryable("Shop", "Items");
+            Assert.Throws<NotSupportedException>(() => query.Where(s => s.Get<string>(field) == "A"));
+            Assert.Throws<NotSupportedException>(() => query.OrderBy(s => s.Get<string>("Code").ToLower()));
+            Assert.Throws<NotSupportedException>(() => query.Where(s => s.Get<int>("Missing") > 1 && s.Contains("Code")));
+            await Assert.ThrowsAsync<ArgumentException>(() => OpcenterSdk.Queryable("Shop", "Items")
+                .Where(s => s.Get<string>("Missing") == "A").Select(s => s.Get<string>("Code")).ToListAsync());
+            await Assert.ThrowsAsync<ArgumentException>(() => OpcenterSdk.Queryable("Shop", "Items")
+                .OrderBy(s => s.Get<string>("Missing")).FirstOrDefaultAsync());
+            var error = await Assert.ThrowsAsync<ArgumentException>(() => OpcenterSdk.Queryable("Shop", "Items")
+                .Where(s => s.Get<int>("Code") == 42).ToListAsync());
+            Assert.Contains("Shop/Items/Code", error.Message);
+            await Assert.ThrowsAsync<ArgumentException>(() => OpcenterSdk.Queryable("Shop", "Items")
+                .OrderByDescending(s => s.Get<string>("Id")).ToListAsync());
+            Assert.Equal(reads, server.Reads);
+
+            var none = new string[0];
+            await query.Where(s => none.Contains(s.Get<string>("Code"))).FirstOrDefaultAsync();
+            Assert.Contains("$filter=false", server.Query);
+        }
+    }
+
+    [Fact]
+    public async Task DynamicCommandValidatesNestedValuesAndSendsTheExactInputOnlyOnce()
+    {
+        var server = new DiscoveryServer();
+        using (var client = new HttpClient(server))
+        {
+            OpcenterSdk.Configure("demo.invalid", httpClient: client);
+            var good = new { Active = false, Count = 0, Note = (string)null, Lines = new[] { new { Key = "a" } } };
+            var bad = new object[]
+            {
+                new { Active = false },
+                new { Lines = new object[0] },
+                new { Active = "false", Lines = new object[0] },
+                new { Active = false, Lines = new object[0], ActiveFlag0 = true },
+                new { Active = false, Lines = new object[0], Extra = 1 },
+                new { Active = false, Lines = (string)null },
+                new { Active = false, Lines = new[] { new { Key = "toolong" } } },
+                new { Active = false, Lines = new[] { new { Wrong = 1 } } }
+            };
+            foreach (var args in bad)
+                await Assert.ThrowsAsync<ArgumentException>(() => OpcenterSdk.CallCommandAsync("Shop", "PostItems", args));
+            Assert.Equal(0, server.Writes);
+            var result = await OpcenterSdk.CallCommandAsync("Shop", "PostItems", good);
+            Assert.True(result.Succeeded);
+            Assert.Equal(42, result.Get<int>("Id"));
+            Assert.EndsWith("/Shop/odata/PostItems", server.Last);
+            Assert.Equal("{\"command\":" + JsonSerializer.Serialize(good) + "}", server.Body);
+            server.Status = HttpStatusCode.Unauthorized;
+            await Assert.ThrowsAsync<OpcenterRequestException>(() => OpcenterSdk.CallCommandAsync("Shop", "PostItems", good));
+            Assert.Equal(2, server.Writes);
+            server.Timeout = true;
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => OpcenterSdk.CallCommandAsync("Shop", "PostItems", good));
+            Assert.Equal(3, server.Writes);
+        }
+    }
+
+    [Fact]
+    public async Task DynamicCommandDistinguishesBusinessErrorsAndInvalidResponses()
+    {
+        var server = new DiscoveryServer
+        {
+            CommandResponse = "{\"Succeeded\":false,\"Error\":{\"ErrorCode\":7},\"Extra\":\"detail\"}"
+        };
+        using (var http = new HttpClient(server))
+        {
+            OpcenterSdk.Configure("demo.invalid", httpClient: http);
+            var input = new { Active = false, Lines = new object[0] };
+            var result = await OpcenterSdk.CallCommandAsync("Shop", "PostItems", input);
+            Assert.False(result.Succeeded);
+            Assert.Equal(7, result.Error.ErrorCode);
+            Assert.Equal("detail", result.Get<string>("Extra"));
+            Assert.DoesNotContain("Flag0", server.Body);
+            server.CommandResponse = "{}";
+            await Assert.ThrowsAsync<JsonException>(() => OpcenterSdk.CallCommandAsync("Shop", "PostItems", input));
+            Assert.Equal(2, server.Writes);
+            server.Api = server.Api.Replace("\"Active\":{\"type\":\"boolean\"},", "");
+            var invalid = await OpcenterSdk.RefreshAsync("Shop");
+            Assert.Contains("Active", invalid.GetCommand("Shop", "PostItems").Issue);
+            await Assert.ThrowsAsync<InvalidDataException>(() => OpcenterSdk.CallCommandAsync("Shop", "PostItems", input));
+            Assert.Equal(2, server.Writes);
+        }
+    }
+
+    [Fact]
+    public async Task DiscoveryRejectsMissingOrAmbiguousSourcesAndSupportsOfflineInspection()
+    {
+        var handler = new DiscoveryServer();
+        using (var xml = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(handler.Edm)))
+        using (var json = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(handler.Api)))
+        {
+            var model = OpcenterMetadataParser.Parse("Shop", xml);
+            var api = OpcenterOpenApi.Parse(json);
+            var original = model.Actions.Single();
+            var offline = OpcenterCatalog.Create(model, api);
+            Assert.Equal("PostItems", Assert.Single(original.Imports));
+            Assert.Equal(2, offline.Commands.Single().Required.Count);
+        }
+        using (var client = new HttpClient(handler))
+        {
+            OpcenterSdk.Configure("demo.invalid", httpClient: client);
+            handler.Api = handler.Api.Replace("#/components/schemas/Line", "https://outside.invalid/input");
+            var app = await OpcenterSdk.DiscoverAsync("Shop");
+            Assert.NotNull(app.Commands.Single().Issue);
+            await Assert.ThrowsAsync<InvalidDataException>(() => OpcenterSdk.CallCommandAsync("Shop", "PostItems", new { }));
+            handler.Api = DiscoveryApi.Replace('\'', '"');
+            handler.Edm = handler.Edm.Replace("<ActionImport", "<ActionImport Name='PostItems' Action='D.Internal'/><ActionImport");
+            var check = await OpcenterSdk.CheckContractAsync("Shop", "PostItems", "v");
+            Assert.Equal(ContractStatus.Unverifiable, check.Status);
+            Assert.Equal(0, handler.Writes);
+        }
+    }
+
     private static HttpResponseMessage Json(string json)
         => new HttpResponseMessage { Content = new StringContent(json) };
 

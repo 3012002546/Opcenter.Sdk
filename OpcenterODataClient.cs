@@ -105,8 +105,17 @@ public sealed partial class OpcenterODataClient
         ArgumentNullException.ThrowIfNull(endpoint);
         RequestParameterBinder<TRequest>.ValidateCommand(request);
 
+        return await SendCommandAsync(endpoint.App, endpoint.Name, request, payload =>
+            payload.Deserialize<TResponse>(ODataJson)
+                ?? throw new JsonException($"Opcenter {endpoint.Name} returned an empty command result."),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<TResult> SendCommandAsync<TRequest, TResult>(string app, string name, TRequest request,
+        Func<JsonElement, TResult> readResult, CancellationToken cancellationToken) where TRequest : class
+    {
         var body = new OpcenterRequest<TRequest>(request);
-        var commandPath = $"{endpoint.App}/odata/{endpoint.Name}";
+        var commandPath = $"{app}/odata/{name}";
         var commandUri = new Uri(ApplicationRoot, commandPath);
         using var message = new HttpRequestMessage(HttpMethod.Post, commandUri)
         {
@@ -124,8 +133,7 @@ public sealed partial class OpcenterODataClient
             throw new JsonException($"Opcenter {commandPath} did not return a command result with Succeeded.");
         }
 
-        return payload.Deserialize<TResponse>(ODataJson)
-            ?? throw new JsonException($"Opcenter {commandPath} returned an empty command result.");
+        return readResult(payload);
     }
 
     /// <summary>
