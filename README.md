@@ -4,7 +4,7 @@
 
 [平台兼容性](#平台兼容性) · [快速接入](#快速接入) · [动态调用](#契约发现与动态调用) · [强类型查询](#odata-查询) · [浏览器 JS](#浏览器-javascript) · [SQL Server](#sql-server-查询) · [UMC](#查询-umc-目录)
 
-> **版本选择**　[已发布的 `0.1.0-alpha.8`](https://github.com/3012002546/Opcenter.Sdk/releases/tag/v0.1.0-alpha.8) 支持强类型调用、OData 元数据和连接检测。**自动发现、动态调用和契约缓存仅在当前源码中提供**，需要这些能力时请引用源码项目。
+> [0.2.0-alpha.1](https://github.com/3012002546/Opcenter.Sdk/releases/tag/v0.2.0-alpha.1) 支持自动发现、动态调用和契约缓存。已有强类型调用可以继续使用。
 
 ## 平台兼容性
 
@@ -27,12 +27,12 @@
 
 | 使用场景 | 操作 |
 |---|---|
-| 使用发布版 | 先[配置本地 NuGet 源](#安装发布版)，再执行 `dotnet add package Opcenter.Sdk --version 0.1.0-alpha.8` |
-| 使用动态调用 | 执行 `dotnet add reference ../Opcenter.Sdk/Opcenter.Sdk.csproj`，按实际目录调整路径 |
+| 使用发布版 | 先[配置本地 NuGet 源](#安装发布版)，再执行 `dotnet add package Opcenter.Sdk --version 0.2.0-alpha.1` |
+| 从源码开发 | 执行 `dotnet add reference ../Opcenter.Sdk/Opcenter.Sdk.csproj`，按实际目录调整路径 |
 
 ### 安装发布版
 
-从 [GitHub Release v0.1.0-alpha.8](https://github.com/3012002546/Opcenter.Sdk/releases/tag/v0.1.0-alpha.8) 下载[核心包](https://github.com/3012002546/Opcenter.Sdk/releases/download/v0.1.0-alpha.8/Opcenter.Sdk.0.1.0-alpha.8.nupkg)。使用数据库映射时再下载[同版本 SqlSugar 包](https://github.com/3012002546/Opcenter.Sdk/releases/download/v0.1.0-alpha.8/Opcenter.Sdk.SqlSugar.0.1.0-alpha.8.nupkg)。将下载目录添加为本地 NuGet 源，同时保留能还原依赖的源。
+从 [GitHub Release v0.2.0-alpha.1](https://github.com/3012002546/Opcenter.Sdk/releases/tag/v0.2.0-alpha.1) 下载[核心包](https://github.com/3012002546/Opcenter.Sdk/releases/download/v0.2.0-alpha.1/Opcenter.Sdk.0.2.0-alpha.1.nupkg)。使用数据库映射时再下载[同版本 SqlSugar 包](https://github.com/3012002546/Opcenter.Sdk/releases/download/v0.2.0-alpha.1/Opcenter.Sdk.SqlSugar.0.2.0-alpha.1.nupkg)。将下载目录添加为本地 NuGet 源，同时保留能还原依赖的源。
 
 传统 .NET Framework 工程可在 Visual Studio 的 NuGet 包管理器中选择本地源并安装 `Opcenter.Sdk`。若出现 `System.Text.Json` 版本冲突，请检查启动项目的 `app.config` 或 `web.config`，确认 `bindingRedirect` 指向实际部署的程序集版本。
 
@@ -44,7 +44,7 @@
 需要 SQL Server 映射时安装 `Opcenter.Sdk.SqlSugar`，它会引入核心包和 `SqlSugarCore 5.1.4.167`。若项目直接引用两包，升级时先更新核心包。
 
 ```powershell
-dotnet add package Opcenter.Sdk.SqlSugar --version 0.1.0-alpha.8
+dotnet add package Opcenter.Sdk.SqlSugar --version 0.2.0-alpha.1
 ```
 
 **升级注意**　从 `0.1.0-alpha.7` 开始，121 个实体的 205 个值类型属性改为可空。请按[属性清单](docs/Entity.SqlSugar.md#值类型属性的空值处理)检查条件、DTO 和赋值，例如使用 `m.IsCurrent == true` 筛选当前版本。
@@ -88,7 +88,7 @@ Token 请求的表单包含 `grant_type=password`、`scope=global`、`username` 
 
 ## 契约发现与动态调用
 
-**仅当前 .NET 源码可用。** 沿用上面的连接。跳过 `InitializeAsync()` 时，首次动态调用只加载目标 App 的契约。下面各例可独立使用，字段名与发布名区分大小写。
+沿用上面的连接。跳过 `InitializeAsync()` 时，首次动态调用只加载目标 App 的契约。下面各例可独立使用，字段名与发布名区分大小写。
 
 ### 查找现场实际发布的接口
 
@@ -945,7 +945,7 @@ dotnet test tests/Legacy/Legacy.csproj -c Release -p:TestNetFramework=true
 <details>
 <summary>查看集成测试的配置节和运行方法</summary>
 
-发布标签 `v0.1.0-alpha.8` 中的 [OpcenterSdkTests.cs](https://github.com/3012002546/Opcenter.Sdk/blob/v0.1.0-alpha.8/tests/Opcenter.Sdk.Tests/OpcenterSdkTests.cs) 包含三个只读集成测试。运行前请确认本地测试没有加入写入命令。从解决方案目录运行 `dotnet test Opcenter.Sdk.sln --configuration Release`。单独运行时可加 `--filter "FullyQualifiedName=Opcenter.Sdk.Tests.OpcenterSdkTests.UMC"`，将末尾的 `UMC` 换成相应的方法名。
+发布标签 `v0.2.0-alpha.1` 中的 [OpcenterSdkTests.cs](https://github.com/3012002546/Opcenter.Sdk/blob/v0.2.0-alpha.1/tests/Opcenter.Sdk.Tests/OpcenterSdkTests.cs) 包含三个只读集成测试。运行前请确认本地测试没有加入写入命令。从解决方案目录运行 `dotnet test Opcenter.Sdk.sln --configuration Release`。单独运行时可加 `--filter "FullyQualifiedName=Opcenter.Sdk.Tests.OpcenterSdkTests.UMC"`，将末尾的 `UMC` 换成相应的方法名。
 
 在 `Opcenter.Sdk.sln` 同级目录创建 `appsettings.json`，按需填写以下配置节。示例使用虚构的 OP 地址和 Windows 数据库身份验证。
 
